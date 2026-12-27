@@ -77,7 +77,7 @@ jobs:
           psql --quiet --file supabase/checks/sizes.sql
           psql --quiet --file supabase/checks/search.sql
           echo "=== A week later, every download count has changed"
-          psql --quiet --command "update public.books set popularity = popularity + 1"
+          psql --quiet --command "update public.book_popularity set popularity = popularity + 1"
           psql --quiet --command "vacuum analyze"
           psql --quiet --file supabase/checks/sizes.sql
 

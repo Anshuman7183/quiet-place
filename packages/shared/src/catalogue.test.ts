@@ -4,6 +4,7 @@ import { bookSchema, personSchema } from './catalogue'
 const book = {
   id: 1,
   title: 'Test book',
+  original_title: null,
   language: 'en',
   release_date: '2001-02-03',
   rights: 'Public domain in the USA.',
@@ -11,7 +12,6 @@ const book = {
   summary_source: null,
   reading_ease: 71.5,
   word_count: 1000,
-  popularity: 0,
   primary_genre: null,
   host_status: 'link_only',
   host_reason: 'Death year not known',
@@ -38,7 +38,13 @@ describe('bookSchema', () => {
 
 describe('personSchema', () => {
   it('accepts BC years and missing years', () => {
-    const plato = { id: 1, name: 'Plato', birth_year: -427, death_year: -347 }
+    const plato = {
+      id: 1,
+      name: 'Plato',
+      original_name: 'Plato',
+      birth_year: -427,
+      death_year: -347,
+    }
     expect(personSchema.parse(plato)).toEqual(plato)
     expect(personSchema.safeParse({ ...plato, death_year: null }).success).toBe(
       true,

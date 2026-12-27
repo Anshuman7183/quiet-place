@@ -1,4 +1,4 @@
--- Keyword search, and the counts shown on the catalogue page.
+-- Keyword search, popularity, and the counts shown on the catalogue page.
 
 create extension if not exists unaccent with schema extensions;
 
@@ -13,9 +13,23 @@ alter table public.books add column search_words tsvector
   ) stored;
 create index books_search_words_idx on public.books using gin (search_words);
 
--- Keep long texts out of the main table, so that a list of books is quick to
--- read and a new download count does not rewrite the summary next to it.
-alter table public.books set (toast_tuple_target = 256);
+-- Download counts change for almost every book, every week. Postgres writes a
+-- new copy of a row when any part of it changes, so with the count inside
+-- "books" the database grew from 213 to 351 MB after one weekly update.
+drop index public.books_popularity_idx;
+alter table public.books drop column popularity;
+create table public.book_popularity (
+  book_id integer primary key references public.books (id) on delete cascade,
+  popularity integer not null check (popularity >= 0) -- downloads in 30 days
+);
+create index book_popularity_idx on public.book_popularity (popularity desc);
+alter table public.book_popularity enable row level security;
+grant select on public.book_popularity to anon, authenticated;
+grant select, insert, update, delete on public.book_popularity to pipeline;
+create policy "Anyone can read popularity" on public.book_popularity
+  for select to anon, authenticated using (true);
+create policy "The pipeline manages popularity" on public.book_popularity
+  for all to pipeline using (true) with check (true);
 
 -- One row with every count, written by the pipeline after each load. Counting
 -- 78,000 books on each page view would be slow.
@@ -74,7 +88,7 @@ begin
   return query
   with matches as (
     select b.id,
-      case when ts_filter(b.search_words, '{a}') @@ exact_query then 1.0 else 0.6 end as fit
+      case when ts_filter(b.search_words, '{a}') @@ exact_query then 1.0 else 0.5 end as fit
     from public.books b
     where b.search_words @@ exact_query
     union all
@@ -86,10 +100,11 @@ begin
     select m.id, max(m.fit) as fit from matches m group by m.id
   ),
   top as (
-    select b.id, b.title, b.language, b.primary_genre, b.host_status, b.popularity,
-      best.fit + 0.15 * log(b.popularity + 1) as score
+    select b.id, b.title, b.language, b.primary_genre, b.host_status, p.popularity,
+      best.fit + 0.2 * log(p.popularity + 1) as score
     from best
     join public.books b on b.id = best.id
+    join public.book_popularity p on p.book_id = best.id
     where (in_language is null or b.language = in_language)
       and (not only_readable or b.host_status = 'readable')
       and (in_genre is null or exists (
@@ -99,10 +114,15 @@ begin
     limit 20 offset (greatest(page, 1) - 1) * 20
   )
   select t.id, t.title,
+    -- The authors. A book without one shows its editors or its translators.
     array(
-      select p.name from public.book_people bp
+      select case bp.role when 'author' then p.name else p.name || ' (' || bp.role || ')' end
+      from public.book_people bp
       join public.people p on p.id = bp.person_id
-      where bp.book_id = t.id and bp.role = 'author'
+      where bp.book_id = t.id and bp.role = (
+        select min(first.role) from public.book_people first -- in ABC order
+        where first.book_id = t.id and first.role <> 'other'
+      )
       order by p.name
     ),
     t.language, t.primary_genre, t.host_status, t.popularity

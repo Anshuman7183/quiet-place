@@ -67,6 +67,7 @@ def write(db: Connection, catalogue: Catalogue, counts: dict[str, Any]) -> None:
         [(p.id, p.name, p.original_name, p.birth_year, p.death_year) for p in catalogue.people],
     )
     upsert(db, "books", BOOK_COLUMNS, map(book_row, books))
+    upsert(db, "book_popularity", ["book_id", "popularity"], [(b.id, b.popularity) for b in books])
     replace_links(
         db,
         "book_people",
@@ -90,7 +91,7 @@ def write(db: Connection, catalogue: Catalogue, counts: dict[str, Any]) -> None:
 
 BOOK_COLUMNS = [
     *("id", "title", "original_title", "language", "release_date", "rights", "summary"),
-    *("summary_source", "reading_ease", "popularity", "primary_genre", "host_status"),
+    *("summary_source", "reading_ease", "primary_genre", "host_status"),
     *("host_reason", "search_text", "search_subjects"),
 ]
 
@@ -98,7 +99,7 @@ BOOK_COLUMNS = [
 def book_row(b: Book) -> tuple[Any, ...]:
     return (
         *(b.id, b.title, b.original_title, b.language, b.release_date, b.rights, b.summary),
-        *(b.summary_source, b.reading_ease, b.popularity, b.genres[0], b.host_status),
+        *(b.summary_source, b.reading_ease, b.genres[0], b.host_status),
         *(b.host_reason, b.search_text, b.search_subjects),
     )
 
@@ -128,10 +129,11 @@ def upsert(db: Connection, table: str, columns: list[str], rows: Iterable[Any]) 
     changing = columns[1:]  # the first column is the id
     statement = sql.SQL(
         "insert into {table} as old ({columns}) select {columns} from incoming"
-        " on conflict (id) do update set ({changing}) = row({new})"
+        " on conflict ({id}) do update set ({changing}) = row({new})"
         " where ({old}) is distinct from ({new})"
     ).format(
         table=sql.Identifier("public", table),
+        id=sql.Identifier(columns[0]),
         columns=names(columns),
         changing=names(changing),
         old=names(changing, "old."),

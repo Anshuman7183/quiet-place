@@ -33,6 +33,8 @@ class Genre:
     subjects: re.Pattern[str] = NOTHING
     # The start of a Library of Congress class, such as "QL" for zoology.
     classes: tuple[str, ...] = ()
+    # Everyday words that readers type, but library subjects don't use.
+    also_called: str = ""
 
 
 OTHER = Genre("other", "Other", "any")
@@ -48,6 +50,7 @@ GENRES: tuple[Genre, ...] = (
             | {"IT Teatro in prosa", "IT Teatro in versi"}
         ),
         words("drama|plays|tragedies|comedies|librettos"),
+        also_called="plays theatre",
     ),
     Genre(
         "poetry",
@@ -55,6 +58,7 @@ GENRES: tuple[Genre, ...] = (
         "any",
         frozenset({"Poetry", "FR Poésie", "DE Lyrik", "IT Poesia", "PT Poesia"}),
         words("poetry|poems|sonnets|ballads"),
+        also_called="poems verse",
     ),
     Genre(
         "children",
@@ -68,6 +72,7 @@ GENRES: tuple[Genre, ...] = (
             | {"FR Jeunesse", "DE Kinderbuch", "The Girls Own Paper"}
         ),
         words("juvenile (?:fiction|literature|poetry|drama)|children's (?:stories|literature)"),
+        also_called="kids childrens books",
     ),
     # Kinds of story.
     Genre(
@@ -79,6 +84,7 @@ GENRES: tuple[Genre, ...] = (
             "horror (?:tales|stories|fiction)|gothic fiction|ghost stories|ghosts|vampires"
             "|occult fiction|paranormal fiction|haunted houses|supernatural|monsters|werewolves"
         ),
+        also_called="scary ghost stories",
     ),
     Genre(
         "mystery-and-crime",
@@ -86,6 +92,7 @@ GENRES: tuple[Genre, ...] = (
         "fiction",
         frozenset({"Crime, Thrillers and Mystery", "Detective Fiction"}),
         words("detective and mystery stories|mystery fiction|detectives|murder|spy stories"),
+        also_called="detective stories",
     ),
     Genre(
         "science-fiction-and-fantasy",
@@ -96,6 +103,7 @@ GENRES: tuple[Genre, ...] = (
             | {"Precursors of Science Fiction", "Science Fiction by Women", "FR Science fiction"}
         ),
         words("science fiction|fantasy fiction|time travel|utopias|human-alien encounters"),
+        also_called="sci-fi scifi",
     ),
     Genre(
         "myths-and-folk-tales",
@@ -104,6 +112,7 @@ GENRES: tuple[Genre, ...] = (
         frozenset({"Mythology, Legends & Folklore", "Folklore"}),
         words("fairy tales|folk tales|folklore|legends|mythology|fables"),
         ("GR",),
+        also_called="fairy tales legends",
     ),
     Genre(
         "adventure",
@@ -121,6 +130,7 @@ GENRES: tuple[Genre, ...] = (
         "fiction",
         frozenset({"Romance"}),
         words("love stories|romance fiction|courtship"),
+        also_called="love stories",
     ),
     # Subjects of fact.
     Genre(

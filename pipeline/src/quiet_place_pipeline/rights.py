@@ -46,6 +46,5 @@ def decide(rights: str, people: Sequence[Contributor], current_year: int) -> Dec
 
     return Decision(
         "eligible",
-        "Public domain in the USA, and every author, translator and editor "
-        "died more than 60 years ago",
+        "Public domain in the USA, and its writers died over 60 years ago",
     )

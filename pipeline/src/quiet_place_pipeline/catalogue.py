@@ -113,6 +113,8 @@ def _book(record: RawBook, people: dict[int, Person], current_year: int) -> Book
         host_status=decision.status,
         host_reason=decision.reason,
         search_text=clean.for_search(" ".join([title, *names])),
-        search_subjects=clean.for_search(" ".join(record.subjects)),
+        search_subjects=clean.for_search(
+            " ".join([*record.subjects, *(f"{g.name} {g.also_called}" for g in genres)])
+        ),
         credits=credits,
     )

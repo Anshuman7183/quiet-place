@@ -59,7 +59,7 @@ def test_loads_every_part_of_a_book() -> None:
     assert ask("select count(*) from books") == [(40,)]
     assert ask(
         "select title, primary_genre, host_status, popularity, summary, summary_source"
-        " from books where id = 7"
+        " from books join book_popularity on book_id = id where id = 7"
     ) == [("Book 7", "poetry", "eligible", 7, "Tab\tand \\ and\nnew line.", "gutenberg_automatic")]
     assert ask("select name, original_name from people where id = 7") == [
         ("W7 Writer", "Writer, W7")

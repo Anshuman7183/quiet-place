@@ -33,6 +33,7 @@ insert into public.books
     array_fill(0.5::real, array[384])::extensions.halfvec(384));
 insert into public.book_people select 1, id, 'author' from public.people;
 insert into public.book_genres values (1, 'test');
+insert into public.book_popularity values (1, 10);
 insert into public.pipeline_runs (name) values ('test');
 do $$
 begin
@@ -49,6 +50,14 @@ begin
   assert (select count(*) from public.book_people) = 1, 'anon cannot read book_people';
   assert (select authors from public.search_books('frankenstien')) = array['Test Person'],
     'anon cannot search, or a spelling mistake finds nothing';
+  assert (select count(*) from public.search_books('frankenstein', 'en', 'test')) = 1,
+    'the language and genre filters hide a book that fits';
+  assert (select count(*) from public.search_books('frankenstein', 'fr')) = 0,
+    'the language filter does nothing';
+  assert (select count(*) from public.search_books('frankenstein', only_readable => true)) = 0,
+    'the readable filter does nothing';
+  assert (select count(*) from public.search_books('frankenstein', page => 2)) = 0,
+    'page 2 repeats page 1';
   begin
     perform 1 from public.pipeline_runs;
     raise exception 'anon can read pipeline_runs';
