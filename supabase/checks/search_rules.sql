@@ -12,7 +12,10 @@ insert into public.books (id, title, language, rights, host_reason, search_text)
     (6, 'Stray Birds', 'Rabindranath Tagore'),
     (7, 'The Time Machine', 'H. G. Wells'),
     (8, 'The Queen of the Air', 'John Ruskin'),
-    (9, 'Why Not?', 'Margaret Wynman')
+    (9, 'Why Not?', 'Margaret Wynman'),
+    (10, 'Little Bo Peep', 'Nobody'),
+    (11, 'Bonnie the King', 'Nobody'),
+    (12, 'Tion', 'Nobody')
   ) as b(id, title, author);
 insert into public.book_popularity select id, 100 - id from public.books;
 
@@ -41,10 +44,37 @@ begin
   -- Only words to leave out.
   assert pg_temp.found('-wells') = '{}', 'a search with only left-out words finds books';
 
+  -- Short words find books that contain them, and nothing that only looks similar.
+  assert pg_temp.found('bo') = '{10}', '"bo" does not find exactly its one book';
+  assert pg_temp.found('ing') = '{}', '"ing" finds similar words';
+  assert pg_temp.found('bo kin') = '{}', 'two short words find similar words';
+
   -- Spelling mistakes and names work as before.
   assert (pg_temp.found('jane austin'))[1:2] = '{1,2}', 'jane austin has other top results';
   assert pg_temp.found('frankenstien') = '{4}', 'frankenstien has other results';
   assert pg_temp.found('tagore') = '{5,6}', 'tagore has other results';
+end $$;
+
+-- An exact match comes first, however many books look similar.
+insert into public.books (id, title, language, rights, host_reason, search_text)
+  select n, 'Station ' || n, 'en', 'Test', 'Test', 'station ' || n from generate_series(101, 6100) n;
+insert into public.book_popularity select n, 1 from generate_series(101, 6100) n;
+do $$
+begin
+  assert (pg_temp.found('tion'))[1] = 12, 'similar books hide the book called "Tion"';
+  assert cardinality(pg_temp.found('tion')) = 20, '"tion" finds no similar books';
+end $$;
+
+-- The search table follows every change to a book.
+update public.books set title = 'Persuasion', search_text = 'persuasion jane austen',
+  search_subjects = 'england', language = 'fr' where id = 2;
+delete from public.books where id = 7;
+do $$
+begin
+  assert pg_temp.found('emma') = '{}', 'an old title is still found';
+  assert pg_temp.found('persuasion england') = '{2}', 'a new title or subject is not found';
+  assert (select count(*) from public.search_books('persuasion', 'fr')) = 1, 'an old language is used';
+  assert pg_temp.found('time machine') = '{}', 'a deleted book is still found';
 end $$;
 rollback;
 

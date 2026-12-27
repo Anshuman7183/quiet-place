@@ -76,7 +76,6 @@ jobs:
           sudo sysctl --quiet vm.drop_caches=3
           until pg_isready --quiet; do sleep 1; done
           psql --quiet --file supabase/checks/search.sql
-          psql --quiet --file supabase/checks/measure.sql
           echo "=== A week later, every download count has changed"
           psql --quiet --command "update public.book_popularity set popularity = popularity + 1"
           psql --quiet --command "vacuum analyze"
