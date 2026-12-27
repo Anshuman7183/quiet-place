@@ -9,6 +9,8 @@ create role project_owner login createrole bypassrls;
 alter database postgres owner to project_owner;
 alter schema public owner to project_owner;
 create schema extensions authorization project_owner;
+-- Supabase lets the project owner add this one. Plain Postgres does not.
+create extension vector with schema extensions;
 grant usage on schema public, extensions to anon, authenticated, service_role;
 
 alter default privileges for role project_owner in schema public
