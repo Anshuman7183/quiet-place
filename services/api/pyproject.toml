@@ -5,7 +5,7 @@ description = "AI service for Quiet Place"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.169.0",
-    "httpx>=0.29.0",
+    "httpx2>=2.18.2",
     "pydantic-settings>=2.16.4",
     "uvicorn>=0.58.0",
 ]

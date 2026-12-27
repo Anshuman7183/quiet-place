@@ -2,7 +2,7 @@ import json
 import logging
 from collections.abc import Callable
 
-import httpx
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import HttpUrl, ValidationError
@@ -12,7 +12,7 @@ from app.main import create_app
 from app.settings import Settings
 
 SITE = "https://quiet-place.test"
-Handler = Callable[[httpx.Request], httpx.Response]
+Handler = Callable[[httpx2.Request], httpx2.Response]
 
 
 def client_with(handler: Handler) -> TestClient:
@@ -23,10 +23,10 @@ def client_with(handler: Handler) -> TestClient:
         allowed_origins=f"{SITE}, http://localhost:3000",
         allowed_origin_regex=r"https://quiet-place-[a-z0-9-]+-owner\.vercel\.app",
     )
-    return TestClient(create_app(settings, httpx.MockTransport(handler)))
+    return TestClient(create_app(settings, httpx2.MockTransport(handler)))
 
 
-def no_calls(request: httpx.Request) -> httpx.Response:
+def no_calls(request: httpx2.Request) -> httpx2.Response:
     raise AssertionError(f"unexpected outside call to {request.url}")
 
 
@@ -37,11 +37,11 @@ def test_health_makes_no_outside_call() -> None:
 
 
 def test_ready_reads_books_with_the_public_key() -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def answer(request: httpx.Request) -> httpx.Response:
+    def answer(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json=[])
+        return httpx2.Response(200, json=[])
 
     response = client_with(answer).get("/ready")
     assert response.status_code == 200
@@ -50,12 +50,12 @@ def test_ready_reads_books_with_the_public_key() -> None:
     assert seen[0].headers["apikey"] == "test-key"
 
 
-def refuse(_: httpx.Request) -> httpx.Response:
-    return httpx.Response(401)
+def refuse(_: httpx2.Request) -> httpx2.Response:
+    return httpx2.Response(401)
 
 
-def time_out(_: httpx.Request) -> httpx.Response:
-    raise httpx.ConnectTimeout("too slow")
+def time_out(_: httpx2.Request) -> httpx2.Response:
+    raise httpx2.ConnectTimeout("too slow")
 
 
 @pytest.mark.parametrize("handler", [refuse, time_out])

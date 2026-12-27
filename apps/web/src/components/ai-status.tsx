@@ -8,9 +8,9 @@ const url = process.env.NEXT_PUBLIC_AI_SERVICE_URL
 
 /** Runs in the browser, so a sleeping AI service never holds up the page. */
 export function AiStatus() {
-  const [state, setState] = useState<'checking' | 'waking' | 'working' | 'down'>(
-    'checking',
-  )
+  const [state, setState] = useState<
+    'checking' | 'waking' | 'working' | 'down'
+  >('checking')
 
   useEffect(() => {
     if (!url) return

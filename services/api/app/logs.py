@@ -33,5 +33,5 @@ def set_up_logging() -> None:
         logger.handlers = []
         logger.propagate = True
 
-    # httpx would log every outside call. Failures are logged where they happen.
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    # httpx2 would log every outside call. Failures are logged where they happen.
+    logging.getLogger("httpx2").setLevel(logging.WARNING)

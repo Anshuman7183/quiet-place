@@ -1,13 +1,13 @@
 import logging
 
-import httpx
+import httpx2
 
 from app.settings import Settings
 
 logger = logging.getLogger(__name__)
 
 
-async def database_is_ready(http: httpx.AsyncClient, settings: Settings) -> bool:
+async def database_is_ready(http: httpx2.AsyncClient, settings: Settings) -> bool:
     """Read one book id through Supabase's Data API, using the public key."""
     try:
         response = await http.get(
@@ -16,7 +16,7 @@ async def database_is_ready(http: httpx.AsyncClient, settings: Settings) -> bool
             headers={"apikey": settings.supabase_publishable_key},
         )
         response.raise_for_status()
-    except httpx.HTTPError as error:
+    except httpx2.HTTPError as error:
         logger.warning(
             "Database check failed", extra={"details": {"reason": repr(error)}}
         )

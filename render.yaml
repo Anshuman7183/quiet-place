@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+services:
+  - type: web
+    name: quiet-place-ai
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: services/api
+    healthCheckPath: /health
+    # Go live only after every CI check has passed.
+    autoDeployTrigger: checksPass
+    envVars:
+      # Render asks for these two when the service is created.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

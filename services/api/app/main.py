@@ -1,10 +1,10 @@
 import logging
 import time
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Literal
 
-import httpx
+import httpx2
 from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -26,15 +26,15 @@ class Readiness(BaseModel):
 
 
 def create_app(
-    settings: Settings | None = None, transport: httpx.AsyncBaseTransport | None = None
+    settings: Settings | None = None, transport: httpx2.AsyncBaseTransport | None = None
 ) -> FastAPI:
     """Build the app. Tests pass their own settings and a fake network transport."""
     set_up_logging()
     config = settings or Settings()  # pyright: ignore[reportCallIssue]  # read from the environment
-    http = httpx.AsyncClient(timeout=5, transport=transport)
+    http = httpx2.AsyncClient(timeout=5, transport=transport)
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
         yield
         await http.aclose()
 
