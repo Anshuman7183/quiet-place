@@ -12,6 +12,12 @@ alter table public.books add column original_title text;
 alter table public.books add constraint books_summary_source_check
   check (summary_source in ('gutenberg', 'gutenberg_automatic'));
 
+-- A contributor wrote another part, such as an introduction. That counts for
+-- copyright. "other" is for illustrators, publishers and printers.
+alter table public.book_people drop constraint book_people_role_check;
+alter table public.book_people add constraint book_people_role_check
+  check (role in ('author', 'translator', 'editor', 'contributor', 'other'));
+
 -- The pipeline signs in as this role. It can change catalogue rows and nothing
 -- else: no other tables, no table changes, no user data later on.
 -- It cannot sign in until the owner gives it a password in the dashboard:

@@ -37,12 +37,18 @@ The cost is that the service must list our sites in its CORS settings.
 ## A death year must be in both catalogue files
 
 Gutenberg's RDF file drops the question mark from uncertain years, and its CSV file keeps it. We store a death year only if both files agree and neither doubts it.
-This makes 271 more books link-only than the RDF years alone, among them Plato and Homer. They are clearly old enough, but their death years are not certain, and the rule allows no exceptions.
 
-## Which roles count for copyright
+## People born at least 200 years ago pass
 
-Authors, translators and editors count, as rule 5 says. Compilers are treated as editors and adapters as authors, because they shaped the words.
-Illustrators, contributors and writers of introductions are stored as "other" and don't block a book. 298 eligible books have such a writer who would not pass the rule, so Stage 3 must look at them before hosting one.
+The death years of Homer and Plato are uncertain, but both are clearly old enough. So a person also passes if they were born at least 200 years ago, even with an uncertain or missing death year.
+A doubtful birth year is good enough here. Someone born in 1826 would have to live to 140 to fail the 60-year rule, which leaves room for a wrong guess.
+Translators and editors of old books must still pass on their own.
+
+## Everyone who wrote any of the words counts for copyright
+
+Authors, translators, editors, contributors, and writers of introductions or notes must all pass, because their parts are in the text we would host. One who does not pass makes the whole book link-only.
+Only people who made pictures or printed the book are left out. Any role code we don't know counts, so a surprise makes a book link-only instead of hosted by mistake.
+A book that names no author, translator or editor stays link-only, because we don't know who wrote the main text.
 
 ## Genres from a table of rules
 

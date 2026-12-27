@@ -121,7 +121,7 @@ begin
       join public.people p on p.id = bp.person_id
       where bp.book_id = t.id and bp.role = (
         select min(first.role) from public.book_people first -- in ABC order
-        where first.book_id = t.id and first.role <> 'other'
+        where first.book_id = t.id and first.role in ('author', 'translator', 'editor')
       )
       order by p.name
     ),

@@ -9,6 +9,7 @@ export const personRoleSchema = z.enum([
   'author',
   'translator',
   'editor',
+  'contributor',
   'other',
 ])
 export type PersonRole = z.infer<typeof personRoleSchema>

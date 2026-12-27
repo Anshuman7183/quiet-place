@@ -6,12 +6,21 @@ from dataclasses import dataclass
 from quiet_place_pipeline import clean
 from quiet_place_pipeline.genres import genres_of
 from quiet_place_pipeline.gutenberg import RawBook
-from quiet_place_pipeline.rights import decide
+from quiet_place_pipeline.rights import MAIN_ROLES, decide
 
-# Library role codes. Compilers and adapters shaped the words, so they are held
-# to the same copyright rule as editors and authors. The rest become "other".
-ROLES = {"creator": "author", "adp": "author", "trl": "translator", "edt": "editor"}
-ROLES["com"] = "editor"
+# Gutenberg's role codes, in our words. Compilers and adapters shaped the words,
+# so they are editors and authors. The people under "other" made the pictures
+# or printed the book: illustrators, artists, engravers, photographers,
+# publishers and printers.
+ROLES = {
+    **dict.fromkeys(["creator", "adp"], "author"),
+    "trl": "translator",
+    **dict.fromkeys(["edt", "com"], "editor"),
+    **dict.fromkeys(["ill", "art", "egr", "pht", "pbl", "prt"], "other"),
+}
+# Everyone else, for example the writer of an introduction. A code we don't know
+# lands here too, so it counts for copyright instead of slipping through.
+ANY_OTHER_ROLE = "contributor"
 
 # Gutenberg's entries for Unknown, Various and Anonymous. They are not people.
 NOT_A_NAME = {49, 116, 216}
@@ -32,6 +41,7 @@ class Credit:
 
     person_id: int
     role: str
+    birth_year: int | None
     death_year: int | None
 
     @property
@@ -90,13 +100,19 @@ def build(
 def _book(record: RawBook, people: dict[int, Person], current_year: int) -> Book:
     credits = tuple(
         dict.fromkeys(  # a person can be listed twice in the same role
-            Credit(p.id, ROLES.get(p.role, "other"), people[p.id].death_year) for p in record.people
+            Credit(
+                p.id,
+                ROLES.get(p.role, ANY_OTHER_ROLE),
+                people[p.id].birth_year,
+                people[p.id].death_year,
+            )
+            for p in record.people
         )
     )
     decision = decide(record.rights, credits, current_year)
     title = clean.clean_title(record.title)
     summary, summary_source = clean.clean_summary(record.summary)
-    names = [people[c.person_id].name for c in credits if c.role != "other"]
+    names = [people[c.person_id].name for c in credits if c.role in MAIN_ROLES]
     genres = genres_of(record.bookshelves, record.subjects, record.library_classes)
     return Book(
         id=record.id,

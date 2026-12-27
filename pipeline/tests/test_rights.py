@@ -8,6 +8,7 @@ from quiet_place_pipeline.rights import PUBLIC_DOMAIN_USA, decide
 class P(NamedTuple):
     role: str
     death_year: int | None
+    birth_year: int | None = None
     is_named: bool = True
 
 
@@ -66,6 +67,47 @@ def test_an_illustrator_alone_does_not_count_as_a_named_writer() -> None:
 
 def test_an_illustrator_does_not_block_a_book() -> None:
     assert status(P("author", 1898), P("other", None)) == "eligible"
+
+
+def test_the_writer_of_an_introduction_must_pass_too() -> None:
+    author = P("author", 1898)
+    assert status(author, P("contributor", 1920)) == "eligible"
+    assert reason(author, P("contributor", None)) == "The contributor's death year is unknown"
+    assert (
+        reason(author, P("contributor", 1970)) == "The contributor died less than 60 full years ago"
+    )
+    assert status(author, P("contributor", None, is_named=False)) == "link_only"
+
+
+def test_a_contributor_alone_does_not_tell_us_who_wrote_the_book() -> None:
+    assert reason(P("contributor", 1850)) == "No author, translator or editor is named"
+
+
+def test_an_ancient_author_passes_without_a_certain_death_year() -> None:
+    homer = P("author", None, birth_year=-750)
+    assert status(homer) == "eligible"
+    assert status(homer, P("translator", 1744)) == "eligible"
+
+
+@pytest.mark.parametrize("role", ["translator", "editor", "contributor"])
+def test_the_others_in_an_ancient_book_must_pass_on_their_own(role: str) -> None:
+    homer = P("author", None, birth_year=-750)
+    assert status(homer, P(role, 1990)) == "link_only"
+    assert status(homer, P(role, None)) == "link_only"
+    assert status(homer, P(role, None, birth_year=1900)) == "link_only"
+
+
+@pytest.mark.parametrize(
+    ("birth", "current_year", "expected"),
+    [
+        (1826, 2026, "eligible"),
+        (1827, 2026, "link_only"),
+        (1827, 2027, "eligible"),
+        (None, 2026, "link_only"),
+    ],
+)
+def test_exact_birth_year_limit(birth: int | None, current_year: int, expected: str) -> None:
+    assert status(P("author", None, birth_year=birth), year=current_year) == expected
 
 
 @pytest.mark.parametrize(

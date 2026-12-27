@@ -27,4 +27,3 @@ Stage 1 is built, but its account steps were never finished: no Supabase project
 ## For Stage 3
 
 - The weekly load writes `host_status` for every book, so it must learn to leave `readable` books alone.
-- 298 eligible books have an introduction or another part by someone who does not pass the copyright rule.
