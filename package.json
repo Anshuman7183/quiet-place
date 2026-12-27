@@ -1,0 +1,24 @@
+{
+  "name": "quiet-place",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.29.1",
+  "engines": {
+    "node": ">=24.15"
+  },
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm --recursive --parallel typecheck",
+    "test": "pnpm --recursive --parallel test",
+    "build": "pnpm --filter web build"
+  },
+  "devDependencies": {
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.3",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3"
+  }
+}

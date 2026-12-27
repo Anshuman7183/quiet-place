@@ -1,0 +1,22 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#e8eee8, #0f1915);
+  --ink: light-dark(#14231d, #e2ebe4);
+  --muted: light-dark(#52635a, #93a69b);
+  --leaf: light-dark(#2c6b4d, #8cc8a6);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-leaf: var(--leaf);
+  --font-serif: var(--font-literata), Georgia, serif;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+}

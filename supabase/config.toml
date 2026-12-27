@@ -1,0 +1,2 @@
+# Used only by the Supabase CLI in GitHub Actions. There is no local database.
+project_id = "quiet-place"
