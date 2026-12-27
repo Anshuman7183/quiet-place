@@ -6,6 +6,10 @@
 create index books_common_title_idx on public.books (id)
   where to_tsvector('english'::regconfig, title) = ''::tsvector;
 
+-- Loads pg_trgm. Without it, Postgres does not know the spelling setting that
+-- the function below changes, and refuses it.
+select extensions.show_limit();
+
 -- Search by title, author and subject, 20 books at a time.
 --
 -- 1. Find books that contain every word (word endings may differ).
