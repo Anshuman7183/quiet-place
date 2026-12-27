@@ -13,7 +13,7 @@
 - F. Weekly update and health check, written but not yet run on a schedule
 - G. `/catalogue` page, live with the real catalogue. Pages and searches loaded in 0.3 to 0.6 seconds from India on 28 December 2026
 - Fixed on 28 December 2026: searches made only of common words or signs ("the", "!!!") ran into the 3-second limit. They now take about 1 ms inside the database, and `supabase/checks/search_rules.sql` tests them.
-- Fixed on 28 December 2026: searches with many matches ("history", "tion", "bo") ran into the same limit. Search now has its own small table and a limit. The 31 searches in `supabase/checks/search.sql` each take under 400 ms inside the live database
+- Fixed on 28 December 2026: searches with many matches ("history", "tion", "bo") ran into the same limit. Search now has its own small table and a limit. The 31 searches in `supabase/checks/search.sql` each took under 400 ms inside the live database, measured right after the table was built. Still open: after 7 quiet minutes the first broad search ("art") took 2.9 seconds on the live page, and 0.35 seconds when repeated. That is close to the 3-second limit. The likely cause is reading from disk, which is not confirmed
 - Vercel, on the Hobby plan: root directory `apps/web`, with `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `ENABLE_EXPERIMENTAL_COREPACK=1`. The repository variable `SITE_URL` is set
 
 ## Next
