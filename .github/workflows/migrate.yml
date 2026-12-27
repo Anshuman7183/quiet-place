@@ -31,3 +31,8 @@ jobs:
       - run: supabase db push --yes --remote="$SUPABASE_DB_URL"
       - name: Ask Supabase for security warnings
         run: supabase db advisors --remote="$SUPABASE_DB_URL"
+      # Reads only: counts, sizes and search times.
+      - name: Measure the live database
+        run: |
+          psql "$SUPABASE_DB_URL" --quiet --set ON_ERROR_STOP=1 --file supabase/checks/sizes.sql
+          psql "$SUPABASE_DB_URL" --quiet --set ON_ERROR_STOP=1 --file supabase/checks/search.sql

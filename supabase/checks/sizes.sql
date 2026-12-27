@@ -1,3 +1,11 @@
+-- What is in the database.
+select count(*) as books,
+  count(*) filter (where host_status = 'eligible') as eligible,
+  count(*) filter (where host_status = 'link_only') as link_only,
+  count(*) filter (where host_status = 'readable') as readable,
+  (select count(*) from public.people) as people
+from public.books;
+
 -- The size of every table and index, largest first.
 select c.relname as name,
   case c.relkind when 'r' then 'table' else 'index' end as kind,
