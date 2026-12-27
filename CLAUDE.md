@@ -18,6 +18,8 @@ Start by reading `docs/PROGRESS.md` (where we are) and `docs/PLAN.md` (the stage
 - The repo is public. Check for secrets before every push.
 - Heavy jobs run in GitHub Actions, not on the owner's PC.
 - The owner's PC has Windows Smart App Control on, which blocks unsigned programs. pnpm 12, mypy and the Supabase CLI don't start there. Don't turn the protection off: use pnpm 11 and pyright, and run the Supabase CLI in GitHub Actions.
+- In `pipeline/`, use `uv run python -m pyright` on that PC, because the small `.exe` files uv makes can be blocked too.
+- Full catalogue loads run in GitHub Actions: the "Catalogue" workflow, as a rehearsal on a throwaway database or live.
 - Applied migrations are never edited. Add a new file in `supabase/migrations/`.
 
 ## Checks
@@ -28,4 +30,7 @@ pnpm lint; pnpm format:check; pnpm typecheck; pnpm test; pnpm build
 cd services/api
 uv sync
 uv run ruff check .; uv run ruff format --check .; uv run pyright; uv run pytest
+cd ../../pipeline
+uv sync
+uv run ruff check .; uv run ruff format --check .; uv run python -m pyright; uv run pytest
 ```

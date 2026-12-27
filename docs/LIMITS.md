@@ -52,3 +52,18 @@ Sources: [pricing](https://supabase.com/pricing), [billing](https://supabase.com
 With no card on the account, Render stops the services or builds for the rest of the month when a limit is reached. It cannot charge anything.
 
 Sources: [free services](https://render.com/docs/free), [pricing](https://render.com/pricing), [bandwidth](https://render.com/docs/outbound-bandwidth), [build minutes](https://render.com/docs/build-pipeline)
+
+## GitHub Actions, public repository
+
+| Limit          | Amount                                                      |
+| -------------- | ----------------------------------------------------------- |
+| Scheduled jobs | Turned off after 60 days without activity in the repository |
+| Cache          | 10 GB. Entries not used for 7 days are removed              |
+
+If the weekly update or the health check stops, open the workflow in the Actions tab and enable it again.
+
+Sources: [events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows), [caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching)
+
+## Supabase, time for one query
+
+Visitors get 3 seconds and signed-in users 8 seconds. Longer queries are stopped. Source: [timeouts](https://supabase.com/docs/guides/database/postgres/timeouts)

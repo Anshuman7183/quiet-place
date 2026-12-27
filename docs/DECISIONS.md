@@ -33,3 +33,33 @@ Only the pipeline will hold a key that can write. If Vercel or Render leaked eve
 
 The home page is sent as ready-made HTML, and the database state streams in. The browser then calls the AI service itself, so a sleeping Render service never delays the page.
 The cost is that the service must list our sites in its CORS settings.
+
+## A death year must be in both catalogue files
+
+Gutenberg's RDF file drops the question mark from uncertain years, and its CSV file keeps it. We store a death year only if both files agree and neither doubts it.
+This makes 271 more books link-only than the RDF years alone, among them Plato and Homer. They are clearly old enough, but their death years are not certain, and the rule allows no exceptions.
+
+## Which roles count for copyright
+
+Authors, translators and editors count, as rule 5 says. Compilers are treated as editors and adapters as authors, because they shaped the words.
+Illustrators, contributors and writers of introductions are stored as "other" and don't block a book. 298 eligible books have such a writer who would not pass the rule, so Stage 3 must look at them before hosting one.
+
+## Genres from a table of rules
+
+`genres.py` maps Gutenberg's shelves, subjects and library classes to 21 genres. The first match in the list is the main genre, and fiction and non-fiction use separate rules.
+It is easy to read, easy to correct and gives the same answer every time, which an AI model would not. 0.4% of books fall in "Other", because Gutenberg has not classified them yet.
+
+## Download counts in their own table
+
+Almost every download count changes each week, and Postgres copies a whole row to change one number. With the count inside `books`, one weekly update grew the catalogue from 213 to 351 MB.
+In `book_popularity` the same update adds 5 MB.
+
+## Search inside Postgres
+
+`search_books` first looks for books with every word, using Postgres full-text search. With fewer than 20 hits it also looks for similar spellings in titles and names, using trigrams. Popular books get a small bonus.
+There is no extra search service to run or pay for. It does not understand meaning. That comes in Stage 7.
+
+## The pipeline has its own database login
+
+The role `pipeline` can change catalogue rows and nothing else. If its password leaked, nobody could change tables or, later, read user data.
+Each load is one transaction, so a failure leaves the old catalogue in place. It refuses to run if the new file has 5% fewer books.

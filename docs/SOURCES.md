@@ -18,3 +18,21 @@ Rules read on 27 December 2026 from [offline catalogs](https://www.gutenberg.org
 - Keep both in the GitHub Actions cache, and don't download again until the saved copy is 7 days old.
 - Never commit the files.
 - If a download is refused, the job stops. It does not retry from another address.
+- GitHub keeps a cache for each branch or pull request apart, so the first run on `main` after a merge downloads the files once more.
+
+**What the files contain** (looked at on 27 December 2026)
+
+| Field                                    | CSV | RDF | What we do with it                                             |
+| ---------------------------------------- | --- | --- | -------------------------------------------------------------- |
+| Number, type, title, release date        | yes | yes | Keep type Text. Skip records with no title                     |
+| Language                                 | yes | yes | Store the first one. 218 books list more than one              |
+| People: name, role, birth and death year | yes | yes | See below                                                      |
+| Subjects, library class, bookshelves     | yes | yes | Genres and search                                              |
+| Person number                            | no  | yes | The id in `people`                                             |
+| Rights                                   | no  | yes | Copyright decision                                             |
+| Downloads in the last 30 days            | no  | yes | `book_popularity`                                              |
+| Reading ease score                       | no  | yes | `reading_ease`. Missing for about 5%                           |
+| Summary                                  | no  | yes | Missing for about 2%. 98% are marked "automatically generated" |
+| Word count                               | no  | no  | Left empty until Stage 3                                       |
+
+**The two files disagree about uncertain years.** The CSV writes "1931?", but the RDF file writes a plain number for the same person. For 77 people that would make a guess look like a fact, so a death year counts as known only if both files give the same year without a question mark.

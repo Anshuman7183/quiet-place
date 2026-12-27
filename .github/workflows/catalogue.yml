@@ -1,6 +1,9 @@
 name: Catalogue
 
 on:
+  # Mondays at 04:30 UTC. Gutenberg updates the CSV file once a week.
+  schedule:
+    - cron: '30 4 * * 1'
   # The "Run workflow" button.
   workflow_dispatch:
     inputs:
@@ -22,7 +25,7 @@ permissions:
 concurrency: catalogue
 
 env:
-  LIVE: ${{ inputs.target == 'live' || github.event.label.name == 'load catalogue' }}
+  LIVE: ${{ github.event_name == 'schedule' || inputs.target == 'live' || github.event.label.name == 'load catalogue' }}
 
 jobs:
   catalogue:
@@ -56,13 +59,6 @@ jobs:
           path: data
           key: gutenberg-none
           restore-keys: gutenberg-
-
-      # Once only: the first copy was saved before the pipeline kept a date.
-      - name: Date the first saved copy
-        run: |
-          if [ -f data/rdf-files.tar.bz2 ] && [ ! -f data/downloaded-on.txt ]; then
-            echo 2026-12-27 > data/downloaded-on.txt
-          fi
 
       - name: Rehearse on the throwaway database
         if: env.LIVE == 'false'

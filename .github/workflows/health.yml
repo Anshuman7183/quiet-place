@@ -1,0 +1,45 @@
+name: Health check
+
+# Asks the live site and the AI service to read the database, four times a day.
+# This also gives Supabase some activity, so that it does not pause the free
+# project. GitHub turns schedules off after 60 days without a commit.
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Website reads the database
+            url: ${{ vars.SITE_URL }}
+            path: /api/health
+          - name: AI service reads the database
+            url: ${{ vars.AI_SERVICE_URL }}
+            path: /ready
+    name: ${{ matrix.name }}
+    steps:
+      # The waiting time covers Render, which needs about a minute to wake up.
+      - env:
+          URL: ${{ matrix.url }}
+          ADDRESS: ${{ matrix.url }}${{ matrix.path }}
+        run: |
+          if [ -z "$URL" ]; then
+            echo "::error::Set the repository variables SITE_URL and AI_SERVICE_URL."
+            exit 1
+          fi
+          for attempt in 1 2 3 4; do
+            code=$(curl --silent --max-time 90 --output answer.txt --write-out '%{http_code}' "$ADDRESS" || true)
+            echo "Attempt $attempt: HTTP $code $(head -c 300 answer.txt 2>/dev/null)"
+            [ "$code" = 200 ] && exit 0
+            sleep 15
+          done
+          echo "::error::$ADDRESS could not read the database. Look at Supabase first: the project may be paused."
+          exit 1
