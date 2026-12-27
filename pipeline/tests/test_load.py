@@ -79,9 +79,7 @@ def test_running_again_changes_nothing() -> None:
 def test_updates_changed_books_and_removes_missing_ones() -> None:
     first = catalogue()
     load(first)
-    changed = replace(
-        first.books[0], title="New title", search_text="new title", genres=("drama",)
-    )
+    changed = replace(first.books[0], title="New title", search_text="new title", genres=("drama",))
     load(Catalogue([changed, *first.books[1:-1]], first.people[:-1]))
     assert ask("select title, primary_genre from books where id = 1") == [("New title", "drama")]
     assert ask("select genre_id from book_genres where book_id = 1") == [("drama",)]
