@@ -3,7 +3,9 @@ name = "quiet-place-pipeline"
 version = "0.0.0"
 description = "Builds the Quiet Place catalogue"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "psycopg[binary]>=3.3.11",
+]
 
 [project.scripts]
 quiet-place-pipeline = "quiet_place_pipeline.cli:main"
