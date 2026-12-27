@@ -18,3 +18,18 @@ The web build in CI is therefore also the build check for the shared package.
 ## pyright for Python types
 
 mypy's compiled files are blocked by Smart App Control on the development PC. pyright runs on Node.js, does the same job, and gives the same result here and in CI.
+
+## Migrations run in GitHub Actions
+
+The Supabase CLI is an unsigned program that the development PC blocks, so `migrate.yml` runs it instead. The database password then lives only in GitHub Actions secrets.
+It is started by hand, after CI has run the same files on an empty Postgres and checked who can read and write.
+
+## No secrets in the web app or the AI service
+
+Both read the database through Supabase's Data API with the publishable key, which is made to be public. Row-level security limits it to reading.
+Only the pipeline will hold a key that can write. If Vercel or Render leaked every setting, nobody could change the catalogue.
+
+## The browser asks the AI service directly
+
+The home page is sent as ready-made HTML, and the database state streams in. The browser then calls the AI service itself, so a sleeping Render service never delays the page.
+The cost is that the service must list our sites in its CORS settings.

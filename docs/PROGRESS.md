@@ -6,16 +6,18 @@
 
 - A. Public repo and tools
 - B. Project structure, rules and docs
+- C. First migration and its access checks, written and tested in CI
+- D. Web home page with a status area
+- E. AI service with `/health` and `/ready`
+- F. CI: web, AI service, Docker image, migrations, secret scan
+- H. Limits and README
 
 ## Next
 
-- C. Database migration
-- D. Web home page with a status area
-- E. AI service
-- F. CI
-- G. Deploy to Vercel and Render
-- H. Limits and README
+- C. Apply the migration to the online database with `gh workflow run migrate.yml`
+- G. Deploy to Vercel, then Render, then connect the two
+- Final checks on both live links
 
 ## Blocked
 
-- The migration can be applied only after the owner creates the Supabase project.
+- Applying the migration needs the owner to create the Supabase project and add the `SUPABASE_DB_URL` secret on GitHub.

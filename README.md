@@ -1,7 +1,56 @@
 # Quiet Place
 
-A free e-library of public-domain books.
+A free library of public-domain books for the web, and later for Android and iOS.
 
-**Status: in progress.** Stage 1 (foundation) is being built now.
+**Status: in progress.** The foundation is being built. There is a placeholder home page that shows whether the database and the AI service are working. There are no books yet. See [the plan](docs/PLAN.md) and [the progress](docs/PROGRESS.md).
 
-Author: Anshuman Anand Nayak
+## How it fits together
+
+```mermaid
+flowchart LR
+    reader([Reader]) --> web[Web app<br/>Next.js on Vercel]
+    web --> db[(Database<br/>Supabase Postgres)]
+    reader --> ai[AI service<br/>FastAPI on Render]
+    ai --> db
+    actions[Pipeline<br/>GitHub Actions] -. from Stage 2 .-> db
+    actions -. from Stage 3 .-> files[(Book files<br/>Hugging Face)]
+    web -. from Stage 5 .-> files
+```
+
+Dotted lines are planned. The web app reads the database directly, so it keeps working when the AI service is asleep.
+
+## Run it
+
+You need Node.js 24.15 or newer, [pnpm](https://pnpm.io/installation) 11, and [uv](https://docs.astral.sh/uv/getting-started/installation/). These commands are for PowerShell.
+
+Web app, at http://localhost:3000:
+
+```powershell
+pnpm install
+pnpm dev
+```
+
+AI service, at http://localhost:8000:
+
+```powershell
+cd services/api
+$env:SUPABASE_URL = "https://your-project-ref.supabase.co"
+$env:SUPABASE_PUBLISHABLE_KEY = "sb_publishable_your_key"
+uv run uvicorn app.main:create_app --factory --port 8000
+```
+
+The web app starts without any settings and shows both services as "Not set up yet". To connect it, copy `.env.example` to `apps/web/.env.local` and fill it in.
+
+## Checks
+
+```powershell
+pnpm lint; pnpm format:check; pnpm typecheck; pnpm test; pnpm build
+cd services/api
+uv run ruff check .; uv run ruff format --check .; uv run pyright; uv run pytest
+```
+
+GitHub Actions runs these on every pull request and on `main`. It also builds the Docker image, tests the database access rules, and scans the whole history for secrets.
+
+## Author
+
+Anshuman Anand Nayak. The code is under the [MIT License](LICENSE).
