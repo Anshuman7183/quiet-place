@@ -41,19 +41,29 @@ jobs:
         with:
           path: data
           key: gutenberg-${{ github.run_id }}
-      - name: Look at the real files
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.14.0
+          enable-cache: true
+      - name: Read every record and keep a small extract
+        working-directory: pipeline
         run: |
-          ls -l data
-          head -c 1500 data/pg_catalog.csv; echo
-          tar --extract --file data/rdf-files.tar.bz2 --directory "$RUNNER_TEMP"
-          cd "$RUNNER_TEMP" && find cache -name '*.rdf' | wc -l
-          for id in 11 2591 7164; do echo "=== $id"; cat "cache/epub/$id/pg$id.rdf"; done
-          echo "=== every tag, with how often it appears"
-          find cache -name '*.rdf' -print0 | xargs -0 -P4 -n 500 grep -ohE '<[a-z0-9]+:[A-Za-z0-9_]+' \
-            | sort | uniq -c | sort -rn
+          uv run --locked python - <<'PY'
+          import collections, dataclasses, json, lzma, time
+          from pathlib import Path
+          from quiet_place_pipeline.gutenberg import read_records
+          start, kinds = time.time(), collections.Counter()
+          with lzma.open("raw.jsonl.xz", "wt", encoding="utf-8", preset=6) as out:
+              for book in read_records(Path("../data/rdf-files.tar.bz2")):
+                  kinds[book.type] += 1
+                  out.write(json.dumps(dataclasses.asdict(book), ensure_ascii=False) + "\n")
+          print(kinds, round(time.time() - start), "seconds")
+          PY
+          xz --keep --stdout ../data/pg_catalog.csv > pg_catalog.csv.xz
+          ls -l *.xz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: gutenberg-files
-          path: data
+          name: extract
+          path: pipeline/*.xz
           retention-days: 3
           compression-level: 0
