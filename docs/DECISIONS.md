@@ -63,6 +63,7 @@ In `book_popularity` the same update adds 5 MB.
 ## Search inside Postgres
 
 `search_books` first looks for books with every word, using Postgres full-text search. With fewer than 20 hits it also looks for similar spellings in titles and names, using trigrams. Popular books get a small bonus.
+Common words such as "the" are left out of the spelling step, because they look like almost every title and ran into the 3-second limit. A search with only common words finds books with exactly that title.
 There is no extra search service to run or pay for. It does not understand meaning. That comes in Stage 7.
 
 ## The pipeline has its own database login
