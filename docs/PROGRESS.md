@@ -12,6 +12,7 @@
 - Live database loaded on 28 December 2026: 78,576 books (55,455 eligible, 23,121 link-only) and 36,799 people. The catalogue takes 219.6 MB, the whole database 230.8 MB. Six test searches take 2 to 35 ms inside the database
 - F. Weekly update and health check, written but not yet run on a schedule
 - G. `/catalogue` page, live with the real catalogue. Pages and searches loaded in 0.3 to 0.6 seconds from India on 28 December 2026
+- Fixed on 28 December 2026: searches made only of common words or signs ("the", "!!!") ran into the 3-second limit. They now take about 1 ms inside the database, and `supabase/checks/search_rules.sql` tests them. Still open: some two-letter searches, such as "bo", can reach the limit
 - Vercel, on the Hobby plan: root directory `apps/web`, with `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `ENABLE_EXPERIMENTAL_COREPACK=1`. The repository variable `SITE_URL` is set
 
 ## Next
