@@ -1,0 +1,107 @@
+import pytest
+
+from quiet_place_pipeline.clean import (
+    certain_death_years,
+    clean_summary,
+    clean_title,
+    display_name,
+    for_search,
+    reading_ease_score,
+)
+from quiet_place_pipeline.gutenberg import RawBook, RawPerson
+
+
+@pytest.mark.parametrize(
+    ("original", "expected"),
+    [
+        ("Carroll, Lewis", "Lewis Carroll"),
+        ("Yeats, W. B. (William Butler)", "W. B. Yeats"),
+        ("Voltaire", "Voltaire"),
+        ("Goethe, Johann Wolfgang von", "Johann Wolfgang von Goethe"),
+        ("Aulnoy, Madame d' (Marie-Catherine)", "Madame d'Aulnoy"),
+        ("Doyle, Arthur Conan, Sir", "Sir Arthur Conan Doyle"),
+        ("Gaskell, Elizabeth Cleghorn, Mrs.", "Mrs. Elizabeth Cleghorn Gaskell"),
+        ("King, Martin Luther, Jr.", "Martin Luther King, Jr."),
+        ("Leonardo, da Vinci", "Leonardo da Vinci"),
+        ("Pliny, the Elder", "Pliny the Elder"),
+        ("Victoria, Queen of Great Britain", "Victoria, Queen of Great Britain"),
+        ("Patrick, Saint", "Saint Patrick"),
+        ("Teresa, of Avila, Saint", "Saint Teresa of Avila"),
+        ("Tennyson, Alfred Tennyson, Baron", "Alfred Tennyson"),
+        ("Wellington, Arthur Wellesley, Duke of", "Arthur Wellesley, Duke of Wellington"),
+        ("Marie, de France, active 12th century", "Marie de France"),
+        ("Adlington, William, active 1566", "William Adlington"),
+        ("American Tract Society", "American Tract Society"),
+    ],
+)
+def test_display_name(original: str, expected: str) -> None:
+    assert display_name(original) == expected
+
+
+@pytest.mark.parametrize(
+    ("original", "expected"),
+    [
+        ("A Voyage to the Moon\r\nWith Some Account", "A Voyage to the Moon: With Some Account"),
+        ("The Little Pilgrim.\nStories", "The Little Pilgrim. Stories"),
+        ("Saved at sea : $b a lighthouse story", "Saved at sea: a lighthouse story"),
+        ("Punchinello,  No. 23", "Punchinello, No. 23"),
+        ("Gitanjali", "Gitanjali"),
+    ],
+)
+def test_clean_title(original: str, expected: str) -> None:
+    assert clean_title(original) == expected
+
+
+def death_year_kept(rdf_year: int | None, csv_entry: str, name: str = "Poe, Edgar") -> int | None:
+    book = RawBook(
+        1, "Text", "T", None, "", 0, ["en"], [RawPerson(7, name, "creator", 1, rdf_year)]
+    )
+    return certain_death_years([book], [{"Text#": "1", "Authors": csv_entry}]).get(7)
+
+
+def test_a_year_both_files_agree_on_is_certain() -> None:
+    assert death_year_kept(1849, "Poe, Edgar, 1809-1849") == 1849
+    assert death_year_kept(1849, "Poe, Edgar, 1809?-1849 [Translator]") == 1849
+    assert death_year_kept(1849, "Poe, Edgar, -1849") == 1849
+
+
+@pytest.mark.parametrize(
+    "csv_entry",
+    [
+        "Poe, Edgar, 1809-1849?",  # a guess
+        "Poe, Edgar, 1809-",  # still open
+        "Poe, Edgar, 1809-1850",  # the files disagree
+        "Poe, Edgar, active 1809-1849",  # working years, not a lifetime
+        "Poe, Edgar",
+        "Someone, Else, 1809-1849",
+        "",
+    ],
+)
+def test_any_doubt_means_unknown(csv_entry: str) -> None:
+    assert death_year_kept(1849, csv_entry) is None
+
+
+def test_bce_years() -> None:
+    assert death_year_kept(-19, "Virgil, 71 BCE-20 BCE", "Virgil") == -19
+    assert death_year_kept(-287, "Theophrastus, 372? BCE-286? BCE", "Theophrastus") is None
+
+
+def test_no_death_year_stays_unknown() -> None:
+    assert death_year_kept(None, "Poe, Edgar, 1809-1849") is None
+
+
+def test_summary_says_when_it_was_made_automatically() -> None:
+    text = "A story. (This is an automatically generated summary.)"
+    assert clean_summary(text) == ("A story.", "gutenberg_automatic")
+    assert clean_summary("Written by a person.") == ("Written by a person.", "gutenberg")
+    assert clean_summary(None) == (None, None)
+
+
+def test_reading_ease_score() -> None:
+    assert reading_ease_score("Reading ease score: 81.8 (6th grade). Easy to read.") == 81.8
+    assert reading_ease_score("Reading ease score: -3.2 (Professional level).") == -3.2
+    assert reading_ease_score(None) is None
+
+
+def test_for_search_removes_accents() -> None:
+    assert for_search("Bhagavad-Gîtâ") == "bhagavad-gita"

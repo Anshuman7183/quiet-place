@@ -50,6 +50,25 @@ jobs:
       - run: uv run pyright
       - run: uv run pytest
 
+  pipeline:
+    name: Pipeline
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.14.0
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pyright
+      - run: uv run pytest
+
   docker:
     name: Docker image
     runs-on: ubuntu-latest
@@ -94,10 +113,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run every migration on an empty database, then check who can do what
         run: |
-          for file in supabase/checks/setup.sql supabase/migrations/*.sql supabase/checks/access.sql; do
-            echo "Running $file"
-            psql --no-psqlrc --set ON_ERROR_STOP=1 --quiet --file "$file"
-          done
+          bash supabase/checks/prepare.sh
+          psql --no-psqlrc --set ON_ERROR_STOP=1 --quiet --file supabase/checks/access.sql
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.14.0
+          enable-cache: true
+      - name: Load, update and refuse a small catalogue as the pipeline role
+        working-directory: pipeline
+        env:
+          TEST_DB_URL: postgresql://pipeline@localhost/postgres
+        run: uv run --locked pytest tests/test_load.py -v
 
   secrets:
     name: Secret scan

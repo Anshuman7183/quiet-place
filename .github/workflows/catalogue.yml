@@ -1,9 +1,18 @@
 name: Catalogue
 
 on:
+  # The "Run workflow" button.
   workflow_dispatch:
+    inputs:
+      target:
+        description: Where to load the catalogue
+        type: choice
+        default: rehearsal
+        options:
+          - rehearsal
+          - live
   # GitHub shows the button only for workflows on main. Until this one is
-  # merged, adding the label "run catalogue" to the pull request starts it.
+  # merged, the labels "rehearse catalogue" and "load catalogue" start it.
   pull_request:
     types: [labeled]
 
@@ -12,58 +21,80 @@ permissions:
 
 concurrency: catalogue
 
+env:
+  LIVE: ${{ inputs.target == 'live' || github.event.label.name == 'load catalogue' }}
+
 jobs:
   catalogue:
-    if: github.event_name != 'pull_request' || github.event.label.name == 'run catalogue'
+    if: >-
+      github.event_name != 'pull_request' ||
+      contains(fromJSON('["rehearse catalogue", "load catalogue"]'), github.event.label.name)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    # A throwaway database for the rehearsal. It disappears with the job.
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 2s
+          --health-timeout 5s --health-retries 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: data
-          key: gutenberg-none
-          restore-keys: gutenberg-
-      - name: Download the two catalogue files once
-        id: download
-        run: |
-          mkdir -p data && cd data
-          if [ -f rdf-files.tar.bz2 ]; then echo "Using the saved copy"; exit 0; fi
-          for file in pg_catalog.csv rdf-files.tar.bz2; do
-            curl --fail --silent --show-error --location --remote-name --remote-time \
-              --write-out '%{http_code} %{content_type} %{size_download} bytes\n' \
-              "https://www.gutenberg.org/cache/epub/feeds/$file"
-            sleep 2
-          done
-          echo "new=true" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.download.outputs.new == 'true'
-        with:
-          path: data
-          key: gutenberg-${{ github.run_id }}
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: 0.14.0
           enable-cache: true
-      - name: Read every record and keep a small extract
-        working-directory: pipeline
-        run: |
-          uv run --locked python - <<'PY'
-          import collections, dataclasses, json, lzma, time
-          from pathlib import Path
-          from quiet_place_pipeline.gutenberg import read_records
-          start, kinds = time.time(), collections.Counter()
-          with lzma.open("raw.jsonl.xz", "wt", encoding="utf-8", preset=6) as out:
-              for book in read_records(Path("../data/rdf-files.tar.bz2")):
-                  kinds[book.type] += 1
-                  out.write(json.dumps(dataclasses.asdict(book), ensure_ascii=False) + "\n")
-          print(kinds, round(time.time() - start), "seconds")
-          PY
-          xz --keep --stdout ../data/pg_catalog.csv > pg_catalog.csv.xz
-          ls -l *.xz
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+
+      # Gutenberg's files stay in this cache. The pipeline downloads them again
+      # only when the saved copy is 7 days old.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: saved
         with:
-          name: extract
-          path: pipeline/*.xz
-          retention-days: 3
-          compression-level: 0
+          path: data
+          key: gutenberg-none
+          restore-keys: gutenberg-
+
+      # Once only: the first copy was saved before the pipeline kept a date.
+      - name: Date the first saved copy
+        run: |
+          if [ -f data/rdf-files.tar.bz2 ] && [ ! -f data/downloaded-on.txt ]; then
+            echo 2026-12-27 > data/downloaded-on.txt
+          fi
+
+      - name: Rehearse on the throwaway database
+        if: env.LIVE == 'false'
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PIPELINE_DB_URL: postgresql://pipeline@localhost/postgres
+        run: |
+          bash supabase/checks/prepare.sh
+          (cd pipeline && time uv run --locked quiet-place-pipeline catalogue --data ../data)
+          psql --quiet --command "vacuum analyze"
+          psql --quiet --file supabase/checks/sizes.sql
+          psql --quiet --file supabase/checks/search.sql
+          echo "=== A week later, every download count has changed"
+          psql --quiet --command "update public.books set popularity = popularity + 1"
+          psql --quiet --command "vacuum analyze"
+          psql --quiet --file supabase/checks/sizes.sql
+
+      - name: Load the live database
+        if: env.LIVE == 'true'
+        working-directory: pipeline
+        env:
+          PIPELINE_DB_URL: ${{ secrets.PIPELINE_DB_URL }}
+        run: uv run --locked quiet-place-pipeline catalogue --data ../data
+
+      # Saved even if the load failed, so that a retry does not download again.
+      - name: Read the date of the saved copy
+        if: always()
+        id: copy
+        run: echo "date=$(cat data/downloaded-on.txt || true)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always() && steps.copy.outputs.date && !endsWith(steps.saved.outputs.cache-matched-key, steps.copy.outputs.date)
+        with:
+          path: data
+          key: gutenberg-${{ steps.copy.outputs.date }}

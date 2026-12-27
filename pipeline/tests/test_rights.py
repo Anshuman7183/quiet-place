@@ -8,6 +8,7 @@ from quiet_place_pipeline.rights import PUBLIC_DOMAIN_USA, decide
 class P(NamedTuple):
     role: str
     death_year: int | None
+    is_named: bool = True
 
 
 def status(*people: P, rights: str = PUBLIC_DOMAIN_USA, year: int = 2026) -> str:
@@ -51,6 +52,12 @@ def test_every_author_must_pass() -> None:
 
 def test_book_with_no_named_person_is_link_only() -> None:
     assert reason() == "No author, translator or editor is named"
+
+
+def test_an_anonymous_book_is_link_only_with_its_own_reason() -> None:
+    anonymous = P("author", None, is_named=False)
+    assert reason(anonymous) == "Credited to Anonymous, Various or Unknown"
+    assert status(anonymous, P("translator", 1850)) == "link_only"
 
 
 def test_an_illustrator_alone_does_not_count_as_a_named_writer() -> None:

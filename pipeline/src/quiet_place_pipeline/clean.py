@@ -1,0 +1,141 @@
+"""Tidies names, titles, years and summaries for display and search."""
+
+import re
+import unicodedata
+from collections import defaultdict
+from collections.abc import Iterable
+
+from quiet_place_pipeline.gutenberg import RawBook
+
+# ---------------------------------------------------------------- names
+
+_IN_BRACKETS = re.compile(r"\s*\([^)]*\)")
+_ACTIVE = re.compile(r",? \b(?:active|approximately)\b.*$")
+# "da Vinci" and "the Younger" follow the name instead of going in front.
+_FOLLOWS = re.compile(r"^(?:of|the|de|da|di|von|van|à|a|ha-\w+|d'\w+)\b.*\S")
+_RULERS = re.compile(
+    r"^(?:King|Queen|Emperor|Empress|Pope|Prince|Princess|Duke|Earl|Abbot|Bishop|Patriarch)\b"
+)
+_BEFORE = re.compile(
+    r"^(?:Sir|Dame|Lady|Lord|Mrs\.|Miss|Mme\.|Dr\.|Rev\.|Hon\.|Saint|Captain|Major|Lieutenant"
+    r"|Colonel|General|abbé|Brother|Sister|Father)$"
+)
+_AFTER = re.compile(r"^(?:Jr\.|Sr\.|I{1,3}|IV|père|fils|pseud\.)$")
+_ENDS_WITH_PARTICLE = re.compile(r"(?:\b(?:of|de|du|von|van|des|della|di)|[dl]')$")
+
+
+def _join(first: str, last: str) -> str:
+    return first + last if first.endswith("'") else f"{first} {last}"
+
+
+def display_name(name: str) -> str:
+    """ "Carroll, Lewis" becomes "Lewis Carroll". Anything unusual stays as it is."""
+    plain = _ACTIVE.sub("", _IN_BRACKETS.sub("", name)).strip(" ,") or name
+    surname, *rest = [part.strip() for part in plain.split(", ")]
+    if not rest:
+        return plain
+
+    given, *extras = rest
+    if _RULERS.match(given):
+        return plain  # Victoria, Queen of Great Britain
+    if _BEFORE.match(given):  # Patrick, Saint / Bede, Mrs.
+        result = f"{given} {surname}"
+    elif _FOLLOWS.match(given):  # Leonardo, da Vinci
+        result = f"{surname} {given}"
+    elif given.endswith(f" {surname}"):  # Tennyson, Alfred Tennyson, Baron
+        result = given
+    elif extras and _ENDS_WITH_PARTICLE.search(extras[0]):
+        return f"{given}, {_join(extras[0], surname)}"  # Arthur Wellesley, Duke of Wellington
+    else:
+        result = _join(given, surname)
+
+    for extra in extras:
+        if _BEFORE.match(extra):
+            result = f"{extra} {result}"
+        elif _AFTER.match(extra):
+            result = f"{result}, {extra}" if extra[0] in "JSp" else f"{result} {extra}"
+        # Other titles, such as "Baron", stay only in the original name.
+    return result
+
+
+# ---------------------------------------------------------------- titles
+
+
+def clean_title(title: str) -> str:
+    """Join a title and its subtitle, and drop library codes such as "$b"."""
+    text = re.sub(r"\s*:\s*\$[a-z]\s*", ": ", title)
+    lines = [" ".join(line.split()) for line in re.split(r"[\r\n]+", text)]
+    result = ""
+    for line in filter(None, lines):
+        if not result:
+            result = line
+        elif ": " in result or result[-1] in ".,:;!?—-":
+            result = f"{result} {line}"
+        else:
+            result = f"{result}: {line}"
+    return result
+
+
+# ---------------------------------------------------------------- years
+
+_CSV_PERSON = re.compile(
+    r"^(?P<name>.*?)"
+    r"(?:, (?:\d+\??(?: BCE)?)?-(?P<death>\d+)(?P<doubt>\?)?(?P<bce> BCE)?)?"
+    r"(?: \[[^\]]+\])?$"
+)
+
+
+def certain_death_years(
+    books: Iterable[RawBook], csv_rows: Iterable[dict[str, str]]
+) -> dict[int, int]:
+    """Death years that both catalogue files agree on, by person number.
+
+    The RDF file writes "1931?" as a plain 1930 or 1931, so on its own it makes
+    a guess look like a fact. The CSV file keeps the question mark. A year
+    counts only if the CSV shows the same year without one.
+    """
+    in_csv: dict[int, dict[str, set[int]]] = {}
+    for row in csv_rows:
+        people: dict[str, set[int]] = defaultdict(set)
+        for entry in row["Authors"].split("; "):
+            match = _CSV_PERSON.match(entry)
+            if match and match["death"] and not match["doubt"]:
+                people[match["name"]].add(int(match["death"]) * (-1 if match["bce"] else 1))
+        in_csv[int(row["Text#"])] = people
+
+    certain: dict[int, int] = {}
+    for book in books:
+        for person in book.people:
+            if person.death_year is None:
+                continue
+            years = in_csv.get(book.id, {}).get(person.name, set())
+            # The two files count BCE years one apart.
+            slack = 1 if person.death_year < 0 else 0
+            if any(abs(year - person.death_year) <= slack for year in years):
+                certain[person.id] = person.death_year
+    return certain
+
+
+# ---------------------------------------------------------------- the rest
+
+_AUTOMATIC = "(This is an automatically generated summary.)"
+
+
+def clean_summary(summary: str | None) -> tuple[str | None, str | None]:
+    """The summary and its source, "gutenberg_automatic" or "gutenberg"."""
+    if not summary or not summary.strip():
+        return None, None
+    if _AUTOMATIC in summary:
+        return summary.replace(_AUTOMATIC, "").strip(), "gutenberg_automatic"
+    return summary.strip(), "gutenberg"
+
+
+def reading_ease_score(text: str | None) -> float | None:
+    match = re.search(r"score: (-?\d+(?:\.\d+)?)", text or "")
+    return float(match[1]) if match else None
+
+
+def for_search(text: str) -> str:
+    """Small letters without accents, so "Gîtâ" is found by "gita"."""
+    letters = unicodedata.normalize("NFKD", text)
+    return "".join(c for c in letters if not unicodedata.combining(c)).lower()

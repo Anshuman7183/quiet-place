@@ -15,6 +15,8 @@ class Contributor(Protocol):
     def role(self) -> str: ...
     @property
     def death_year(self) -> int | None: ...
+    @property
+    def is_named(self) -> bool: ...
 
 
 class Decision(NamedTuple):
@@ -30,6 +32,8 @@ def decide(rights: str, people: Sequence[Contributor], current_year: int) -> Dec
     counted = [person for person in people if person.role in ROLES_THAT_COUNT]
     if not counted:
         return Decision("link_only", "No author, translator or editor is named")
+    if not all(person.is_named for person in counted):
+        return Decision("link_only", "Credited to Anonymous, Various or Unknown")
 
     # Every person must pass, so the first one who does not decides the reason.
     for role in ROLES_THAT_COUNT:
