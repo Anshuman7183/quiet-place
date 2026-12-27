@@ -9,6 +9,19 @@ select id, left(title, 60) as title, authors[1] as author, popularity from publi
 select id, left(title, 60) as title, authors[1] as author, popularity from public.search_books('frankenstien') limit 5;
 select id, left(title, 60) as title, authors[1] as author, popularity from public.search_books('poems about death') limit 5;
 
+-- Common words and signs once ran into the time limit. They should find nothing,
+-- or only books with exactly that title.
+select id, left(title, 60) as title from public.search_books('the') limit 5;
+select id, left(title, 60) as title from public.search_books('of the') limit 5;
+select id, left(title, 60) as title from public.search_books('!!!') limit 5;
+select id, left(title, 60) as title from public.search_books(''';--') limit 5;
+select id, left(title, 60) as title from public.search_books('the qqq') limit 5;
+select id, left(title, 60) as title from public.search_books('-holmes') limit 5;
+
+-- Every book whose whole title is common words.
+select id, left(title, 60) as title from public.books
+  where to_tsvector('english'::regconfig, title) = ''::tsvector order by id limit 40;
+
 -- The time inside the database, without the network. Each search runs 5 times.
 do $$
 declare
@@ -18,7 +31,8 @@ declare
 begin
   foreach words in array array[
     'sherlock holmes', 'jane austin', 'bhagavad gita',
-    'tagore', 'frankenstien', 'poems about death'
+    'tagore', 'frankenstien', 'poems about death',
+    'the', 'of the', '!!!', ''';--', 'the qqq', '-holmes'
   ] loop
     times := '{}';
     for i in 1..5 loop
