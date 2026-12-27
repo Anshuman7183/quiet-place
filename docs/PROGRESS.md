@@ -1,6 +1,6 @@
 # Progress
 
-**Current stage: 1, Foundation.** Work goes straight to `main`.
+**Current stage: 2, Catalogue**, on the branch `stage-2-catalogue`. Stage 1 still has open account steps, listed under Blocked.
 
 ## Done
 
