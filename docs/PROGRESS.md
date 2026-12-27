@@ -1,23 +1,24 @@
 # Progress
 
-**Current stage: 1, Foundation.** Work goes straight to `main`.
+**Current stage: 2, Catalogue.** The code was merged into `main` with [pull request 1](https://github.com/Anshuman7183/quiet-place/pull/1). The live Supabase database holds the full catalogue. Nothing is deployed yet, so Stages 1 and 2 both stay open until the site and the AI service are live.
 
 ## Done
 
-- A. Public repo and tools
-- B. Project structure, rules and docs
-- C. First migration and its access checks, written and tested in CI
-- D. Web home page with a status area
-- E. AI service with `/health` and `/ready`
-- F. CI: web, AI service, Docker image, migrations, secret scan
-- H. Limits and README
+- A. Gutenberg's rules noted, both files downloaded once and kept in the cache
+- B. Pipeline: `uv run quiet-place-pipeline catalogue`, with `--dry-run` and `--limit`
+- C. 21 genres, with 0.4% of books in "Other"
+- D. Copyright decision for every book, with tests. Everyone who wrote any of the words must pass, and people born at least 200 years ago pass
+- E. Search function. Rehearsed with the full catalogue on a throwaway Postgres: 218 MB
+- Live database loaded on 28 December 2026: 78,576 books (55,455 eligible, 23,121 link-only) and 36,799 people. The catalogue takes 219.6 MB, the whole database 230.8 MB. Six test searches take 2 to 35 ms inside the database
+- F. Weekly update and health check, written but not yet run on a schedule
+- G. `/catalogue` page, seen only with stand-in data so far
 
 ## Next
 
-- C. Apply the migration to the online database with `gh workflow run migrate.yml`
-- G. Deploy to Vercel, then Render, then connect the two
-- Final checks on both live links
+1. Deploy the site to Vercel, then the AI service to Render, then connect the two
+2. Set the repository variables `SITE_URL` and `AI_SERVICE_URL`, and run the health check once. Until then its scheduled runs fail
+3. Check the live pages, then report on Stages 1 and 2
 
-## Blocked
+## For Stage 3
 
-- Applying the migration needs the owner to create the Supabase project and add the `SUPABASE_DB_URL` secret on GitHub.
+- The weekly load writes `host_status` for every book, so it must learn to leave `readable` books alone.

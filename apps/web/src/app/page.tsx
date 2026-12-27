@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Suspense } from 'react'
 import { AiStatus } from '@/components/ai-status'
 import { DatabaseStatus } from '@/components/database-status'
@@ -13,6 +14,12 @@ export default function Home() {
         <p className="mt-10 max-w-[34ch] text-lg leading-relaxed text-pretty text-muted sm:text-xl">
           A free library of public-domain books, now being built.
         </p>
+        <Link
+          href="/catalogue"
+          className="mt-6 self-start text-lg text-leaf underline decoration-1 underline-offset-4"
+        >
+          See the catalogue
+        </Link>
       </main>
 
       <footer className="border-t border-muted/30 py-6">

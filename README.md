@@ -2,7 +2,7 @@
 
 A free library of public-domain books for the web, and later for Android and iOS.
 
-**Status: in progress.** The foundation is being built. There is a placeholder home page that shows whether the database and the AI service are working. There are no books yet. See [the plan](docs/PLAN.md) and [the progress](docs/PROGRESS.md).
+**Status: in progress.** The foundation is being built. There is a placeholder home page, and a catalogue of Project Gutenberg's text books with keyword search. No book can be read here yet. See [the plan](docs/PLAN.md) and [the progress](docs/PROGRESS.md).
 
 ## How it fits together
 
@@ -12,7 +12,7 @@ flowchart LR
     web --> db[(Database<br/>Supabase Postgres)]
     reader --> ai[AI service<br/>FastAPI on Render]
     ai --> db
-    actions[Pipeline<br/>GitHub Actions] -. from Stage 2 .-> db
+    actions[Pipeline<br/>GitHub Actions] --> db
     actions -. from Stage 3 .-> files[(Book files<br/>Hugging Face)]
     web -. from Stage 5 .-> files
 ```
@@ -41,12 +41,21 @@ uv run uvicorn app.main:create_app --factory --port 8000
 
 The web app starts without any settings and shows both services as "Not set up yet". To connect it, copy `.env.example` to `apps/web/.env.local` and fill it in.
 
+Catalogue pipeline. This downloads about 150 MB from Project Gutenberg, at most once a week, and changes no database:
+
+```powershell
+cd pipeline
+uv run quiet-place-pipeline catalogue --dry-run
+```
+
 ## Checks
 
 ```powershell
 pnpm lint; pnpm format:check; pnpm typecheck; pnpm test; pnpm build
 cd services/api
 uv run ruff check .; uv run ruff format --check .; uv run pyright; uv run pytest
+cd ../../pipeline
+uv run ruff check .; uv run ruff format --check .; uv run python -m pyright; uv run pytest
 ```
 
 GitHub Actions runs these on every pull request and on `main`. It also builds the Docker image, tests the database access rules, and scans the whole history for secrets.

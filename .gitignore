@@ -19,3 +19,6 @@ __pycache__/
 # Supabase CLI
 supabase/.temp/
 supabase/.branches/
+
+# Gutenberg files, never committed
+data/
