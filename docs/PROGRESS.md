@@ -9,10 +9,11 @@
 - C. 21 genres, with 0.4% of books in "Other"
 - D. Copyright decision for every book, with tests. Everyone who wrote any of the words must pass, and people born at least 200 years ago pass
 - E. Search function. Rehearsed with the full catalogue on a throwaway Postgres: 218 MB
-- Live database loaded on 28 December 2026: 78,576 books (55,455 eligible, 23,121 link-only) and 36,799 people. The catalogue takes 219.6 MB, the whole database 230.8 MB. Six test searches take 2 to 35 ms inside the database
+- Live database loaded on 28 December 2026: 78,576 books (55,455 eligible, 23,121 link-only) and 36,799 people. With the search table, the catalogue takes 238.1 MB and the whole database 249.4 MB
 - F. Weekly update and health check, written but not yet run on a schedule
 - G. `/catalogue` page, live with the real catalogue. Pages and searches loaded in 0.3 to 0.6 seconds from India on 28 December 2026
-- Fixed on 28 December 2026: searches made only of common words or signs ("the", "!!!") ran into the 3-second limit. They now take about 1 ms inside the database, and `supabase/checks/search_rules.sql` tests them. Still open: some two-letter searches, such as "bo", can reach the limit
+- Fixed on 28 December 2026: searches made only of common words or signs ("the", "!!!") ran into the 3-second limit. They now take about 1 ms inside the database, and `supabase/checks/search_rules.sql` tests them.
+- Fixed on 28 December 2026: searches with many matches ("history", "tion", "bo") ran into the same limit. Search now has its own small table and a limit. The 31 searches in `supabase/checks/search.sql` each take under 400 ms inside the live database
 - Vercel, on the Hobby plan: root directory `apps/web`, with `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `ENABLE_EXPERIMENTAL_COREPACK=1`. The repository variable `SITE_URL` is set
 
 ## Next
