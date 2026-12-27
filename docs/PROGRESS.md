@@ -1,6 +1,6 @@
 # Progress
 
-**Current stage: 2, Catalogue.** The code was merged into `main` with [pull request 1](https://github.com/Anshuman7183/quiet-place/pull/1). The live Supabase database holds the full catalogue. Nothing is deployed yet, so Stages 1 and 2 both stay open until the site and the AI service are live.
+**Current stage: 2, Catalogue.** The code is on `main` ([pull request 1](https://github.com/Anshuman7183/quiet-place/pull/1)), the live Supabase database holds the full catalogue, and the site is live at https://quiet-place-eight.vercel.app. The AI service is not deployed yet, so Stages 1 and 2 both stay open.
 
 ## Done
 
@@ -11,13 +11,15 @@
 - E. Search function. Rehearsed with the full catalogue on a throwaway Postgres: 218 MB
 - Live database loaded on 28 December 2026: 78,576 books (55,455 eligible, 23,121 link-only) and 36,799 people. The catalogue takes 219.6 MB, the whole database 230.8 MB. Six test searches take 2 to 35 ms inside the database
 - F. Weekly update and health check, written but not yet run on a schedule
-- G. `/catalogue` page, seen only with stand-in data so far
+- G. `/catalogue` page, live with the real catalogue. Pages and searches loaded in 0.3 to 0.6 seconds from India on 28 December 2026
+- Vercel, on the Hobby plan: root directory `apps/web`, with `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `ENABLE_EXPERIMENTAL_COREPACK=1`. The repository variable `SITE_URL` is set
 
 ## Next
 
-1. Deploy the site to Vercel, then the AI service to Render, then connect the two
-2. Set the repository variables `SITE_URL` and `AI_SERVICE_URL`, and run the health check once. Until then its scheduled runs fail
-3. Check the live pages, then report on Stages 1 and 2
+1. Deploy the AI service to Render, on the free plan in Singapore
+2. Set the repository variable `AI_SERVICE_URL`, and run the health check once. Until then its scheduled runs fail
+3. Add `NEXT_PUBLIC_AI_SERVICE_URL` in Vercel, then merge this branch. The merge rebuilds the site and gives the AI service its list of allowed sites
+4. Check the live pages, then report on Stages 1 and 2
 
 ## For Stage 3
 
