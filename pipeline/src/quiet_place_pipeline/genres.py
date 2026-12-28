@@ -7,8 +7,8 @@ How it works:
    "fiction" only take fiction, and "fact" only takes the rest.
 3. A book gets every genre with a clue. The one with the most points is its main
    genre. If two are equal, the one that stands higher in the list wins.
-4. The form says most: for plays, poems, comics and children's books, a subject
-   or a shelf counts double. A magazine is a magazine first.
+4. The form says most: for plays, poems, comics, children's books, letters and
+   diaries, a subject or a shelf counts double. A magazine is a magazine first.
 5. Wide genres, such as "Classics", are the main genre only if nothing else fits.
 6. If nothing matches, the book goes to "Other".
 
@@ -332,6 +332,7 @@ GENRES: tuple[Genre, ...] = (
             "correspondence|diaries|(?:english|french|american|german|love|imaginary) ?-?letters"
         ),
         also_called="letters diary journal",
+        is_form=True,
     ),
     Genre(
         23,

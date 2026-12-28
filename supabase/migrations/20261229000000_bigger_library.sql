@@ -306,7 +306,8 @@ create function public.search_catalogue(
   page integer default 1
 )
 returns jsonb
-language plpgsql stable set search_path = '' set work_mem = '32MB'
+-- Without jit, because compiling this query takes longer than running it.
+language plpgsql stable set search_path = '' set work_mem = '32MB' set jit = off
 as $$
 #variable_conflict use_column
 declare
@@ -409,8 +410,20 @@ begin
     union all
     select f.*, 1, false from public.book_filters f where not has_words
   ),
+  -- With the limit inside, Postgres only has to keep the best 20 while it reads.
   top as (
-    select r.book_id, r.popularity, r.is_similar, row_number() over (
+    select best.*, row_number() over () as place
+    from (
+      select r.book_id, r.popularity, r.is_similar
+      from results r
+      where r.genres & wanted_genres <> 0
+        and (any_language or r.language = any (search_catalogue.languages))
+        and r.traits & wanted[1] <> 0
+        and r.traits & wanted[2] <> 0
+        and r.traits & wanted[3] <> 0
+        and r.traits & wanted[4] <> 0
+        and r.traits & wanted[5] <> 0
+        and r.traits & wanted[6] <> 0
       order by r.is_similar,
         case when search_catalogue.sort = 'title' then r.title_key end,
         case when search_catalogue.sort = 'author' then nullif(r.author_key, '') end,
@@ -420,18 +433,8 @@ begin
           else r.fit + 0.2 * log(r.popularity + 1) end desc,
         r.popularity desc,
         r.book_id
-    ) as place
-    from results r
-    where r.genres & wanted_genres <> 0
-      and (any_language or r.language = any (search_catalogue.languages))
-      and r.traits & wanted[1] <> 0
-      and r.traits & wanted[2] <> 0
-      and r.traits & wanted[3] <> 0
-      and r.traits & wanted[4] <> 0
-      and r.traits & wanted[5] <> 0
-      and r.traits & wanted[6] <> 0
-    order by place
-    limit 20 offset (greatest(search_catalogue.page, 1) - 1) * 20
+      limit 20 offset (greatest(search_catalogue.page, 1) - 1) * 20
+    ) best
   )
   select jsonb_build_object(
     'total', (select coalesce(sum(books), 0) from kinds where failing = 0),
