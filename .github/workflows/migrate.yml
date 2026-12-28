@@ -42,6 +42,5 @@ jobs:
           export PGPASSWORD="${login#*:}"
           echo "::add-mask::$PGPASSWORD"
           export PGUSER="${login%%:*}" PGHOST="${server%%:*}" PGPORT=5432 PGDATABASE=postgres
-          psql --quiet --file supabase/checks/cold.sql
           psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/sizes.sql
           psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/search.sql

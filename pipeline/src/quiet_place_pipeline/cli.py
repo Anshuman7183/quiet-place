@@ -1,4 +1,9 @@
-"""The command line: quiet-place-pipeline catalogue [--dry-run] [--limit N]"""
+"""The command line.
+
+quiet-place-pipeline catalogue [--dry-run] [--limit N]    Project Gutenberg, every week
+quiet-place-pipeline fetch-dump                           Open Library, by hand
+quiet-place-pipeline fetch-scans                          the open scans, by hand
+"""
 
 import argparse
 import os
@@ -7,11 +12,12 @@ from datetime import UTC, datetime
 from itertools import islice
 from pathlib import Path
 
-from quiet_place_pipeline import report
+from quiet_place_pipeline import open_library, report
 from quiet_place_pipeline.catalogue import build
 from quiet_place_pipeline.download import CSV_NAME, RDF_NAME, download
 from quiet_place_pipeline.gutenberg import read_csv, read_records
 from quiet_place_pipeline.load import CatalogueShrankError, save
+from quiet_place_pipeline.open_scans import save_open_scans
 
 
 def main() -> None:
@@ -21,8 +27,19 @@ def main() -> None:
     catalogue.add_argument("--dry-run", action="store_true", help="do not touch the database")
     catalogue.add_argument("--limit", type=int, help="read only this many records")
     catalogue.add_argument("--data", type=Path, default=Path("data"), help="folder for the files")
+    for name in ("fetch-dump", "fetch-scans"):
+        fetch = commands.add_parser(name)
+        fetch.add_argument("--data", type=Path, default=Path("data"), help="folder for the files")
     options = parser.parse_args()
-    sys.exit(run(options.data, options.dry_run, options.limit))
+
+    last_year = open_library.last_free_year(datetime.now(UTC).year)
+    match options.command:
+        case "fetch-dump":
+            open_library.extract(options.data, last_year)
+        case "fetch-scans":
+            save_open_scans(options.data / "scans.csv", last_year)
+        case _:
+            sys.exit(run(options.data, options.dry_run, options.limit))
 
 
 def run(data: Path, dry_run: bool, limit: int | None) -> int:

@@ -4,6 +4,7 @@ version = "0.0.0"
 description = "Builds the Quiet Place catalogue"
 requires-python = ">=3.12"
 dependencies = [
+    "duckdb==2.0.1",
     "psycopg[binary]>=3.3.11",
 ]
 
