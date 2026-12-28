@@ -5,6 +5,7 @@ from quiet_place_pipeline.clean import (
     clean_summary,
     clean_title,
     display_name,
+    downloaded_by_robots,
     reading_ease_score,
     sort_key,
 )
@@ -115,3 +116,19 @@ def test_reading_ease_score() -> None:
 )
 def test_sort_key(title: str, key: str) -> None:
     assert sort_key(title, 10) == key
+
+
+def test_finds_a_run_of_books_that_a_robot_downloaded() -> None:
+    readers = {number: 300 + number % 7 for number in range(1, 50)}
+    robots = {number: 24_000 + number * 10 for number in range(50, 80)}
+    odd = {60: 250, 65: 47_001}  # one that was skipped, and one that people read too
+    later = {number: 300 for number in range(80, 120)}
+    found = downloaded_by_robots({**readers, **robots, **odd, **later})
+    assert found == set(range(50, 80)) - {60}
+
+
+def test_popular_books_next_to_each_other_are_not_robots() -> None:
+    # The real counts of the books 35 to 46 on 27 December 2026.
+    popular = [27_738, 17_678, 996, 1_612, 1_127, 396]
+    popular += [31_979, 24_650, 71_859, 2_485, 31_124, 28_618]
+    assert not downloaded_by_robots(dict(enumerate(popular, 35)))

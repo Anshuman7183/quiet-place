@@ -1,6 +1,6 @@
 import pytest
 
-from quiet_place_pipeline.catalogue import Book, Credit, build, writer_year
+from quiet_place_pipeline.catalogue import Book, Credit, build, famous_ids, writer_year
 from quiet_place_pipeline.gutenberg import RawBook, RawPerson
 
 
@@ -58,3 +58,8 @@ def test_picture_makers_and_printers_do_not_count(code: str) -> None:
 )
 def test_writer_year(credits: list[Credit], year: int | None) -> None:
     assert writer_year(credits) == year
+
+
+def test_famous_books_are_300_different_books() -> None:
+    assert len(famous_ids()) == 300
+    assert {1342, 84, 2701} <= famous_ids()  # Austen, Shelley, Melville

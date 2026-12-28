@@ -1,7 +1,7 @@
 """The rows Quiet Place stores, and how Gutenberg's raw records become them."""
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib.resources import files
 
 from quiet_place_pipeline import clean
@@ -133,6 +133,9 @@ def build(
         for person in record.people
     }
     famous = famous_ids()
+    # A count made by robots says nothing about readers, so it counts as none.
+    robots = clean.downloaded_by_robots({record.id: record.downloads for record in texts})
+    texts = [replace(r, downloads=0) if r.id in robots else r for r in texts]
     books = [_book(record, people, famous, current_year) for record in texts]
     return Catalogue(books, list(people.values()))
 
@@ -160,15 +163,19 @@ def _book(
     decision = decide(record.rights, credits, current_year)
     title = clean.clean_title(record.title)
     summary, summary_source = clean.clean_summary(record.summary)
+    language = record.languages[0] if record.languages else "und"
     genres = genres_of(
-        record.subjects, book_classes=record.library_classes, shelves=record.bookshelves
+        record.subjects,
+        book_classes=record.library_classes,
+        shelves=record.bookshelves,
+        language=language,
     )
     first = min(credits, key=lambda c: (*MAIN_ROLES, c.role).index(c.role), default=None)
     return Book(
         id=record.id,
         title=title,
         original_title=record.title if record.title != title else None,
-        language=record.languages[0] if record.languages else "und",
+        language=language,
         release_date=record.release_date,
         rights=record.rights,
         summary=summary,

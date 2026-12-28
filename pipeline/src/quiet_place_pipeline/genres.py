@@ -206,7 +206,8 @@ GENRES: tuple[Genre, ...] = (
         "Food and Cooking",
         "fact",
         topic(
-            "cook(?:ing|ery|books?)|food|recipes|baking|confectionery|beverages|wine|liquors"
+            "cook(?:ing|ery|books?)|\\w+ cook(?:ing|ery)|food|recipes|formulas, recipes|baking"
+            "|confectionery|beverages|wine|liquors"
             "|gastronomy|dinners|canning|bread|tea$|coffee$|chocolate"
         ),
         classes(r"TX(?!\d)|TX[3-9]\d\d"),
@@ -247,7 +248,10 @@ GENRES: tuple[Genre, ...] = (
         "Health and Medicine",
         "fact",
         topic(
-            "medicine|medical \\w+|diseases?|hygiene|health|physicians|surgery|nurs\\w+|anatomy"
+            "medicine|medical \\w+|(?!plant)(?:[\\w-]+ )?diseases?|\\w* ?neoplasms|cancer|tumors"
+            "|therap\\w+"
+            "|patholog\\w+|syphilis|malaria|fever|surg\\w+|ophthalmology|dentistry|hygiene"
+            "|health|physicians|nurs(?:es?|ing)|anatomy"
             "|exercise|physical education|diet|therapeutics|pharmac\\w+|materia medica|insanity"
             "|hospitals|obstetrics|tuberculosis|epidemics|plague|cholera|smallpox|vaccination"
             "|homeopathy|alcoholism|mental illness|human physiology|physiology"
@@ -535,9 +539,17 @@ GENRES: tuple[Genre, ...] = (
     ),
 )
 
+# Assamese, Bengali, Gujarati, Hindi, Kannada, Kashmiri, Malayalam, Marathi, Nepali,
+# Oriya, Punjabi, Pali, Prakrit, Sanskrit, Sindhi, Tamil, Telugu, Urdu and others.
+INDIAN_LANGUAGES = frozenset(
+    ["as", "bn", "gu", "hi", "kn", "ks", "ml", "mr", "ne", "or", "pa", "pi", "pra", "sa", "sd"]
+    + ["ta", "te", "ur", "awa", "bho", "mai", "raj"]
+)
+
 BY_ID = {genre.id: genre for genre in (*GENRES, OTHER)}
 ESSAYS = BY_ID["essays-and-magazines"]
 NOVELS = BY_ID["novels-and-stories"]
+INDIA = BY_ID["india-and-asia"]
 RARE = BY_ID["rare-and-early-books"]
 MAGAZINE = words("periodicals|newspapers")
 
@@ -545,6 +557,7 @@ FICTION_SHELVES = frozenset(
     {"Novels", "Short Stories", "Historical Novels", "Science-Fiction & Fantasy", "Romance"}
 )
 FICTION_SUBJECTS = words("fiction|stories|novels|romances")
+FICTION_CLASSES = classes(r"PZ[1-4](?!\d)")
 # Books about writing are not that writing: "English drama -- History and criticism".
 ABOUT_WRITING = words(
     "history and criticism|authorship|technique|bibliography|appreciation|criticism"
@@ -566,13 +579,16 @@ def genres_of(
     book_classes: Collection[str] = (),
     shelves: Collection[str] = (),
     print_year: int | None = None,
+    language: str = "",
 ) -> list[Genre]:
     """Every genre of a book. The first one is its main genre."""
     shelf_names = {shelf.removeprefix("Category: ") for shelf in shelves}
     works = [subject for subject in subjects if not ABOUT_WRITING.search(subject)]
     about_writing = len(works) < len(subjects)
-    is_fiction = any(FICTION_SUBJECTS.search(subject) for subject in works) or (
-        bool(shelf_names & FICTION_SHELVES) and not about_writing
+    is_fiction = (
+        any(FICTION_SUBJECTS.search(subject) for subject in works)
+        or (bool(shelf_names & FICTION_SHELVES) and not about_writing)
+        or any(FICTION_CLASSES.match(name) for name in book_classes)
     )
     clues = Counter(genre for subject in subjects for genre in _genres_in(subject))
     clues_in_works = Counter(genre for subject in works for genre in _genres_in(subject))
@@ -589,6 +605,8 @@ def genres_of(
         if genre.is_form:
             score *= 2
         score += CLASS_POINTS * any(genre.classes.match(name) for name in book_classes)
+        if genre is INDIA and language in INDIAN_LANGUAGES:
+            score += CLASS_POINTS
         if score:
             points[genre] = score
 

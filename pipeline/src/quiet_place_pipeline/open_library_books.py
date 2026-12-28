@@ -1,0 +1,494 @@
+"""Chooses the books from Open Library that Quiet Place lists.
+
+1. "candidates" joins the dump with the list of open scans and picks the best
+   scan of each work.
+2. "problem" gives the reason to leave a work out, such as a false print year.
+3. "choose" drops books we already have, and takes the ones with most points.
+"""
+
+import re
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
+from pathlib import Path
+
+import duckdb
+
+from quiet_place_pipeline.clean import plain
+from quiet_place_pipeline.genres import OTHER, Genre
+
+# Open Library uses the three-letter codes of libraries, Gutenberg mostly the
+# two-letter ones. Codes that are not here stay as they are.
+# https://www.loc.gov/marc/languages/language_code.html
+_CODES = """
+  eng:en fre:fr ger:de spa:es ita:it lat:la rus:ru por:pt dut:nl yid:yi dan:da swe:sv pol:pl
+  cze:cs kor:ko ukr:uk heb:he hun:hu jpn:ja gre:el tel:te cat:ca ara:ar chi:zh gla:gd nor:no
+  tam:ta san:sa urd:ur srp:sr scc:sr arm:hy gle:ga iri:ga wel:cy hrv:hr scr:hr rum:ro kan:kn
+  ice:is per:fa fin:fi hin:hi mar:mr ben:bn guj:gu mal:ml asm:as ori:or pan:pa pli:pi snd:sd
+  nep:ne kas:ks bul:bg slo:sk slv:sl est:et lav:lv lit:lt tur:tr baq:eu bre:br alb:sq epo:eo
+  esp:eo geo:ka mac:mk may:ms ind:id bur:my tib:bo tgl:tl mao:mi glg:gl gag:gl oci:oc cor:kw
+  fri:fy fry:fy afr:af bel:be vie:vi tha:th swa:sw
+"""
+LANGUAGES = {pair[:3]: pair[4:] for pair in _CODES.split()}
+NO_LANGUAGE = {"und", "mul", "zxx", "mis"}
+
+
+@dataclass(frozen=True)
+class Author:
+    number: int
+    name: str
+    birth_year: int | None
+    death_year: int | None
+
+
+@dataclass(frozen=True)
+class Work:
+    """One work with its best open scan."""
+
+    number: int
+    title: str
+    authors: tuple[Author, ...]
+    language: str
+    print_year: int
+    scan_id: str
+    subjects: tuple[str, ...] = ()
+    classes: tuple[str, ...] = ()
+    description: str | None = None
+    publishers: str = ""
+    has_isbn: bool = False
+    editions: int = 1
+    readers: int = 0  # who saved it on Open Library
+    views: int = 0  # of the scan in the last 30 days
+    genres: tuple[Genre, ...] = (OTHER,)
+
+
+# ---------------------------------------------------------------- reading the dump
+
+# "ca. 1794", "13 March 1709" and "106 B.C." have a year. "19th cent." has none.
+_YEAR = r"""
+  case when {0} ilike '%B%C%' then -1 else 1 end
+  * try_cast(coalesce(
+      nullif(regexp_extract({0}, '\d{{4}}'), ''), nullif(regexp_extract({0}, '\d{{3}}'), '')
+    ) as int)
+"""
+# Scans of a set have the volume in their name: historyofengland02maca. The first
+# volume, or a book in one volume, is the best one to open.
+_LATER_VOLUME = r"regexp_matches(e.ocaid, '^[a-z]{5,}(0[2-9]|[1-9]\d)[a-z]{4}')"
+MOST_AUTHORS = 4
+
+_CANDIDATES = f"""
+with chosen as (
+  select e.*, s.month as views
+  from editions e
+  join scans s on s.identifier = e.ocaid
+  where e.languages is not null
+  qualify row_number() over (
+    partition by e.work_key
+    -- Records that look wrong come last. "problem" checks them again.
+    order by e.has_isbn, e.year % 100 = 0, {_LATER_VOLUME}, s.month desc, e.year, e.ocaid
+  ) = 1
+),
+writers as (
+  select key, name, {_YEAR.format("birth_date")} as birth_year,
+    {_YEAR.format("death_date")} as death_year
+  from authors
+),
+credits as (
+  select l.work_key, list(struct_pack(
+      number := cast(regexp_extract(a.key, '\\d+') as int), name := a.name,
+      birth_year := a.birth_year, death_year := a.death_year
+    ) order by l.place) as authors
+  from (
+    select work_key, unnest(keys) as key, generate_subscripts(keys, 1) as place
+    from (
+      select c.work_key, from_json(coalesce(w.author_keys, c.author_keys), '["varchar"]') as keys
+      from chosen c join works w on w.key = c.work_key
+    )
+  ) l
+  join writers a on a.key = l.key
+  where l.place <= {MOST_AUTHORS} and a.name is not null
+  group by l.work_key
+)
+select cast(regexp_extract(c.work_key, '\\d+') as int) as number,
+  coalesce(w.title, c.title) as title,
+  case when w.title is null or w.title = c.title then coalesce(c.subtitle, w.subtitle)
+    else w.subtitle end as subtitle,
+  coalesce(r.authors, []) as authors,
+  from_json(c.languages, '["varchar"]')[1] as language,
+  c.year, c.ocaid,
+  list_distinct(list_concat(
+    from_json(w.subjects, '["varchar"]'), from_json(c.subjects, '["varchar"]')
+  )) as subjects,
+  from_json(coalesce(c.lc_classifications, w.lc_classifications), '["varchar"]') as classes,
+  coalesce(w.description, c.description) as description,
+  coalesce(c.publishers, '') as publishers, c.has_isbn,
+  coalesce(n.editions, 1) as editions, coalesce(k.readers, 0) as readers, c.views
+from chosen c
+join works w on w.key = c.work_key
+left join credits r on r.work_key = c.work_key
+left join edition_counts n on n.work_key = c.work_key
+left join reader_counts k on k.work_key = c.work_key
+order by number
+"""  # noqa: S608
+
+_LIBRARY_CLASS = re.compile(r"^([A-Z]{1,3})\s?(\d*)")
+
+
+def candidates(folder: Path, scans: Path) -> Iterator[Work]:
+    """Every work with an open scan, whether it is good or not."""
+    db = duckdb.connect()
+    for name in ("editions", "works", "authors", "edition_counts", "reader_counts"):
+        db.execute(f"create view {name} as from '{(folder / name).as_posix()}.parquet'")
+    db.execute(
+        f"create view scans as from read_csv('{scans.as_posix()}', header = true, quote = '\"',"
+        " columns = {'identifier': 'varchar', 'month': 'int', 'downloads': 'int'})"
+    )
+    db.execute(_CANDIDATES)
+    while rows := db.fetchmany(20_000):
+        for row in rows:
+            number, title, subtitle, authors, language, year, scan_id, subjects, classes = row[:9]
+            description, publishers, has_isbn, editions, readers, views = row[9:]
+            yield Work(
+                number=number,
+                title=clean_title(title or "", subtitle),
+                authors=tuple(Author(**a) for a in authors if not _NOBODY.match(a["name"])),
+                language=LANGUAGES.get(language) or language,
+                print_year=year,
+                scan_id=scan_id,
+                subjects=clean_subjects(subjects or ()),
+                classes=tuple(
+                    "".join(found.groups())
+                    for name in classes or ()
+                    if (found := _LIBRARY_CLASS.match(name))
+                ),
+                description=clean_description(description),
+                publishers=publishers,
+                has_isbn=has_isbn,
+                editions=editions,
+                readers=readers,
+                views=views,
+            )
+
+
+# ---------------------------------------------------------------- tidying
+
+_NOBODY = re.compile(
+    r"^\W*(?:various|anonymous|anon|unknown|author not identified|multiple authors|n/?a|none)?"
+    r"(?: authors?)?\W*$",
+    re.IGNORECASE,
+)
+_IN_SQUARE_BRACKETS = re.compile(r"\s*\[(?:electronic resource|microform|from old catalog)\]\.?")
+_LIST_NUMBER = re.compile(r"^\d{3,5}\s+(?=[a-z])")  # "10606 chan'dammakadha"
+LONGEST_TITLE = 200
+
+
+def clean_title(title: str, subtitle: str | None) -> str:
+    """Title and subtitle, without the marks that librarians add at the end."""
+    parts = [
+        _IN_SQUARE_BRACKETS.sub("", " ".join(part.split())) for part in (title, subtitle or "")
+    ]
+    main, second = (part.strip(" /:;,=").removesuffix("..").strip() for part in parts)
+    main = _LIST_NUMBER.sub("", main)
+    if second and plain(second) not in plain(main):
+        main = f"{main}: {second}"
+    if len(main) > LONGEST_TITLE:
+        main = main[:LONGEST_TITLE].rsplit(" ", 1)[0] + "…"
+    return main[:1].upper() + main[1:]
+
+
+# Notes for librarians, not for readers.
+_NO_SUBJECT = re.compile(
+    r"^(?:OverDrive|Accessible book|Protected DAISY|In library|Large type books|Internet Archive"
+    r"|Open Library|Long Now|New York Times|nyt:|award:|collectionID|series:|Early works to \d+"
+    r"|CPJCB|CSAIP|thy)",
+    re.IGNORECASE,
+)
+MOST_SUBJECTS = 8
+
+
+def clean_subjects(subjects: Iterable[str]) -> tuple[str, ...]:
+    """The first subjects, each one once: "Poetry." and "poetry" are the same."""
+    found: dict[str, str] = {}
+    for subject in subjects:
+        text = " ".join(_IN_SQUARE_BRACKETS.sub("", subject).split()).strip(" .,;")
+        if 2 < len(text) <= 80 and not _NO_SUBJECT.match(text):
+            found.setdefault(plain(text), text)
+    return tuple(found.values())[:MOST_SUBJECTS]
+
+
+# Below a line of dashes, volunteers list links to other editions.
+_BELOW_THE_LINE = re.compile(r"\n\s*-{3,}|\(\[source\]")
+_LINK = re.compile(r"\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])")
+_HTML = re.compile(r"<[^>]+>")
+_ABOUT_THE_SCAN = re.compile(
+    r"digitized by|uploaded to|^\W*(?:\d+|[ivxlc]+)\W*(?:\d+\W*)?p\b|contact the|^contains\b"
+    r"|^also (?:contained|issued)"
+    r"|^(?:cover|title|spine|half)[- ]title|^includes (?:index|bibliog)|^(?:includes"
+    r"|with) (?:advert|index)"
+    r"|https?://|^contents\b|^bound with|^edition statement|^reprint",
+    re.IGNORECASE,
+)
+SHORTEST_DESCRIPTION, LONGEST_DESCRIPTION = 80, 1200
+
+
+def clean_description(text: str | None) -> str | None:
+    """A description a reader can use, or nothing. It is only ever shortened, never written."""
+    if not text:
+        return None
+    text = str(_BELOW_THE_LINE.split(text)[0])
+    text = _HTML.sub(" ", _LINK.sub(r"\1", text)).replace("**", "").replace("&nbsp;", " ")
+    text = "\n\n".join(" ".join(part.split()) for part in re.split(r"\n\s*\n", text)).strip()
+    if len(text) < SHORTEST_DESCRIPTION or _ABOUT_THE_SCAN.search(text):
+        return None
+    if len(text) > LONGEST_DESCRIPTION:
+        text = text[:LONGEST_DESCRIPTION].rsplit(" ", 1)[0] + " …"
+    return text
+
+
+# ---------------------------------------------------------------- leaving out
+
+YOUNGEST_WRITER = 15
+_LATER_YEAR = re.compile(r"\b(1[4-9]\d\d|20[0-2]\d)\b")
+# Publishers that started after 1930, so the print year must be wrong.
+_NEW_PUBLISHER = re.compile(
+    r"stan lee|marvel (?:comics|entertainment|worldwide)|dc comics|viz media|tokyopop"
+    r"|penguin books|puffin|dover pub|createspace|nabu"
+    r"|kessinger|bibliolife|bibliobazaar|forgotten books|hardpress|routledge & kegan"
+    r"|routledge and k|ballantine|bantam|pocket books|independently published",
+    re.IGNORECASE,
+)
+# Letters that were lost when the record was made: "altern©♭es", "ge ne rale".
+_BROKEN = re.compile(
+    r"[©♭�]|Ã[\u0080-\u00bf]|\b(?:ge ne|de cret|de put|de fen|de claration|re publi|re volu"
+    r"|re pon|re gle|re fle"
+    r"|me moire|pre s|pre c|assemble e|e tat|e galit|e glise|e dit|e cole|e v|socie te|liberte  "
+    r"|ve rit"
+    r"|ne cess|inte re|na tional|the a tre|procla m|a  )",
+    re.IGNORECASE,
+)
+_NOT_FOR_READING = re.compile(
+    r"\b(?:by-?laws|price[- ]?list|trade list|catalog(?:ue|us|o|ues|s)?|katalog|verzeichnis"
+    r"|annual report|(?:rapport|compte[- ]rendu|proceedings|transactions|minutes|bulletin"
+    r"|memoranda) (?:of|du|de)"
+    r"|proceedings|transactions|bulletin|annuaire|jahresbericht|sitzungsberichte|directory"
+    r"|prospectus|circular|specifications?|voters'? list|liste des|telephone|auction|by order of"
+    r"|an act|acts of|ordinances?|statutes|arrest|arr[eê]t|loix?|lettres patentes|proclamation"
+    r"|time ?table|yearbook|year book|report cards?|inventory|index to|finding list|bibliograph\w+"
+    r"|testimonials|exhibition|appendix|supplement(?:ary)?|broadside|dissertatio|dissertation"
+    r"|thesis|inaugural|programme?)\b"
+    r"|^\W*(?:letter (?:to|from)|reports?\b|correspondence$|notes$|circular|journal of the"
+    r"|constitution"
+    r"|untitled|scrapbook|diary$|opinion d|motion d|discours prononc|petition|memorial (?:of|to))",
+    re.IGNORECASE,
+)
+_NOT_FOR_READING_SUBJECT = re.compile(
+    r"^(?:catalogs?|.*\bcatalogs|nursery stock|directories|voting registers|by-?laws|rates"
+    r"|telephone directories|timetables|price lists?|.*officials and employees)$",
+    re.IGNORECASE,
+)
+
+
+def problem(work: Work) -> str | None:
+    """Why a work is left out, or None."""
+    year = work.print_year
+    if len(work.title) < 2:
+        return "no title"
+    if not work.authors:
+        return "no named author"
+    if work.language in NO_LANGUAGE:
+        return "no language"
+    if not work.subjects:
+        return "no subject"
+    # The print year. Libraries in Canada give old books on microfilm an ISBN.
+    if work.has_isbn and (year == 1900 or not work.scan_id.startswith("cihm_")):
+        return "has an ISBN, so it is a newer edition"
+    if any(
+        a.birth_year is not None and a.birth_year > year - YOUNGEST_WRITER for a in work.authors
+    ):
+        return "printed before the author could write"
+    # "18--" became 1800: half of the books of 1800 are by people born later.
+    if year % 100 == 0 and work.authors[0].birth_year is None:
+        return "round year that nothing confirms"
+    if _NEW_PUBLISHER.search(work.publishers) or _NEW_PUBLISHER.search(work.title):
+        return "the publisher is newer than the year"
+    if any(int(found) > year + 1 for found in _LATER_YEAR.findall(work.title)):
+        return "the title names a later year"
+    if _BROKEN.search(work.title):
+        return "damaged letters in the title"
+    if _NOT_FOR_READING.search(work.title) or any(
+        _NOT_FOR_READING_SUBJECT.match(subject) for subject in work.subjects
+    ):
+        return "report, catalogue, law or list"
+    return None
+
+
+# ---------------------------------------------------------------- books we already have
+
+_SECOND_TITLE = re.compile(r"[:;]|,? or,? |\(|\[")
+_NOT_A_SURNAME = {"jr", "sr", "pere", "fils", "i", "ii", "iii", "iv", "esq", "md", "sir"}
+SHORTEST_START = 10
+
+
+def title_words(title: str) -> tuple[str, ...]:
+    """The words of the main title, without articles and signs."""
+    main = _SECOND_TITLE.split(plain(title))[0]
+    return tuple(word for word in re.findall(r"\w+", main) if word not in {"the", "a", "an"})
+
+
+def surname(name: str) -> str:
+    """ "Sir Walter Scott" and "Scott, Walter" both give "scott"."""
+    before_comma = plain(name).split(",")[0]
+    words = [word for word in re.findall(r"\w+", before_comma) if word not in _NOT_A_SURNAME]
+    return words[-1] if words else ""
+
+
+class Shelf:
+    """Titles by author, to see if we already have a book.
+
+    It is the same book if the surname is the same and one title is the start of
+    the other: "The Adventures of Tom Sawyer" and "The Adventures of Tom Sawyer,
+    Complete". A short start, such as "Poems", must be the whole title. Names are
+    often spelled in two ways, such as Tolstoy and Tolstoi. So for a title of four
+    words or more, the first three letters of the surname are enough.
+    """
+
+    def __init__(self) -> None:
+        self._titles: set[tuple[str, tuple[str, ...]]] = set()
+        self._starts: set[tuple[str, tuple[str, ...]]] = set()
+
+    def add(self, title: str, names: Iterable[str]) -> None:
+        words = title_words(title)
+        for name in map(surname, names):
+            self._titles.add((name, words))
+            self._titles.add((name[:3] + "*", words))
+            self._starts.update((name, start) for start in _starts(words))
+
+    def has(self, title: str, names: Iterable[str]) -> bool:
+        words = title_words(title)
+        if not words:
+            return False
+        return any(
+            (name, words) in self._titles
+            or (name, words) in self._starts
+            or any((name, start) in self._titles for start in _starts(words))
+            or (len(words) >= 4 and (name[:3] + "*", words) in self._titles)
+            for name in map(surname, names)
+            if name
+        )
+
+
+def _starts(words: tuple[str, ...]) -> Iterator[tuple[str, ...]]:
+    """Every start of a title that is long enough to say which book it is."""
+    for length in range(2, len(words) + 1):
+        if len(" ".join(words[:length])) >= SHORTEST_START:
+            yield words[:length]
+
+
+# ---------------------------------------------------------------- choosing
+
+# What people read for pleasure, and what this library should have plenty of.
+FOR_PLEASURE = frozenset(
+    ["comics-and-cartoons", "drama", "poetry", "children", "horror-and-gothic", "humour"]
+    + ["mystery-and-crime", "science-fiction-and-fantasy", "myths-and-folk-tales", "adventure"]
+    + ["romance", "inspiration-and-self-improvement", "food-and-cooking", "sports-and-games"]
+    + ["letters-and-diaries", "biography", "travel", "short-stories", "novels-and-stories"]
+    + ["india-and-asia", "philosophy"]
+)
+_ORGANIZATION = re.compile(
+    r"\b(?:societ(?:y|e)|company|co\.|inc|corporation|department|dept|association|university"
+    r"|universit\w+|college|library|museum|committee|commission|board|bureau|parliament|church"
+    r"|congress|institut\w*|clubs?|city|county|state|office|gallery|galleries|convention|council"
+    r"|collection|sovereign|conseil|academie|gesellschaft|verein|ministere|assemblee|school"
+    r"|government|army|navy|court|legislature|assembly|nurser(?:y|ies)|firm|bank|union)\b"
+)
+MOST_BY_ONE_AUTHOR = 60
+
+
+def points(work: Work) -> float:
+    """How much a reader may like this work. The numbers are explained in DECISIONS.md."""
+    total = 1.5 * log10(1 + work.views)
+    total += min(log2(work.editions), 4)
+    total += min(work.readers, 4) * 0.5
+    total += 2 * (work.description is not None)
+    total += 2 * any(genre.id in FOR_PLEASURE for genre in work.genres[:2])
+    total -= 3 * bool(_ORGANIZATION.search(plain(work.authors[0].name)))
+    total -= 2 * (work.genres[0] is OTHER)
+    return total
+
+
+def always_in(work: Work) -> bool:
+    """Every usable book in an Indian language, and every comic."""
+    return work.language in INDIAN_LANGUAGES or any(
+        genre.id == "comics-and-cartoons" for genre in work.genres
+    )
+
+
+def choose(works: Iterable[Work], ours: Shelf, size: int, reasons: Counter[str]) -> list[Work]:
+    """The best works, without the ones we already have. "reasons" counts what is left out."""
+    good: list[Work] = []
+    for work in works:
+        reason = problem(work)
+        if reason is None and ours.has(work.title, [author.name for author in work.authors]):
+            reason = "we already have it from Gutenberg"
+        if reason is None:
+            genres = genres_of(
+                work.subjects,
+                book_classes=work.classes,
+                print_year=work.print_year,
+                language=work.language,
+            )
+            good.append(replace(work, genres=tuple(genres)))
+        else:
+            reasons[reason] += 1
+
+    good.sort(key=lambda work: (not always_in(work), -points(work), work.number))
+    chosen: list[Work] = []
+    seen: set[tuple[str, str, tuple[str, ...]]] = set()
+    by_author: Counter[int] = Counter()
+    for work in good:
+        author = work.authors[0]
+        key = (surname(author.name), work.language, title_words(work.title))
+        if key in seen:
+            reasons["the same work twice in Open Library"] += 1
+        elif by_author[author.number] == MOST_BY_ONE_AUTHOR:
+            reasons["more than 60 works by one author"] += 1
+        elif len(chosen) == size:
+            reasons["good, but not among the best"] += 1
+        else:
+            seen.add(key)
+            by_author[author.number] += 1
+            chosen.append(work)
+    return chosen
+
+
+# ---------------------------------------------------------------- rows for the database
+
+
+def to_catalogue(works: Iterable[Work]) -> Catalogue:
+    people: dict[int, Person] = {}
+    books: list[Book] = []
+    for work in works:
+        credits: list[Credit] = []
+        for a in work.authors:
+            person_id = FIRST_OPEN_LIBRARY_ID + a.number
+            people[person_id] = Person(person_id, a.name, None, a.birth_year, a.death_year)
+            credits.append(Credit(person_id, "author", a.birth_year, a.death_year))
+        first = work.authors[0].name
+        books.append(
+            Book(
+                id=FIRST_OPEN_LIBRARY_ID + work.number,
+                title=work.title,
+                language=work.language,
+                popularity=work.views,
+                genres=work.genres,
+                credits=tuple(dict.fromkeys(credits)),
+                writers=" ".join(a.name for a in work.authors),
+                subjects=work.subjects,
+                summary=work.description,
+                summary_source="open_library" if work.description else None,
+                writer_year=writer_year(credits),
+                author_key=first if "," in first else f"{surname(first)} {first}",
+                scan_id=work.scan_id,
+                print_year=work.print_year,
+            )
+        )
+    return Catalogue(books, list(people.values()), FIRST_OPEN_LIBRARY_ID)
