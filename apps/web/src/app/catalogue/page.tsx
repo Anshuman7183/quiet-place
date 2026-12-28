@@ -295,10 +295,7 @@ function Results(props: {
   return (
     <section aria-label="Books">
       {nothingExact ? (
-        <>
-          <h2 className="text-2xl">No exact match. Did you mean:</h2>
-          <OnlyFreeBooks />
-        </>
+        <h2 className="text-2xl">No exact match. Did you mean:</h2>
       ) : (
         <h2 className="text-2xl">
           {number.format(total - similar)}{' '}
@@ -310,6 +307,7 @@ function Results(props: {
         <h3 className="mt-8 text-xl">Books with a similar word</h3>
       )}
       <BookList books={nearly} genreNames={genreNames} />
+      {nothingExact && <OnlyFreeBooks />}
       <nav className="mt-6 flex gap-6" aria-label="More books">
         {search.page > 1 && (
           <Link href={searchLink(search, search.page - 1)}>Previous 20</Link>

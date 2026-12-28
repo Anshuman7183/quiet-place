@@ -76,7 +76,8 @@ async function Book({ id }: { id: string }) {
         href={place.address}
         className="mt-6 inline-block rounded bg-ink px-4 py-2 text-paper"
       >
-        Read it at {place.name}
+        Read it at {place.name === 'Internet Archive' && 'the '}
+        {place.name}
       </a>
 
       <h2 className="mt-10 text-2xl">About this book</h2>

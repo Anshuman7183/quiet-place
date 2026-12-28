@@ -153,6 +153,7 @@ def test_tidies_titles_subjects_and_descriptions() -> None:
     assert clean_title("10606 chan'dammakadha", None) == "Chan'dammakadha"
     assert clean_title("Poems [microform]", "poems") == "Poems"
     assert clean_subjects(["Poetry.", "poetry", "Accessible book", "Moon"]) == ("Poetry", "Moon")
+    assert clean_subjects(["BODY, MIND & SPIRIT", "USA"]) == ("Body, Mind & Spirit", "USA")
 
     story = "A traveller builds a ship and flies to the moon, where nothing is what it seems to be."
     assert clean_description(f"{story} [Moon](https://x.test)") == f"{story} Moon"

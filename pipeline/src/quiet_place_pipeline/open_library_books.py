@@ -217,6 +217,7 @@ _NO_SUBJECT = re.compile(
     re.IGNORECASE,
 )
 MOST_SUBJECTS = 8
+LONGEST_SHORT_NAME = 4  # USA stays USA
 
 
 def clean_subjects(subjects: Iterable[str]) -> tuple[str, ...]:
@@ -224,6 +225,8 @@ def clean_subjects(subjects: Iterable[str]) -> tuple[str, ...]:
     found: dict[str, str] = {}
     for subject in subjects:
         text = " ".join(_IN_SQUARE_BRACKETS.sub("", subject).split()).strip(" .,;")
+        if text.isupper() and len(text) > LONGEST_SHORT_NAME:
+            text = text.title()  # "BODY, MIND & SPIRIT" comes from bookshops
         if 2 < len(text) <= 80 and not _NO_SUBJECT.match(text):
             found.setdefault(plain(text), text)
     return tuple(found.values())[:MOST_SUBJECTS]

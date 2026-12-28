@@ -57,7 +57,7 @@ Read on 28 December 2026: [data dumps](https://openlibrary.org/developers/dumps)
 
 ## Internet Archive
 
-Read on 28 December 2026: [search help](https://archive.org/help/aboutsearch.htm), [metadata API](https://archive.org/developers/md-read.html), and the page for [automated tools](https://archive.org/developers/).
+Read on 28 December 2026: [search help](https://archive.org/help/aboutsearch.htm), [metadata API](https://archive.org/developers/md-read.html), and the page for [bots](https://archive.org/developers/bots.html).
 
 **What we do**
 
