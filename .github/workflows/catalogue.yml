@@ -138,22 +138,24 @@ jobs:
           psql --quiet --command "vacuum analyze"
           psql --quiet --file supabase/checks/sizes.sql
 
-      - name: List what was chosen, and open 300 random links as a visitor
+      - name: List what was chosen
         if: env.LIVE == 'false' && env.OPEN_LIBRARY == 'true'
         env:
           PGHOST: localhost
           PGUSER: postgres
-          PIPELINE_DB_URL: postgresql://pipeline@localhost/postgres
-        run: |
-          psql --quiet --file supabase/checks/chosen_books.sql
-          cd pipeline
-          uv run --locked quiet-place-pipeline check-links --count 300
+        run: psql --quiet --file supabase/checks/chosen_books.sql
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: env.LIVE == 'false' && env.OPEN_LIBRARY == 'true' && !cancelled()
+        if: env.LIVE == 'false' && env.OPEN_LIBRARY == 'true'
         with:
           name: chosen-books
           path: chosen-books.csv
           retention-days: 7
+      - name: Open 300 random links as a visitor
+        if: env.LIVE == 'false' && env.OPEN_LIBRARY == 'true'
+        working-directory: pipeline
+        env:
+          PIPELINE_DB_URL: postgresql://pipeline@localhost/postgres
+        run: uv run --locked quiet-place-pipeline check-links --count 300
 
       - name: Load the live database
         if: env.LIVE == 'true'

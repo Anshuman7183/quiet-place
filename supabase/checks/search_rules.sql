@@ -33,7 +33,7 @@ insert into public.book_filters
   from sample s join public.books b on b.id = s.id;
 insert into public.book_search
   select id, setweight(to_tsvector('english', public.plain(title || ' ' || author)), 'A')
-    || setweight(to_tsvector('english', case id when 15 then 'insects' else '' end), 'C')
+    || setweight(to_tsvector('english', case id when 1000000015 then 'insects' else '' end), 'C')
   from sample;
 insert into public.known_words
   select distinct word, 3 from sample, regexp_split_to_table(public.plain(title || ' ' || author), '\W+') word
@@ -91,6 +91,9 @@ begin
   assert pg_temp.found('premchand') = '{}', 'premchand finds Pride and Prejudice';
   assert pg_temp.found('Harry Potter') = '{}', 'Harry Potter finds Peter Rabbit';
   assert pg_temp.found('The Hobbit') = '{}', 'The Hobbit finds Thomas Hobbes';
+  -- A subject counts for a word that is right, but not together with a guess.
+  assert pg_temp.found('nobody insects') = '{1000000015}', 'a subject is not searched';
+  assert pg_temp.found('nobodi insects') = '{}', 'a guess also looks at subjects';
 end $$;
 
 -- Filters without words. On 28 December 2026 they showed nothing.

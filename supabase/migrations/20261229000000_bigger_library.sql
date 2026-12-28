@@ -258,9 +258,10 @@ begin
     return;
   end if;
 
-  -- "jane austin" becomes "(jane | janes) & (austin | austen)".
+  -- "jane austin" becomes "(jane:A | janes:A) & (austin:A | austen:A)". The A means
+  -- only titles and names. With subjects too, "harry potter" found war posters.
   select to_tsquery('english'::regconfig, string_agg(
-    '(' || array_to_string(w.word || w.others, ' | ') || ')', ' & ' order by w.place
+    '(' || array_to_string(w.word || w.others, ':A | ') || ':A)', ' & ' order by w.place
   ))
   into similar_query
   from (
@@ -271,9 +272,7 @@ begin
   having bool_or(w.others <> '{}');
 
   return query
-    select s.book_id,
-      (case when ts_filter(s.search_words, '{a}') @@ similar_query then 1 else 0.5 end)::real,
-      true
+    select s.book_id, 1::real, true
     from public.book_search s
     where s.search_words @@ similar_query and not s.search_words @@ exact_query
     limit 2000;
@@ -360,7 +359,10 @@ begin
   ) chosen;
 
   with matches as materialized (
-    select * from public.find_matches(search_catalogue.query) where has_words
+    select f.*, m.fit, m.is_similar
+    from public.find_matches(search_catalogue.query) m
+    join public.book_filters f on f.book_id = m.book_id
+    where has_words
   ),
   kinds as materialized (
     select k.*,
@@ -376,9 +378,7 @@ begin
       select genres, traits, language, books, false as is_similar
       from public.book_kinds where not has_words
       union all
-      select f.genres, f.traits, f.language, count(*), m.is_similar
-      from matches m join public.book_filters f on f.book_id = m.book_id
-      group by 1, 2, 3, 5
+      select genres, traits, language, count(*), is_similar from matches group by 1, 2, 3, 5
     ) k
   ),
   counts(filter, option, books) as (
@@ -405,8 +405,7 @@ begin
     group by t.name
   ),
   results as (
-    select f.*, m.fit, m.is_similar
-    from matches m join public.book_filters f on f.book_id = m.book_id
+    select * from matches
     union all
     select f.*, 1, false from public.book_filters f where not has_words
   ),
