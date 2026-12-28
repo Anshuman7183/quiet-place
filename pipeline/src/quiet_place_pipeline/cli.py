@@ -1,8 +1,8 @@
 """The command line.
 
 quiet-place-pipeline catalogue [--dry-run] [--limit N]    Project Gutenberg, every week
-quiet-place-pipeline fetch-dump                           Open Library, by hand
-quiet-place-pipeline fetch-scans                          the open scans, by hand
+quiet-place-pipeline open-library-dump                   Open Library, by hand
+quiet-place-pipeline open-library-scans                 the open scans, by hand
 """
 
 import argparse
@@ -27,16 +27,16 @@ def main() -> None:
     catalogue.add_argument("--dry-run", action="store_true", help="do not touch the database")
     catalogue.add_argument("--limit", type=int, help="read only this many records")
     catalogue.add_argument("--data", type=Path, default=Path("data"), help="folder for the files")
-    for name in ("fetch-dump", "fetch-scans"):
+    for name in ("open-library-dump", "open-library-scans"):
         fetch = commands.add_parser(name)
         fetch.add_argument("--data", type=Path, default=Path("data"), help="folder for the files")
     options = parser.parse_args()
 
     last_year = open_library.last_free_year(datetime.now(UTC).year)
     match options.command:
-        case "fetch-dump":
+        case "open-library-dump":
             open_library.extract(options.data, last_year)
-        case "fetch-scans":
+        case "open-library-scans":
             save_open_scans(options.data / "scans.csv", last_year)
         case _:
             sys.exit(run(options.data, options.dry_run, options.limit))

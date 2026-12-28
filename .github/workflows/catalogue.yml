@@ -13,7 +13,8 @@ on:
         default: gutenberg
         options:
           - gutenberg
-          - open-library-files
+          - open-library-dump
+          - open-library-scans
       target:
         description: Where to load the catalogue
         type: choice
@@ -30,20 +31,15 @@ permissions:
   contents: read
 
 # Only one load at a time.
-concurrency: ${{ inputs.source == 'open-library-files' && 'open-library-files' || 'catalogue' }}
+concurrency: ${{ startsWith(inputs.source, 'open-library-') && inputs.source || 'catalogue' }}
 
 env:
   LIVE: ${{ github.event_name == 'schedule' || inputs.target == 'live' || github.event.label.name == 'load catalogue' }}
 
 jobs:
-  # Open Library's dump and the list of open scans, read by hand a few times a
-  # year. Two jobs, because they wait for two different servers.
+  # Open Library's dump and the list of open scans, read by hand a few times a year.
   open-library-files:
-    if: inputs.source == 'open-library-files'
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [dump, scans]
+    if: startsWith(inputs.source, 'open-library-')
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -52,22 +48,22 @@ jobs:
         with:
           version: 0.14.0
           enable-cache: true
-      - run: uv run --locked quiet-place-pipeline fetch-${{ matrix.part }} --data ../data
+      - run: uv run --locked quiet-place-pipeline ${{ inputs.source }} --data ../data
         working-directory: pipeline
       - run: ls -lh data
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: data
-          key: open-library-${{ matrix.part }}-${{ github.run_id }}
+          key: ${{ inputs.source }}-${{ github.run_id }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: open-library-${{ matrix.part }}
+          name: ${{ inputs.source }}
           path: data
           retention-days: 3
 
   catalogue:
     if: >-
-      inputs.source != 'open-library-files' && github.event_name != 'pull_request' ||
+      !startsWith(inputs.source, 'open-library-') && github.event_name != 'pull_request' ||
       contains(fromJSON('["rehearse catalogue", "load catalogue"]'), github.event.label.name)
     runs-on: ubuntu-latest
     timeout-minutes: 45
