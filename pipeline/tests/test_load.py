@@ -8,10 +8,19 @@ from typing import Any
 import psycopg
 import pytest
 
+from quiet_place_pipeline import load as loader
 from quiet_place_pipeline import report
-from quiet_place_pipeline.catalogue import Catalogue, build
+from quiet_place_pipeline.catalogue import (
+    FIRST_OPEN_LIBRARY_ID,
+    Book,
+    Catalogue,
+    Credit,
+    Person,
+    build,
+)
+from quiet_place_pipeline.genres import BY_ID
 from quiet_place_pipeline.gutenberg import RawBook, RawPerson
-from quiet_place_pipeline.load import CatalogueShrankError, save
+from quiet_place_pipeline.load import CatalogueShrankError, DatabaseTooBigError, save
 
 URL = os.environ.get("TEST_DB_URL", "")
 pytestmark = pytest.mark.skipif(not URL, reason="needs TEST_DB_URL")
@@ -37,6 +46,32 @@ def catalogue(size: int = 40) -> Catalogue:
     return build(records, rows, 2026)
 
 
+def scans(size: int = 40) -> Catalogue:
+    """Books from Open Library, with invented details."""
+    first = FIRST_OPEN_LIBRARY_ID
+    return Catalogue(
+        [
+            Book(
+                id=first + number,
+                title=f"Old book {number}",
+                language="fr",
+                popularity=5,
+                genres=(BY_ID["poetry"], BY_ID["rare-and-early-books"]),
+                credits=(Credit(first + number, "author", 1700, None),),
+                writers=f"Poète {number}",
+                subjects=("French poetry", "Roses"),
+                writer_year=1740,
+                author_key=f"Poète {number}",
+                scan_id=f"scan{number}",
+                print_year=1750,
+            )
+            for number in range(1, size + 1)
+        ],
+        [Person(first + n, f"Poète {n}", None, 1700, None) for n in range(1, size + 1)],
+        first_id=first,
+    )
+
+
 def load(new: Catalogue) -> None:
     save(URL, new, report.count(new))
 
@@ -58,9 +93,18 @@ def test_loads_every_part_of_a_book() -> None:
     load(catalogue())
     assert ask("select count(*) from books") == [(40,)]
     assert ask(
-        "select title, primary_genre, host_status, popularity, summary, summary_source"
-        " from books join book_popularity on book_id = id where id = 7"
-    ) == [("Book 7", "poetry", "eligible", 7, "Tab\tand \\ and\nnew line.", "gutenberg_automatic")]
+        "select title, primary_genre, host_status, summary, summary_source, subjects, source"
+        " from books where id = 7"
+    ) == [
+        (
+            *("Book 7", "poetry", "eligible", "Tab\tand \\ and\nnew line.", "gutenberg_automatic"),
+            *(None, "gutenberg"),
+        )
+    ]
+    assert ask(
+        "select genres, popularity, writer_year, has_summary, title_key, author_key"
+        " from book_filters where book_id = 7"
+    ) == [(1 << 3, 7, 1840, True, "book 7", "writer, w7")]
     assert ask("select name, original_name from people where id = 7") == [
         ("W7 Writer", "Writer, W7")
     ]
@@ -69,25 +113,63 @@ def test_loads_every_part_of_a_book() -> None:
 
 def test_running_again_changes_nothing() -> None:
     load(catalogue())
-    before = ask("select id, xmin::text from books order by id")
+    tables = ("books", "book_filters", "book_search", "people", "book_people")
+    before = [ask(f"select xmin::text, * from {table} order by 2") for table in tables]  # noqa: S608
     load(catalogue())
-    assert ask("select id, xmin::text from books order by id") == before
+    assert [ask(f"select xmin::text, * from {table} order by 2") for table in tables] == before  # noqa: S608
     assert ask("select count(*) from book_people") == [(40,)]
-    assert ask("select count(*) from book_genres") == [(40,)]
 
 
 def test_updates_changed_books_and_removes_missing_ones() -> None:
     first = catalogue()
     load(first)
-    changed = replace(first.books[0], title="New title", search_text="new title", genres=("drama",))
+    changed = replace(first.books[0], title="New title", genres=(BY_ID["drama"],))
     load(Catalogue([changed, *first.books[1:-1]], first.people[:-1]))
     assert ask("select title, primary_genre from books where id = 1") == [("New title", "drama")]
-    assert ask("select genre_id from book_genres where book_id = 1") == [("drama",)]
-    # A trigger keeps the search table in step.
+    assert ask("select genres from book_filters where book_id = 1") == [(1 << 2,)]
     assert ask("select count(*) from book_search") == [(39,)]
-    assert ask("select search_text from book_search where book_id = 1") == [("new title",)]
+    assert ask("select book_id from book_search where search_words @@ 'titl & theatr'") == [(1,)]
     assert ask("select count(*) from books") == [(39,)]
     assert ask("select count(*) from people") == [(39,)]
+
+
+def test_the_two_sources_never_touch_each_other() -> None:
+    load(catalogue())
+    load(scans())
+    everything = "select id, source, source_id, xmin::text from books order by id"
+    both = ask(everything)
+    assert both[6][:3] == (7, "gutenberg", "7")
+    assert both[-1][:3] == (1_000_000_040, "open_library", "OL40W")
+    assert ask("select counts -> 'places' from catalogue_stats") == [
+        ({"gutenberg": 40, "archive": 40},)
+    ]
+
+    # The weekly job with one book fewer removes that book and nothing else.
+    load(catalogue(39))
+    assert ask(everything) == [row for row in both if row[0] != 40]
+    assert ask("select count(*) from people") == [(79,)]
+    load(scans(39))
+    assert ask(everything) == [row for row in both if row[0] not in (40, 1_000_000_040)]
+
+    with pytest.raises(ValueError, match="other source"):
+        load(replace(scans(), first_id=0))
+    assert ask("select count(*) from books") == [(78,)]
+
+
+def test_a_book_from_open_library_shows_its_subjects() -> None:
+    load(scans())
+    assert ask("select subjects, scan_id, print_year from books where source_id = 'OL7W'") == [
+        ("French poetry; Roses", "scan7", 1750)
+    ]
+    assert ask("select search_catalogue('poete roses') ->> 'total'") == [("40",)]
+
+
+def test_stops_before_the_database_is_full(monkeypatch: pytest.MonkeyPatch) -> None:
+    load(catalogue())
+    monkeypatch.setattr(loader, "MAX_MEGABYTES", 1)
+    with pytest.raises(DatabaseTooBigError):
+        load(scans())
+    assert ask("select count(*) from books") == [(40,)]
 
 
 def test_stops_when_the_new_file_is_much_smaller() -> None:

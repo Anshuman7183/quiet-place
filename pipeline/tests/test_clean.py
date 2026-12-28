@@ -5,8 +5,8 @@ from quiet_place_pipeline.clean import (
     clean_summary,
     clean_title,
     display_name,
-    for_search,
     reading_ease_score,
+    sort_key,
 )
 from quiet_place_pipeline.gutenberg import RawBook, RawPerson
 
@@ -103,5 +103,15 @@ def test_reading_ease_score() -> None:
     assert reading_ease_score(None) is None
 
 
-def test_for_search_removes_accents() -> None:
-    assert for_search("Bhagavad-Gîtâ") == "bhagavad-gita"
+@pytest.mark.parametrize(
+    ("title", "key"),
+    [
+        ("The Iliad", "iliad"),
+        ("“A Tale of Two Cities”", "tale of tw"),
+        ("Émile", "emile"),
+        ("Anna Karenina", "anna karen"),
+        ("The", "the"),
+    ],
+)
+def test_sort_key(title: str, key: str) -> None:
+    assert sort_key(title, 10) == key

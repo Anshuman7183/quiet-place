@@ -135,7 +135,16 @@ def reading_ease_score(text: str | None) -> float | None:
     return float(match[1]) if match else None
 
 
-def for_search(text: str) -> str:
-    """Small letters without accents, so "Gîtâ" is found by "gita"."""
+_SIGNS_AND_ARTICLE = re.compile(r"^\W*(?:(?:the|an?)\b\W*)?")
+
+
+def plain(text: str) -> str:
+    """Small letters without accents."""
     letters = unicodedata.normalize("NFKD", text)
     return "".join(c for c in letters if not unicodedata.combining(c)).lower()
+
+
+def sort_key(text: str, length: int) -> str:
+    """The first letters, for sorting by ABC: "The Iliad" is under "iliad"."""
+    small = plain(text)
+    return (_SIGNS_AND_ARTICLE.sub("", small) or small)[:length]
