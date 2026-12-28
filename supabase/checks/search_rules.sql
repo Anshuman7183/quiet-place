@@ -93,7 +93,7 @@ begin
   assert pg_temp.found('The Hobbit') = '{}', 'The Hobbit finds Thomas Hobbes';
   -- A subject counts for a word that is right, but not together with a guess.
   assert pg_temp.found('nobody insects') = '{1000000015}', 'a subject is not searched';
-  assert pg_temp.found('nobodi insects') = '{}', 'a guess also looks at subjects';
+  assert pg_temp.found('nobudy insects') = '{}', 'a guess also looks at subjects';
 end $$;
 
 -- Filters without words. On 28 December 2026 they showed nothing.
