@@ -34,7 +34,19 @@ create table public.book_filters (
   is_readable boolean not null default false,
   language text not null,
   title_key text collate "C" not null default '', -- the first letters, for sorting
-  author_key text collate "C" not null default ''
+  author_key text collate "C" not null default '',
+  -- The same facts once more as bits, because bits are quick to compare. The
+  -- order is the one of "trait_names" in search_catalogue. Bit 20 is always set.
+  traits integer not null generated always as (
+    coalesce(1 << width_bucket(writer_year::integer, array[500, 1500, 1700, 1800, 1900]), 0)
+    | coalesce(1 << (6 + width_bucket(print_year::integer, array[1600, 1700, 1800, 1850, 1900])), 0)
+    | (is_readable::integer << 12)
+    | case when book_id < 1000000000 then 1 << 13 else 1 << 14 end
+    | coalesce(1 << (15 + width_bucket(reading_ease::integer, array[50, 70])), 0)
+    | (has_summary::integer << 18)
+    | (is_famous::integer << 19)
+    | (1 << 20)
+  ) stored
 );
 insert into public.book_filters
   (genres, book_id, popularity, reading_ease, has_summary, is_readable, language)
@@ -54,6 +66,22 @@ grant select, insert, update, delete on public.book_filters to pipeline;
 create policy "Anyone can read the filters" on public.book_filters
   for select to anon, authenticated using (true);
 create policy "The pipeline manages the filters" on public.book_filters
+  for all to pipeline using (true) with check (true);
+
+-- Many books have the same genres, traits and language. This says how many, so
+-- that counting without search words reads this small table and not every book.
+create table public.book_kinds (
+  genres bigint not null,
+  traits integer not null,
+  language text not null,
+  books integer not null
+);
+alter table public.book_kinds enable row level security;
+grant select on public.book_kinds to anon, authenticated;
+grant select, insert, delete on public.book_kinds to pipeline;
+create policy "Anyone can read the kinds" on public.book_kinds
+  for select to anon, authenticated using (true);
+create policy "The pipeline manages the kinds" on public.book_kinds
   for all to pipeline using (true) with check (true);
 
 -- ------------------------------------------------------------------ search words
@@ -89,9 +117,13 @@ create policy "The pipeline manages the words" on public.known_words
   for all to pipeline using (true) with check (true);
 
 -- The pipeline calls this after each load.
-create function public.refresh_known_words() returns void
+create function public.refresh_search_tables() returns void
 language sql set search_path = ''
 as $$
+  delete from public.book_kinds;
+  insert into public.book_kinds
+    select genres, traits, language, count(*) from public.book_filters group by 1, 2, 3;
+
   with found as (
     select w.word, count(distinct b.id)::integer as books
     from public.books b
@@ -114,8 +146,8 @@ as $$
   insert into public.known_words as old select word, books from found
   on conflict (word) do update set books = excluded.books where old.books <> excluded.books;
 $$;
-revoke execute on function public.refresh_known_words from public;
-grant execute on function public.refresh_known_words to pipeline;
+revoke execute on function public.refresh_search_tables from public;
+grant execute on function public.refresh_search_tables to pipeline;
 
 -- ------------------------------------------------------------------ books
 
@@ -151,8 +183,8 @@ alter table public.books
 -- Null if it is the same as the name. Open Library has only one spelling.
 alter table public.people alter column original_name drop not null;
 
-select public.refresh_known_words();
-analyze public.books, public.book_filters, public.book_search, public.known_words;
+select public.refresh_search_tables();
+analyze public.books, public.book_filters, public.book_kinds, public.book_search, public.known_words;
 
 -- ------------------------------------------------------------------ the search
 
@@ -251,12 +283,15 @@ $$;
 -- Search, filter and count, 20 books at a time. Every filter is a list of
 -- options, and an empty list means "any". Without words it lists all books.
 --
+-- The options of a filter are bits. A book passes a filter if it has one of the
+-- wanted bits. If nothing is chosen, the wanted bit is one that every book has.
+--
 -- The counts say how many books each option would give together with the other
--- filters. To get them all in one go, each book gets a number, "failing", with
--- one bit for each filter it does not pass:
---   0 means the book is a result.
---   1, 2, 4 ... means only that filter stands in the way, so the book still
---   counts for the options of that filter.
+-- filters. To get them all in one go, each kind of book gets a number,
+-- "failing", with one bit for each filter it does not pass:
+--   0 means these books are results.
+--   1, 2, 4 ... means only that filter stands in the way, so these books still
+--   count for the options of that filter.
 create function public.search_catalogue(
   query text default '',
   genres text[] default '{}',
@@ -276,62 +311,74 @@ as $$
 #variable_conflict use_column
 declare
   has_words constant boolean := btrim(search_catalogue.query) <> '';
-  lived_names constant text[] :=
-    array['before-500', '500-1500', '1500-1700', '1700s', '1800s', '1900s'];
-  printed_names constant text[] :=
-    array['before-1600', '1600s', '1700s', '1800-1850', '1850-1900', 'after-1900'];
-  ease_names constant text[] := array['hard', 'medium', 'easy'];
-  wanted_genres constant bigint := (
-    select coalesce(bit_or(1::bigint << g.number), 0)
-    from public.genres g where g.id = any (search_catalogue.genres)
-  );
+  any_language constant boolean := cardinality(search_catalogue.languages) = 0;
+  -- In the order of the bits in "traits".
+  trait_names constant text[] := array[
+    'lived:before-500', 'lived:500-1500', 'lived:1500-1700', 'lived:1700s', 'lived:1800s',
+    'lived:1900s',
+    'printed:before-1600', 'printed:1600s', 'printed:1700s', 'printed:1800-1850',
+    'printed:1850-1900', 'printed:after-1900',
+    'places:quiet-place', 'places:gutenberg', 'places:archive',
+    'ease:hard', 'ease:medium', 'ease:easy',
+    'extras:summary', 'extras:famous'
+  ];
+  every_book constant integer := 1 << 20;
+  wanted_genres bigint;
+  -- One number for each filter on traits: lived, printed, places, ease, extras.
+  wanted integer[];
   result jsonb;
 begin
-  with matches as (
+  select case when cardinality(search_catalogue.genres) = 0 then -1
+    else coalesce(bit_or(1::bigint << g.number) filter (
+      where g.id = any (search_catalogue.genres)
+    ), 0) end
+  into wanted_genres from public.genres g;
+
+  select array_agg(
+    case when chosen.names = '{}' then every_book
+      else coalesce((
+        select bit_or(1 << (t.place::integer - 1))
+        from unnest(trait_names) with ordinality as t(name, place)
+        where t.name = any (chosen.names)
+      ), 0) end
+    order by chosen.filter
+  )
+  into wanted
+  from (
+    select o.filter, array_remove(array_agg(o.name || ':' || option), null) as names
+    from (values
+      (1, 'lived', search_catalogue.lived),
+      (2, 'printed', search_catalogue.printed),
+      (3, 'places', search_catalogue.places),
+      (4, 'ease', search_catalogue.ease),
+      (5, 'extras', case when search_catalogue.with_summary then array['summary'] else '{}' end),
+      (6, 'extras', case when search_catalogue.famous then array['famous'] else '{}' end)
+    ) as o(filter, name, options)
+    left join lateral unnest(o.options) as option on true
+    group by o.filter
+  ) chosen;
+
+  with matches as materialized (
     select * from public.find_matches(search_catalogue.query) where has_words
   ),
-  chosen as (
-    select f.*, m.fit, m.is_similar
-    from matches m join public.book_filters f on f.book_id = m.book_id
-    union all
-    select f.*, 1, false from public.book_filters f where not has_words
-  ),
-  sorted_into as (
-    select c.*,
-      1 + width_bucket(c.writer_year::integer, array[500, 1500, 1700, 1800, 1900]) as lived_part,
-      1 + width_bucket(c.print_year::integer, array[1600, 1700, 1800, 1850, 1900]) as printed_part,
-      1 + width_bucket(c.reading_ease::integer, array[50, 70]) as ease_part,
-      c.book_id < 1000000000 as is_gutenberg
-    from chosen c
-  ),
-  checked as materialized (
-    select s.*,
-      case when cardinality(search_catalogue.genres) = 0
-        or s.genres & wanted_genres <> 0 then 0 else 1 end
-      + case when cardinality(search_catalogue.languages) = 0
-        or s.language = any (search_catalogue.languages) then 0 else 2 end
-      + case when cardinality(search_catalogue.lived) = 0
-        or lived_names[s.lived_part] = any (search_catalogue.lived) then 0 else 4 end
-      + case when cardinality(search_catalogue.printed) = 0
-        or printed_names[s.printed_part] = any (search_catalogue.printed) then 0 else 8 end
-      + case when cardinality(search_catalogue.places) = 0
-        or s.is_readable and 'quiet-place' = any (search_catalogue.places)
-        or s.is_gutenberg and 'gutenberg' = any (search_catalogue.places)
-        or not s.is_gutenberg and 'archive' = any (search_catalogue.places) then 0 else 16 end
-      + case when cardinality(search_catalogue.ease) = 0
-        or ease_names[s.ease_part] = any (search_catalogue.ease) then 0 else 32 end
-      + case when not search_catalogue.with_summary or s.has_summary then 0 else 64 end
-      + case when not search_catalogue.famous or s.is_famous then 0 else 128 end
-      as failing
-    from sorted_into s
-  ),
-  -- Many books are alike in all of this, so count each kind once.
   kinds as materialized (
-    select genres, language, lived_part, printed_part, ease_part, is_gutenberg, is_readable,
-      has_summary, is_famous, failing, is_similar, count(*) as books
-    from checked
-    where failing in (0, 1, 2, 4, 8, 16, 32, 64, 128)
-    group by 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
+    select k.*,
+      (k.genres & wanted_genres = 0)::integer
+      + (not (any_language or k.language = any (search_catalogue.languages)))::integer * 2
+      + (k.traits & wanted[1] = 0)::integer * 4
+      + (k.traits & wanted[2] = 0)::integer * 8
+      + (k.traits & wanted[3] = 0)::integer * 16
+      + (k.traits & wanted[4] = 0)::integer * 32
+      + (k.traits & wanted[5] = 0)::integer * 64
+      + (k.traits & wanted[6] = 0)::integer * 128 as failing
+    from (
+      select genres, traits, language, books, false as is_similar
+      from public.book_kinds where not has_words
+      union all
+      select f.genres, f.traits, f.language, count(*), m.is_similar
+      from matches m join public.book_filters f on f.book_id = m.book_id
+      group by 1, 2, 3, 5
+    ) k
   ),
   counts(filter, option, books) as (
     select 'genres', g.id, sum(k.books)
@@ -343,38 +390,46 @@ begin
     union all
     select 'languages', language, sum(books) from kinds where failing in (0, 2) group by language
     union all
-    select 'lived', lived_names[lived_part], sum(books)
-    from kinds where failing in (0, 4) and lived_part is not null group by lived_part
+    select split_part(t.name, ':', 1), split_part(t.name, ':', 2), sum(k.books)
+    from (
+      select traits, failing, sum(books) as books
+      from kinds where failing in (0, 4, 8, 16, 32, 64, 128) group by traits, failing
+    ) k
+    join unnest(trait_names) with ordinality as t(name, place)
+      on k.traits & (1 << (t.place::integer - 1)) <> 0
+      and k.failing in (0, case split_part(t.name, ':', 1)
+        when 'lived' then 4 when 'printed' then 8 when 'places' then 16 when 'ease' then 32
+        else case t.name when 'extras:summary' then 64 else 128 end
+      end)
+    group by t.name
+  ),
+  results as (
+    select f.*, m.fit, m.is_similar
+    from matches m join public.book_filters f on f.book_id = m.book_id
     union all
-    select 'printed', printed_names[printed_part], sum(books)
-    from kinds where failing in (0, 8) and printed_part is not null group by printed_part
-    union all
-    select 'places', case when is_gutenberg then 'gutenberg' else 'archive' end, sum(books)
-    from kinds where failing in (0, 16) group by is_gutenberg
-    union all
-    select 'places', 'quiet-place', sum(books) from kinds where failing in (0, 16) and is_readable
-    union all
-    select 'ease', ease_names[ease_part], sum(books)
-    from kinds where failing in (0, 32) and ease_part is not null group by ease_part
-    union all
-    select 'extras', 'summary', sum(books) from kinds where failing in (0, 64) and has_summary
-    union all
-    select 'extras', 'famous', sum(books) from kinds where failing in (0, 128) and is_famous
+    select f.*, 1, false from public.book_filters f where not has_words
   ),
   top as (
-    select c.book_id, c.popularity, c.is_similar, row_number() over (
-      order by c.is_similar,
-        case when search_catalogue.sort = 'title' then c.title_key end,
-        case when search_catalogue.sort = 'author' then nullif(c.author_key, '') end,
+    select r.book_id, r.popularity, r.is_similar, row_number() over (
+      order by r.is_similar,
+        case when search_catalogue.sort = 'title' then r.title_key end,
+        case when search_catalogue.sort = 'author' then nullif(r.author_key, '') end,
         case search_catalogue.sort
-          when 'oldest' then c.writer_year when 'newest' then -c.writer_year end,
+          when 'oldest' then r.writer_year when 'newest' then -r.writer_year end,
         case when search_catalogue.sort = 'most-read' then 0
-          else c.fit + 0.2 * log(c.popularity + 1) end desc,
-        c.popularity desc,
-        c.book_id
+          else r.fit + 0.2 * log(r.popularity + 1) end desc,
+        r.popularity desc,
+        r.book_id
     ) as place
-    from checked c
-    where c.failing = 0
+    from results r
+    where r.genres & wanted_genres <> 0
+      and (any_language or r.language = any (search_catalogue.languages))
+      and r.traits & wanted[1] <> 0
+      and r.traits & wanted[2] <> 0
+      and r.traits & wanted[3] <> 0
+      and r.traits & wanted[4] <> 0
+      and r.traits & wanted[5] <> 0
+      and r.traits & wanted[6] <> 0
     order by place
     limit 20 offset (greatest(search_catalogue.page, 1) - 1) * 20
   )
@@ -384,8 +439,7 @@ begin
     'counts', (
       select coalesce(jsonb_object_agg(by_filter.filter, by_filter.options), '{}')
       from (
-        select filter, jsonb_object_agg(option, books) as options
-        from counts where books > 0 group by filter
+        select filter, jsonb_object_agg(option, books) as options from counts group by filter
       ) by_filter
     ),
     'books', (

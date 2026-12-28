@@ -39,6 +39,8 @@ insert into public.known_words
   select distinct word, 3 from sample, regexp_split_to_table(public.plain(title || ' ' || author), '\W+') word
   where length(word) >= 4;
 
+insert into public.book_kinds select genres, traits, language, count(*) from public.book_filters group by 1, 2, 3;
+
 -- The numbers of the books found, in order. The second one leaves out similar books.
 create function pg_temp.found(query text) returns integer[] language sql
   as $$ select coalesce(array_agg((b ->> 'id')::integer order by place), '{}')
@@ -106,6 +108,8 @@ begin
     'a filter is ignored in a search with words';
   assert pg_temp.ids(public.search_catalogue(genres => '{nonsense}')) = '{}',
     'an unknown genre finds every book';
+  assert pg_temp.ids(public.search_catalogue(lived => '{nonsense}')) = '{}',
+    'an unknown period finds every book';
 
   assert pg_temp.ids(public.search_catalogue(lived => '{before-500}')) = '{13}', 'before 500';
   assert pg_temp.ids(public.search_catalogue(lived => '{1500-1700}')) = '{11,12}', '1500s and 1600s';

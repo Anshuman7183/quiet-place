@@ -122,7 +122,7 @@ def write(db: Connection, catalogue: Catalogue) -> None:
             [*catalogue.ids, [row.id for row in rows]],
         )
     db.execute("delete from public.genres where id <> all(%s)", [[g.id for g in genres]])
-    db.execute("select public.refresh_known_words()")
+    db.execute("select public.refresh_search_tables()")
     db.execute(SAVE_COUNTS)
 
 

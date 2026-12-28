@@ -36,7 +36,7 @@ insert into public.book_filters (genres, book_id, popularity, has_summary, langu
   select 2, id, 10, false, 'en' from public.books;
 insert into public.book_search
   select id, setweight(to_tsvector('english', 'frankenstein test person'), 'A') from public.books;
-select public.refresh_known_words();
+select public.refresh_search_tables();
 insert into public.pipeline_runs (name) values ('test');
 do $$
 begin
@@ -60,7 +60,7 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
-    perform public.refresh_known_words();
+    perform public.refresh_search_tables();
     raise exception 'anon can change the known words';
   exception when insufficient_privilege then null;
   end;
