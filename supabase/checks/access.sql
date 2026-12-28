@@ -25,15 +25,18 @@ end $$;
 -- The pipeline can write. This also exercises identity columns and halfvec.
 begin;
 set local role pipeline;
-insert into public.genres values ('test', 'Test');
+insert into public.genres values ('test', 'Test', 1);
 insert into public.people values (7, 'Test Person', -10, 50, 'Person, Test');
-insert into public.books
-  (id, title, language, rights, host_reason, primary_genre, search_text, embedding)
-  values (1, 'Frankenstein', 'en', 'Test', 'Test', 'test', 'frankenstein test person',
-    array_fill(0.5::real, array[384])::extensions.halfvec(384));
-insert into public.book_people select 1, id, 'author' from public.people;
-insert into public.book_genres values (1, 'test');
-insert into public.book_popularity values (1, 10);
+insert into public.books (id, title, language, rights, host_reason, primary_genre, embedding)
+  select id, 'Frankenstein', 'en', 'Test', 'Test', 'test',
+    array_fill(0.5::real, array[384])::extensions.halfvec(384)
+  from generate_series(1, 3) id;
+insert into public.book_people select b.id, p.id, 'author' from public.books b, public.people p;
+insert into public.book_filters (genres, book_id, popularity, has_summary, language)
+  select 2, id, 10, false, 'en' from public.books;
+insert into public.book_search
+  select id, setweight(to_tsvector('english', 'frankenstein test person'), 'A') from public.books;
+select public.refresh_known_words();
 insert into public.pipeline_runs (name) values ('test');
 do $$
 begin
@@ -46,25 +49,23 @@ end $$;
 set local role anon;
 do $$
 begin
-  assert (select count(*) from public.books) = 1, 'anon cannot read books';
-  assert (select count(*) from public.book_people) = 1, 'anon cannot read book_people';
-  assert (select authors from public.search_books('frankenstien')) = array['Test Person'],
+  assert (select count(*) from public.books) = 3, 'anon cannot read books';
+  assert (select count(*) from public.book_people) = 3, 'anon cannot read book_people';
+  assert public.search_catalogue('frankenstien') -> 'books' -> 0 -> 'authors' = '["Test Person"]',
     'anon cannot search, or a spelling mistake finds nothing';
-  assert (select count(*) from public.search_books('frankenstein', 'en', 'test')) = 1,
-    'the language and genre filters hide a book that fits';
-  assert (select count(*) from public.search_books('frankenstein', 'fr')) = 0,
-    'the language filter does nothing';
-  assert (select count(*) from public.search_books('frankenstein', only_readable => true)) = 0,
-    'the readable filter does nothing';
-  assert (select count(*) from public.search_books('frankenstein', page => 2)) = 0,
-    'page 2 repeats page 1';
+  assert public.read_book(1) ->> 'title' = 'Frankenstein', 'anon cannot read the page of a book';
   begin
     perform 1 from public.pipeline_runs;
     raise exception 'anon can read pipeline_runs';
   exception when insufficient_privilege then null;
   end;
   begin
-    insert into public.genres values ('hack', 'Hack');
+    perform public.refresh_known_words();
+    raise exception 'anon can change the known words';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.genres values ('hack', 'Hack', 9);
     raise exception 'anon can write';
   exception when insufficient_privilege then null;
   end;
@@ -77,6 +78,21 @@ begin
   insert into public.books (id, title, language, rights, host_reason, host_status)
     values (2, 'Test', 'en', 'Test', 'Test', 'readable');
   raise exception 'a readable book without a file was accepted';
+exception when check_violation then null;
+end $$;
+
+-- A book from Open Library is always a link to a scan.
+do $$
+begin
+  insert into public.books (id, title, language, print_year, scan_id, host_status, content_revision)
+    values (1000000001, 'Test', 'en', 1900, 'scan', 'eligible', '1');
+  raise exception 'a book from Open Library may be hosted';
+exception when check_violation then null;
+end $$;
+do $$
+begin
+  insert into public.books (id, title, language) values (1000000001, 'Test', 'en');
+  raise exception 'a book from Open Library without a scan was accepted';
 exception when check_violation then null;
 end $$;
 
