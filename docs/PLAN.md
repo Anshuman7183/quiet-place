@@ -15,6 +15,9 @@ Quiet Place is a free e-library for web, Android and iOS. It uses only public-do
 
 1. Foundation
 2. Catalogue of about 78,500 books
+
+   **2B. A bigger library.** About 150,000 more books from Open Library, as links to scans at the Internet Archive. 37 genres, early comics, rare books, famous books, better filters, a plain page for each book, and fixes for the search and genre mistakes found on 28 December 2026.
+
 3. Book files, 200 books first
 4. Design system, covers, home, browse, book page, keyword search
 5. Reader
