@@ -34,7 +34,8 @@ Sources: [Hobby plan](https://vercel.com/docs/plans/hobby), [limits](https://ver
 
 - **Pausing:** a project with too little database activity over 7 days is paused. Supabase says a few requests a day are enough to prevent it. A paused project can be restored from the dashboard for 1 year.
 - **Backups:** there are none, so everything in the catalogue must be rebuildable by the pipeline.
-- **Size:** 500 MB has to hold about 78,500 books, their search index and their embeddings. Stage 2 must measure this early.
+- **Size:** 500 MB has to hold the books, their search index, reader accounts and later the embeddings. A load stops by itself if the database would pass 400 MB.
+- **Jobs inside the database:** Supabase offers pg_cron and advises at most 8 jobs at once and 10 minutes for each. Its pages don't name any plan, so we check on our own project whether the Free plan has it. Source: [cron](https://supabase.com/docs/guides/cron)
 
 Sources: [pricing](https://supabase.com/pricing), [billing](https://supabase.com/docs/guides/platform/billing-on-supabase), [pausing](https://supabase.com/docs/guides/platform/free-project-pausing), [connections](https://supabase.com/docs/guides/database/connecting-to-postgres)
 

@@ -65,6 +65,11 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
+    perform public.keep_search_awake();
+    raise exception 'anon can start the job that keeps the search awake';
+  exception when insufficient_privilege then null;
+  end;
+  begin
     insert into public.genres values ('hack', 'Hack', 9);
     raise exception 'anon can write';
   exception when insufficient_privilege then null;
