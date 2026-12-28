@@ -204,11 +204,19 @@ as $$
       and abs(length(k.word) - length(wanted)) <= 2
       and k.word <> wanted
   ) near
-  where near.mistakes <= case when length(wanted) >= 8 then 2 else 1 end
-    or (
-      near.mistakes = 2 and length(near.word) = length(wanted)
-      and (select array_agg(c order by c) from string_to_table(near.word, null) c)
-        = (select array_agg(c order by c) from string_to_table(wanted, null) c)
+  where (
+      near.mistakes <= case when length(wanted) >= 8 then 2 else 1 end
+      or (
+        near.mistakes = 2 and length(near.word) = length(wanted)
+        and (select array_agg(c order by c) from string_to_table(near.word, null) c)
+          = (select array_agg(c order by c) from string_to_table(wanted, null) c)
+      )
+    )
+    -- "austin" is a word we know, so it may only become a word that sounds the
+    -- same, such as "austen". Otherwise "harry potter" becomes "hardy poster".
+    and (
+      not exists (select from public.known_words k where k.word = wanted)
+      or extensions.soundex(near.word) = extensions.soundex(wanted)
     );
 $$;
 

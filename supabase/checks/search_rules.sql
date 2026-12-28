@@ -91,6 +91,11 @@ begin
   assert pg_temp.found('premchand') = '{}', 'premchand finds Pride and Prejudice';
   assert pg_temp.found('Harry Potter') = '{}', 'Harry Potter finds Peter Rabbit';
   assert pg_temp.found('The Hobbit') = '{}', 'The Hobbit finds Thomas Hobbes';
+  -- A word we know may only become a word that sounds the same.
+  insert into public.known_words values ('porter', 3), ('austin', 3);
+  assert public.close_words('potter') = '{}', 'potter becomes porter';
+  assert public.close_words('austin') = '{austen}', 'austin does not become austen';
+  assert public.close_words('pottar') = '{potter}', 'an unknown word is not corrected';
   -- A subject counts for a word that is right, but not together with a guess.
   assert pg_temp.found('nobody insects') = '{1000000015}', 'a subject is not searched';
   assert pg_temp.found('nobudy insects') = '{}', 'a guess also looks at subjects';
