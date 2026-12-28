@@ -6,7 +6,7 @@ from quiet_place_pipeline.genres import GENRES, OTHER, genres_of
 def ids(
     shelves: tuple[str, ...] = (), subjects: tuple[str, ...] = (), classes: tuple[str, ...] = ()
 ) -> list[str]:
-    return [genre.id for genre in genres_of(shelves, subjects, classes)]
+    return [genre.id for genre in genres_of(subjects, book_classes=classes, shelves=shelves)]
 
 
 # Shelf, subject and class names are Gutenberg's. The combinations are shortened.
@@ -48,6 +48,35 @@ def ids(
             "travel",
             id="a journey",
         ),
+        # Bugs found on the live site on 28 December 2026. Real shelves and subjects.
+        pytest.param(
+            ("Category: History - Ancient", "Category: History - Warfare"),
+            ("Military art and science -- Early works to 1800", "War -- Early works to 1800"),
+            ("U",),
+            "war-and-military",  # was Arts and Music, because of the word "art"
+            id="The Art of War",
+        ),
+        pytest.param(
+            ("Opera", "Movie Books", "Category: Novels", "Category: Classics of Literature"),
+            (
+                "Historical fiction",
+                "War stories",
+                "Aristocracy (Social class) -- Russia -- Fiction",
+            ),
+            ("PG",),
+            "classics",  # was Drama, because of the shelf "Opera"
+            id="War and Peace",
+        ),
+        pytest.param(
+            ("US Civil War", "Children's History", "Category: Biographies")
+            + ("Category: History - American", "Category: History - Warfare"),
+            ("Generals -- United States -- Biography", "Presidents -- United States -- Biography")
+            + ("United States -- History -- Civil War, 1861-1865 -- Campaigns",)
+            + ("Mexican War, 1846-1848 -- Personal narratives",),
+            ("E660",),
+            "biography",  # was Children, because of the shelf "Children's History"
+            id="Personal Memoirs of U. S. Grant",
+        ),
     ],
 )
 def test_main_genre(
@@ -59,6 +88,32 @@ def test_main_genre(
 def test_a_book_can_have_several_genres() -> None:
     found = ids(("Category: Poetry",), ("Indic poetry -- Translations into English",), ("PK",))
     assert found == ["poetry", "india-and-asia"]
+
+
+def test_every_genre_has_its_own_number() -> None:
+    numbers = [genre.number for genre in (*GENRES, OTHER)]
+    assert len(set(numbers)) == len(numbers)
+    assert max(numbers) < 63  # the numbers are bits of one 64-bit integer
+
+
+def test_library_classes_with_numbers() -> None:
+    # PZ3 is a novel for adults. PZ7 is a book for children.
+    assert ids(subjects=("Fiction",), classes=("PZ3",)) == ["novels-and-stories"]
+    assert ids(subjects=("Fiction",), classes=("PZ7",))[0] == "children"
+
+
+def test_inspiration_leaves_fiction_out() -> None:
+    assert ids(subjects=("Conduct of life",), classes=("BJ",)) == [
+        "inspiration-and-self-improvement"
+    ]
+    assert "inspiration-and-self-improvement" not in ids(subjects=("Conduct of life -- Fiction",))
+
+
+def test_early_books_get_an_extra_genre() -> None:
+    old = genres_of(["Medicine"], print_year=1799)
+    assert [genre.id for genre in old] == ["health-and-medicine", "rare-and-early-books"]
+    assert [genre.id for genre in genres_of([], print_year=1799)] == ["rare-and-early-books"]
+    assert [genre.id for genre in genres_of([], print_year=1800)] == ["other"]
 
 
 def test_a_novel_is_never_shelved_as_history() -> None:

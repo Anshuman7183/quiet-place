@@ -113,7 +113,9 @@ def _book(record: RawBook, people: dict[int, Person], current_year: int) -> Book
     title = clean.clean_title(record.title)
     summary, summary_source = clean.clean_summary(record.summary)
     names = [people[c.person_id].name for c in credits if c.role in MAIN_ROLES]
-    genres = genres_of(record.bookshelves, record.subjects, record.library_classes)
+    genres = genres_of(
+        record.subjects, book_classes=record.library_classes, shelves=record.bookshelves
+    )
     return Book(
         id=record.id,
         title=title,

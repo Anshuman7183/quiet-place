@@ -18,8 +18,10 @@ because they list books that have something to do with a topic, not books about 
 """
 
 import re
+from collections import Counter
 from collections.abc import Collection
 from dataclasses import dataclass
+from functools import cache
 from typing import Literal
 
 
@@ -44,7 +46,7 @@ def classes(pattern: str) -> re.Pattern[str]:
 NOTHING = re.compile(r"(?!)")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class Genre:
     # The number is stored with each book, so it must never change or be used again.
     number: int
@@ -149,7 +151,7 @@ GENRES: tuple[Genre, ...] = (
         "any",
         words(
             "fairy tales|folk tales|folklore|legends|mythology|mythology, \\w+|fables"
-            "|tales(?! -- history)"
+            "|(?<!\\w )tales"
         ),
         classes("GR"),
         frozenset({"Mythology, Legends & Folklore"}),
@@ -279,26 +281,12 @@ GENRES: tuple[Genre, ...] = (
             "business\\w*|commerce|commercial \\w+|finance\\w*|money|banks?|economics|accounting"
             "|bookkeeping|advertising|industr(?:y|ies|ial \\w+)|labor\\w*|capital\\w*|wages"
             "|taxation|tariff|stock exchanges?|speculation|selling|salesmanship"
-            "|insurance|investments|trusts|currency question|prices|economic \\w+|merchants|retail trade|debts, public|wealth"
-            "|coinage|free trade|protectionism"
+            "|insurance|investments|trusts|currency question|prices|economic \\w+|merchants"
+            "|retail trade|debts, public|wealth|coinage|free trade|protectionism"
         ),
         classes("H[BCDEFGJ]"),
         frozenset({"Business/Management", "Economics"}),
         also_called="economics finance",
-    ),
-    Genre(
-        19,
-        "war-and-military",
-        "War and Military",
-        "fact",
-        words(
-            "wars?, \\d[^-]*|world war|civil war, \\d.*|war|military|naval|army|armies|navy|navies"
-            "|soldiers|campaigns|battles?|battle of|regimental histories|strategy|fortification"
-            "|artillery|revolution, 1775-1783 -- \\w+|firearms"
-        ),
-        classes("U[A-H]?|V[A-GK]?"),
-        frozenset({"History - Warfare"}),
-        also_called="war army navy",
     ),
     Genre(
         20,
@@ -355,6 +343,20 @@ GENRES: tuple[Genre, ...] = (
         classes("CT"),
         frozenset({"Biographies"}),
         also_called="lives memoirs",
+    ),
+    Genre(
+        19,
+        "war-and-military",
+        "War and Military",
+        "fact",
+        words(
+            "wars?, \\d[^-]*|world war|civil war, \\d.*|war|military|naval|army|armies|navy|navies"
+            "|soldiers|campaigns|battles?|battle of|regimental histories|strategy|fortification"
+            "|artillery|revolution, 1775-1783 -- \\w+|firearms"
+        ),
+        classes("U[A-H]?|V[A-GK]?"),
+        frozenset({"History - Warfare"}),
+        also_called="war army navy",
     ),
     Genre(
         24,
@@ -548,33 +550,39 @@ ABOUT_WRITING = words(
     "history and criticism|authorship|technique|bibliography|appreciation|criticism"
     "|concordances|criticism, textual|indexes"
 )
-FORMS = ("fiction", "drama", "poetry")
-
 SUBJECT_POINTS, CLASS_POINTS, SHELF_POINTS = 3, 2, 2
 MOST_SUBJECTS = 2
 
 
+@cache
+def _genres_in(subject: str) -> frozenset[Genre]:
+    """The genres this subject is a clue for. Remembered, because subjects repeat a lot."""
+    return frozenset(genre for genre in GENRES if genre.subjects.search(subject))
+
+
 def genres_of(
     subjects: Collection[str],
+    *,
     book_classes: Collection[str] = (),
     shelves: Collection[str] = (),
     print_year: int | None = None,
 ) -> list[Genre]:
     """Every genre of a book. The first one is its main genre."""
     shelf_names = {shelf.removeprefix("Category: ") for shelf in shelves}
-    about_writing = any(ABOUT_WRITING.search(subject) for subject in subjects)
     works = [subject for subject in subjects if not ABOUT_WRITING.search(subject)]
+    about_writing = len(works) < len(subjects)
     is_fiction = any(FICTION_SUBJECTS.search(subject) for subject in works) or (
         bool(shelf_names & FICTION_SHELVES) and not about_writing
     )
+    clues = Counter(genre for subject in subjects for genre in _genres_in(subject))
+    clues_in_works = Counter(genre for subject in works for genre in _genres_in(subject))
 
     points: dict[Genre, int] = {}
     for genre in GENRES:
         if genre.kind == ("fact" if is_fiction else "fiction"):
             continue
         # Only books of fact can be about writing.
-        clues = subjects if genre.kind == "fact" else works
-        found = sum(bool(genre.subjects.search(subject)) for subject in clues)
+        found = (clues if genre.kind == "fact" else clues_in_works)[genre]
         score = SUBJECT_POINTS * min(found, MOST_SUBJECTS)
         if not (genre.is_form and about_writing):
             score += SHELF_POINTS * bool(shelf_names & genre.shelves)
