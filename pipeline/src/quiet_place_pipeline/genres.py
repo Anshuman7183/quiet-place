@@ -127,15 +127,6 @@ GENRES: tuple[Genre, ...] = (
         also_called="scary ghost stories",
     ),
     Genre(
-        6,
-        "mystery-and-crime",
-        "Mystery and Crime",
-        "fiction",
-        words("detective and mystery stories|mystery fiction|detectives?|murder|spy stories|crime"),
-        shelves=frozenset({"Crime, Thrillers and Mystery"}),
-        also_called="detective stories",
-    ),
-    Genre(
         7,
         "science-fiction-and-fantasy",
         "Science Fiction and Fantasy",
@@ -143,6 +134,15 @@ GENRES: tuple[Genre, ...] = (
         words("science fiction|fantasy|time travel|utopias|dystopias|human-alien encounters"),
         shelves=frozenset({"Science-Fiction & Fantasy"}),
         also_called="sci-fi scifi",
+    ),
+    Genre(
+        6,
+        "mystery-and-crime",
+        "Mystery and Crime",
+        "fiction",
+        words("detective and mystery stories|mystery fiction|detectives?|murder|spy stories|crime"),
+        shelves=frozenset({"Crime, Thrillers and Mystery"}),
+        also_called="detective stories",
     ),
     Genre(
         8,
