@@ -49,6 +49,8 @@ def test_a_good_work_has_no_problem() -> None:
         ({"publishers": '["Stan Lee presents"]'}, "publisher is newer"),
         ({"title": "Farm machines, 1956-1994"}, "later year"),
         ({"title": "Les pr©♭cieuses"}, "damaged"),
+        ({"title": "Novi pisni pro hromads £ki spravy"}, "damaged"),
+        ({"title": "Les po\u0131emes"}, "damaged"),
         ({"title": "Annual report of the harbour"}, "report"),
         ({"title": "By-laws of the chess club"}, "report"),
         ({"title": "Roses for 1895", "subjects": ("Roses", "Catalogs")}, "report"),
@@ -70,6 +72,9 @@ def test_an_old_canadian_book_may_have_an_isbn() -> None:
         ("Adventures of Tom Sawyer: a story for boys", "Twain, Mark"),
         ("War and peace", "Leo Tolstoi"),  # another spelling of the same name
         ("Poems", "Emily Dickinson"),
+        ("Moby Dick. 1/2", "Melville, Herman"),
+        ("Dickinson's Poems", "Emily Dickinson"),
+        ("War and peace", "Лев Толстой"),  # another alphabet
     ],
 )
 def test_finds_books_we_already_have(title: str, author: str) -> None:
@@ -77,6 +82,7 @@ def test_finds_books_we_already_have(title: str, author: str) -> None:
     shelf.add("The Adventures of Tom Sawyer, Complete", ["Mark Twain"])
     shelf.add("War and Peace", ["graf Leo Tolstoy"])
     shelf.add("Poems", ["Emily Dickinson"])
+    shelf.add("Moby Dick; Or, The Whale", ["Herman Melville"])
     assert shelf.has(title, [author])
 
 
@@ -204,7 +210,7 @@ def test_reads_the_best_open_scan_of_each_work(tmp_path: Path) -> None:
     write(tmp_path, "edition_counts", "work_key text, editions int", [("/works/OL7W", 5)])
     write(tmp_path, "reader_counts", "work_key text, readers int", [("/works/OL7W", 2)])
     scans = tmp_path / "scans.csv"
-    scans.write_text("identifier,month,downloads\nmoonbook02grey,90,900\nmoonbook01grey,3,40\n")
+    scans.write_text("identifier,month,downloads\nmoonbook02grey,90,9000\nmoonbook01grey,900,960\n")
 
     # Volume 1 is better than volume 2, and a scan that is not on the list is not open.
     assert list(candidates(tmp_path, scans)) == [
@@ -219,6 +225,6 @@ def test_reads_the_best_open_scan_of_each_work(tmp_path: Path) -> None:
             classes=("PS1234",),
             editions=5,
             readers=2,
-            views=3,
+            views=40,  # not 900: most of 960 views in one month is a robot
         )
     ]

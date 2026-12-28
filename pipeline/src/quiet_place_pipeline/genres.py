@@ -589,7 +589,11 @@ def genres_of(
     is_fiction = (
         any(FICTION_SUBJECTS.search(subject) for subject in works)
         or (bool(shelf_names & FICTION_SHELVES) and not about_writing)
-        or any(FICTION_CLASSES.match(name) for name in book_classes)
+        # Open Library sometimes mixes two books: PZ3 and E527 is not surely a novel.
+        or (
+            any(FICTION_CLASSES.match(name) for name in book_classes)
+            and all(name.startswith("P") for name in book_classes)
+        )
     )
     clues = Counter(genre for subject in subjects for genre in _genres_in(subject))
     clues_in_works = Counter(genre for subject in works for genre in _genres_in(subject))

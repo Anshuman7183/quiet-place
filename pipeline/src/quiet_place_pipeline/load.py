@@ -159,11 +159,7 @@ def filter_row(b: Book) -> tuple[Any, ...]:
 def save_search_words(db: Connection, books: Iterable[Book]) -> None:
     """The word lists for searching: "A" marks title and writers, "C" marks subjects."""
     for batch in batched(books, BATCH):
-        db.execute("drop table if exists incoming")
-        db.execute(
-            "create temporary table incoming (book_id integer, main text, other text)"
-            " on commit drop"
-        )
+        db.execute("create temporary table incoming (book_id integer, main text, other text)")
         copy_rows(
             db,
             ["book_id", "main", "other"],
@@ -185,6 +181,7 @@ def save_search_words(db: Connection, books: Iterable[Book]) -> None:
             on conflict (book_id) do update set search_words = excluded.search_words
             where old.search_words <> excluded.search_words
         """)
+        drop_temporary(db)
 
 
 # The totals the website shows, for both sources together.
@@ -223,13 +220,21 @@ def copy_rows(db: Connection, columns: list[str], rows: Iterable[Any]) -> None:
 
 def copy_to_temporary(db: Connection, table: str, columns: list[str], rows: Iterable[Any]) -> None:
     """Make "incoming" look like the real table, and fill it."""
-    db.execute("drop table if exists incoming")
     db.execute(
-        sql.SQL(
-            "create temporary table incoming on commit drop as select {} from {} limit 0"
-        ).format(names(columns), sql.Identifier("public", table))
+        sql.SQL("create temporary table incoming as select {} from {} limit 0").format(
+            names(columns), sql.Identifier("public", table)
+        )
     )
     copy_rows(db, columns, rows)
+
+
+def drop_temporary(db: Connection) -> None:
+    """Empty it first: a dropped table keeps its disk space until the transaction ends.
+
+    Without this, a load needed twice the room, and the limit of the free plan is close.
+    """
+    db.execute("truncate incoming")
+    db.execute("drop table incoming")
 
 
 def upsert(db: Connection, table: str, columns: list[str], rows: Iterable[Any]) -> None:
@@ -250,6 +255,7 @@ def upsert(db: Connection, table: str, columns: list[str], rows: Iterable[Any]) 
     for batch in batched(rows, BATCH):
         copy_to_temporary(db, table, columns, batch)
         db.execute(statement)
+        drop_temporary(db)
 
 
 def replace_credits(db: Connection, catalogue: Catalogue) -> None:
@@ -271,3 +277,4 @@ def replace_credits(db: Connection, catalogue: Catalogue) -> None:
         "insert into public.book_people (book_id, person_id, role)"
         " select book_id, person_id, role from incoming on conflict do nothing"
     )
+    drop_temporary(db)

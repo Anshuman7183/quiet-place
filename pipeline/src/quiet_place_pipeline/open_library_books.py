@@ -12,6 +12,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from math import log2, log10
 from pathlib import Path
+from unicodedata import normalize
 
 import duckdb
 
@@ -24,7 +25,7 @@ from quiet_place_pipeline.catalogue import (
     writer_year,
 )
 from quiet_place_pipeline.clean import plain
-from quiet_place_pipeline.genres import INDIAN_LANGUAGES, OTHER, Genre, genres_of
+from quiet_place_pipeline.genres import INDIAN_LANGUAGES, NOVELS, OTHER, Genre, genres_of
 
 # Open Library uses the three-letter codes of libraries, Gutenberg mostly the
 # two-letter ones. Codes that are not here stay as they are.
@@ -84,17 +85,20 @@ _YEAR = r"""
 # volume, or a book in one volume, is the best one to open.
 _LATER_VOLUME = r"regexp_matches(e.ocaid, '^[a-z]{5,}(0[2-9]|[1-9]\d)[a-z]{4}')"
 MOST_AUTHORS = 4
+# A normal scan got 1 in 38 of all its views in the last month. If it is far more,
+# such as 7,634 of 9,632, a robot was there. So one month counts for 1 in 24 at most.
+MOST_IN_A_MONTH = 24
 
 _CANDIDATES = f"""
 with chosen as (
-  select e.*, s.month as views
+  select e.*, least(s.month, s.downloads // {MOST_IN_A_MONTH}) as views
   from editions e
   join scans s on s.identifier = e.ocaid
   where e.languages is not null
   qualify row_number() over (
     partition by e.work_key
     -- Records that look wrong come last. "problem" checks them again.
-    order by e.has_isbn, e.year % 100 = 0, {_LATER_VOLUME}, s.month desc, e.year, e.ocaid
+    order by e.has_isbn, e.year % 100 = 0, {_LATER_VOLUME}, views desc, e.year, e.ocaid
   ) = 1
 ),
 writers as (
@@ -193,7 +197,8 @@ LONGEST_TITLE = 200
 def clean_title(title: str, subtitle: str | None) -> str:
     """Title and subtitle, without the marks that librarians add at the end."""
     parts = [
-        _IN_SQUARE_BRACKETS.sub("", " ".join(part.split())) for part in (title, subtitle or "")
+        _IN_SQUARE_BRACKETS.sub("", " ".join(normalize("NFC", part).split()))
+        for part in (title, subtitle or "")
     ]
     main, second = (part.strip(" /:;,=").removesuffix("..").strip() for part in parts)
     main = _LIST_NUMBER.sub("", main)
@@ -265,15 +270,17 @@ _NEW_PUBLISHER = re.compile(
     r"|routledge and k|ballantine|bantam|pocket books|independently published",
     re.IGNORECASE,
 )
-# Letters that were lost when the record was made: "altern©♭es", "ge ne rale".
+# Letters that were lost when the record was made: "altern©♭es", "hromads £ki". The
+# last lines are French words that lost an é: "ge ne rale" for "générale".
 _BROKEN = re.compile(
-    r"[©♭�]|Ã[\u0080-\u00bf]|\b(?:ge ne|de cret|de put|de fen|de claration|re publi|re volu"
-    r"|re pon|re gle|re fle"
-    r"|me moire|pre s|pre c|assemble e|e tat|e galit|e glise|e dit|e cole|e v|socie te|liberte  "
-    r"|ve rit"
-    r"|ne cess|inte re|na tional|the a tre|procla m|a  )",
+    r"[©♭�]|[ÃÄÅ][\u0080-\u00bf]|á[\u00b8-\u00bb]|\w ?£ ?[a-z]"
+    r"|\b(?:ge ne|de cret|de put|de fen|de claration|re publi|re volu|re pon|re gle|re fle"
+    r"|me moire|pre s|pre c|assemble e|e tat|e galit|e glise|e dit|e cole|e v|socie te|ve rit"
+    r"|ne cess|inte re|na tional|the a tre|procla m)",
     re.IGNORECASE,
 )
+_DOTLESS_I = "\u0131"  # only Turkish has it
+
 _NOT_FOR_READING = re.compile(
     r"\b(?:by-?laws|price[- ]?list|trade list|catalog(?:ue|us|o|ues|s)?|katalog|verzeichnis"
     r"|annual report|(?:rapport|compte[- ]rendu|proceedings|transactions|minutes|bulletin"
@@ -282,6 +289,7 @@ _NOT_FOR_READING = re.compile(
     r"|prospectus|circular|specifications?|voters'? list|liste des|telephone|auction|by order of"
     r"|an act|acts of|ordinances?|statutes|arrest|arr[eê]t|loix?|lettres patentes|proclamation"
     r"|time ?table|yearbook|year book|report cards?|inventory|index to|finding list|bibliograph\w+"
+    r"|(?:biographical|official|social|parish|alumni) register|blue book|vital records|roster"
     r"|testimonials|exhibition|appendix|supplement(?:ary)?|broadside|dissertatio|dissertation"
     r"|thesis|inaugural|programme?)\b"
     r"|^\W*(?:letter (?:to|from)|reports?\b|correspondence$|notes$|circular|journal of the"
@@ -321,7 +329,9 @@ def problem(work: Work) -> str | None:
         return "the publisher is newer than the year"
     if any(int(found) > year + 1 for found in _LATER_YEAR.findall(work.title)):
         return "the title names a later year"
-    if _BROKEN.search(work.title):
+    if _BROKEN.search(work.title) or (
+        _DOTLESS_I in work.title and work.language not in ("tr", "ota")
+    ):
         return "damaged letters in the title"
     if _NOT_FOR_READING.search(work.title) or any(
         _NOT_FOR_READING_SUBJECT.match(subject) for subject in work.subjects
@@ -333,13 +343,14 @@ def problem(work: Work) -> str | None:
 # ---------------------------------------------------------------- books we already have
 
 _SECOND_TITLE = re.compile(r"[:;]|,? or,? |\(|\[")
+_VOLUME = re.compile(r"[ ,.]+(?:\d+/\d+|(?:vol|volume|tome|band|part)\W*\w+)\W*$")
 _NOT_A_SURNAME = {"jr", "sr", "pere", "fils", "i", "ii", "iii", "iv", "esq", "md", "sir"}
 SHORTEST_START = 10
 
 
 def title_words(title: str) -> tuple[str, ...]:
     """The words of the main title, without articles and signs."""
-    main = _SECOND_TITLE.split(plain(title))[0]
+    main = _VOLUME.sub("", _SECOND_TITLE.split(plain(title))[0])
     return tuple(word for word in re.findall(r"\w+", main) if word not in {"the", "a", "an"})
 
 
@@ -357,7 +368,9 @@ class Shelf:
     the other: "The Adventures of Tom Sawyer" and "The Adventures of Tom Sawyer,
     Complete". A short start, such as "Poems", must be the whole title. Names are
     often spelled in two ways, such as Tolstoy and Tolstoi. So for a title of three
-    words or more, the first three letters of the surname are enough.
+    words or more, the first three letters of the surname are enough. A name in
+    another alphabet, such as Достоевский, can't be compared, so there the title of
+    three words must do. "Milton's Paradise Lost" is the same as "Paradise Lost".
     """
 
     def __init__(self) -> None:
@@ -365,24 +378,29 @@ class Shelf:
         self._starts: set[tuple[str, tuple[str, ...]]] = set()
 
     def add(self, title: str, names: Iterable[str]) -> None:
-        words = title_words(title)
         for name in map(surname, names):
-            self._titles.add((name, words))
-            self._titles.add((name[:3] + "*", words))
+            words = _without_name(title_words(title), name)
+            self._titles.update([(name, words), (name[:3] + "*", words), ("*", words)])
             self._starts.update((name, start) for start in _starts(words))
 
     def has(self, title: str, names: Iterable[str]) -> bool:
-        words = title_words(title)
-        if not words:
-            return False
-        return any(
-            (name, words) in self._titles
-            or (name, words) in self._starts
-            or any((name, start) in self._titles for start in _starts(words))
-            or (len(words) >= 3 and (name[:3] + "*", words) in self._titles)
-            for name in map(surname, names)
-            if name
-        )
+        for name in filter(None, map(surname, names)):
+            words = _without_name(title_words(title), name)
+            if (
+                (name, words) in self._titles
+                or (name, words) in self._starts
+                or any((name, start) in self._titles for start in _starts(words))
+            ):
+                return True
+            some_of_the_name = name[:3] + "*" if name.isascii() else "*"
+            if len(words) >= 3 and (some_of_the_name, words) in self._titles:
+                return True
+        return False
+
+
+def _without_name(words: tuple[str, ...], name: str) -> tuple[str, ...]:
+    """ "Milton's Paradise Lost" without "Milton's", if there is more."""
+    return words[2:] if words[:2] == (name, "s") and len(words) > 2 else words
 
 
 def _starts(words: tuple[str, ...]) -> Iterator[tuple[str, ...]]:
@@ -419,6 +437,8 @@ def points(work: Work) -> float:
     total += min(work.readers, 4) * 0.5
     total += 2 * (work.description is not None)
     total += 2 * any(genre.id in FOR_PLEASURE for genre in work.genres[:2])
+    total += 1.5 * (NOVELS in work.genres)
+    total += 1 * (work.print_year < 1800)
     total -= 3 * bool(_ORGANIZATION.search(plain(work.authors[0].name)))
     total -= 2 * (work.genres[0] is OTHER)
     return total
