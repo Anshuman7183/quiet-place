@@ -460,7 +460,7 @@ returns table (
   host_status text,
   popularity integer
 )
-language sql stable set search_path = '' reset pg_trgm.word_similarity_threshold
+language sql stable set search_path = ''
 as $$
   select b.id, b.title, b.authors, b.language, b.primary_genre, b.host_status, b.popularity
   from jsonb_to_recordset(public.search_catalogue(
