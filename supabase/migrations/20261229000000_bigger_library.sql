@@ -481,5 +481,4 @@ revoke execute on function
   from public;
 grant execute on function
   public.plain, public.close_words, public.find_matches, public.search_catalogue, public.read_book
-  to anon, authenticated;
-grant execute on function public.plain to pipeline;
+  to anon, authenticated, pipeline;
