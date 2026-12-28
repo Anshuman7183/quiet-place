@@ -7,14 +7,24 @@
 """
 
 import re
+from collections import Counter
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from math import log2, log10
 from pathlib import Path
 
 import duckdb
 
+from quiet_place_pipeline.catalogue import (
+    FIRST_OPEN_LIBRARY_ID,
+    Book,
+    Catalogue,
+    Credit,
+    Person,
+    writer_year,
+)
 from quiet_place_pipeline.clean import plain
-from quiet_place_pipeline.genres import OTHER, Genre
+from quiet_place_pipeline.genres import INDIAN_LANGUAGES, OTHER, Genre, genres_of
 
 # Open Library uses the three-letter codes of libraries, Gutenberg mostly the
 # two-letter ones. Codes that are not here stay as they are.
@@ -347,7 +357,7 @@ class Shelf:
     It is the same book if the surname is the same and one title is the start of
     the other: "The Adventures of Tom Sawyer" and "The Adventures of Tom Sawyer,
     Complete". A short start, such as "Poems", must be the whole title. Names are
-    often spelled in two ways, such as Tolstoy and Tolstoi. So for a title of four
+    often spelled in two ways, such as Tolstoy and Tolstoi. So for a title of three
     words or more, the first three letters of the surname are enough.
     """
 
@@ -370,7 +380,7 @@ class Shelf:
             (name, words) in self._titles
             or (name, words) in self._starts
             or any((name, start) in self._titles for start in _starts(words))
-            or (len(words) >= 4 and (name[:3] + "*", words) in self._titles)
+            or (len(words) >= 3 and (name[:3] + "*", words) in self._titles)
             for name in map(surname, names)
             if name
         )

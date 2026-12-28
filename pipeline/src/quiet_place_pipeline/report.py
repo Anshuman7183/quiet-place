@@ -20,7 +20,11 @@ def count(catalogue: Catalogue) -> dict[str, Any]:
         "languages": dict(Counter(b.language for b in books).most_common()),
         "host_status": dict(Counter(b.host_status for b in books).most_common()),
         "link_only_reasons": dict(
-            Counter(b.host_reason for b in books if b.host_status == "link_only").most_common()
+            Counter(
+                b.host_reason or "It is a scan at the Internet Archive"
+                for b in books
+                if b.host_status == "link_only"
+            ).most_common()
         ),
         "summaries": dict(Counter(b.summary_source or "none" for b in books).most_common()),
     }
@@ -43,8 +47,11 @@ def as_text(catalogue: Catalogue, samples: int = 10) -> str:
     lines += [f"  {n:>6}  {status}" for status, n in counts["host_status"].items()]
     lines += ["", "Why a book is link only"]
     lines += [f"  {n:>6}  {reason}" for reason, n in counts["link_only_reasons"].items()]
-    lines += ["", "Top 10 languages"]
-    lines += [f"  {n:>6}  {language}" for language, n in list(counts["languages"].items())[:10]]
+    lines += ["", "Languages"]
+    lines += [f"  {n:>6}  {language}" for language, n in counts["languages"].items() if n >= 100]
+    centuries = Counter(b.print_year // 100 * 100 for b in catalogue.books if b.print_year)
+    lines += ["", "Printed in the hundred years from"] if centuries else []
+    lines += [f"  {n:>6}  {century}" for century, n in sorted(centuries.items())]
     lines += ["", "Summaries"]
     lines += [f"  {n:>6}  {source}" for source, n in counts["summaries"].items()]
 

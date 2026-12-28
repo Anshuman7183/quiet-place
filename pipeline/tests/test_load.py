@@ -20,7 +20,13 @@ from quiet_place_pipeline.catalogue import (
 )
 from quiet_place_pipeline.genres import BY_ID
 from quiet_place_pipeline.gutenberg import RawBook, RawPerson
-from quiet_place_pipeline.load import CatalogueShrankError, DatabaseTooBigError, save
+from quiet_place_pipeline.load import (
+    CatalogueShrankError,
+    DatabaseTooBigError,
+    gutenberg_titles,
+    save,
+    scan_ids,
+)
 
 URL = os.environ.get("TEST_DB_URL", "")
 pytestmark = pytest.mark.skipif(not URL, reason="needs TEST_DB_URL")
@@ -162,6 +168,13 @@ def test_a_book_from_open_library_shows_its_subjects() -> None:
         ("French poetry; Roses", "scan7", 1750)
     ]
     assert ask("select search_catalogue('poete roses') ->> 'total'") == [("40",)]
+
+
+def test_reads_back_titles_and_scans() -> None:
+    load(catalogue(2))
+    load(scans(2))
+    assert sorted(gutenberg_titles(URL)) == [("Book 1", ["W1 Writer"]), ("Book 2", ["W2 Writer"])]
+    assert sorted(scan_ids(URL)) == ["scan1", "scan2"]
 
 
 def test_stops_before_the_database_is_full(monkeypatch: pytest.MonkeyPatch) -> None:

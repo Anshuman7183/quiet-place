@@ -55,6 +55,23 @@ def save(database_url: str, catalogue: Catalogue, counts: dict[str, Any]) -> Non
         finish(db, row[0], "succeeded", counts)
 
 
+def gutenberg_titles(database_url: str) -> list[tuple[str, list[str]]]:
+    """Every title from Gutenberg with its writers, to find books we already have."""
+    with psycopg.connect(database_url) as db:
+        return db.execute(
+            "select b.title, array_agg(p.name) from public.books b"
+            " join public.book_people bp on bp.book_id = b.id and bp.role <> 'other'"
+            " join public.people p on p.id = bp.person_id"
+            " where b.source = 'gutenberg' group by b.id"
+        ).fetchall()
+
+
+def scan_ids(database_url: str) -> list[str]:
+    with psycopg.connect(database_url) as db:
+        rows = db.execute("select scan_id from public.books where scan_id is not null").fetchall()
+    return [row[0] for row in rows]
+
+
 def finish(db: Connection, run_id: int, status: str, counts: dict[str, Any]) -> None:
     db.execute(
         "update public.pipeline_runs set status = %s, counts = %s, finished_at = now()"
