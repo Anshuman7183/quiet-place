@@ -1,32 +1,31 @@
--- The top 5 for six real searches, as a visitor and with Supabase's 3-second
--- limit. Two of them have a spelling mistake.
+-- Every search in this list as a visitor, 3 times. "First" is the slowest case
+-- when the database has just started and has to read from disk.
 set role anon;
-set statement_timeout = '3s';
-select id, left(title, 60) as title, authors[1] as author, popularity from public.search_books('sherlock holmes') limit 5;
-select id, left(title, 60) as title, authors[1] as author, popularity from public.search_books('jane austin') limit 5;
-select id, left(title, 60) as title, authors[1] as author, popularity from public.search_books('bhagavad gita') limit 5;
-select id, left(title, 60) as title, authors[1] as author, popularity from public.search_books('tagore') limit 5;
-select id, left(title, 60) as title, authors[1] as author, popularity from public.search_books('frankenstien') limit 5;
-select id, left(title, 60) as title, authors[1] as author, popularity from public.search_books('poems about death') limit 5;
-
--- The time inside the database, without the network. Each search runs 5 times.
+set statement_timeout = '120s';
 do $$
 declare
   words text;
   started timestamptz;
   times numeric[];
+  ids integer[];
 begin
   foreach words in array array[
-    'sherlock holmes', 'jane austin', 'bhagavad gita',
-    'tagore', 'frankenstien', 'poems about death'
+    'bo', 'ed', 'ing', 'man', 'art', 'tion', 'ster', 'ation', 'stor', 'volu',
+    'jane austin', 'frankenstien', 'tagore', 'pride and prejudise',
+    -- Spelling mistakes in several words, and very common words.
+    'histroy of england', 'wiliam shakespeare', 'charles dikens', 'alice in wonderlnad',
+    'frankenstein mary shelly', 'sherlock holmes', 'bhagavad gita', 'poems about death',
+    'history', 'fiction', 'the', 'of the', '!!!', ''';--', 'the qqq', '-holmes', 'she'
   ] loop
     times := '{}';
-    for i in 1..5 loop
+    for i in 1..3 loop
       started := clock_timestamp();
-      perform * from public.search_books(words);
+      ids := array(select id from public.search_books(words));
       times := times || round(extract(epoch from clock_timestamp() - started) * 1000, 1);
     end loop;
-    raise notice '%: first % ms, slowest % ms, fastest % ms', words,
-      times[1], (select max(t) from unnest(times) t), (select min(t) from unnest(times) t);
+    raise notice '% | first % ms | then % ms | % books | %',
+      rpad(words, 24), lpad(times[1]::text, 7), lpad(least(times[2], times[3])::text, 6),
+      lpad(cardinality(ids)::text, 2), ids[1:3];
   end loop;
 end $$;
+reset role;

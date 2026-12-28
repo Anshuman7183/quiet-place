@@ -15,3 +15,6 @@ services:
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY
         sync: false
+      # The only site that may call this service from a browser.
+      - key: ALLOWED_ORIGINS
+        value: https://quiet-place-eight.vercel.app

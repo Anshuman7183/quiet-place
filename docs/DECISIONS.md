@@ -63,7 +63,14 @@ In `book_popularity` the same update adds 5 MB.
 ## Search inside Postgres
 
 `search_books` first looks for books with every word, using Postgres full-text search. With fewer than 20 hits it also looks for similar spellings in titles and names, using trigrams. Popular books get a small bonus.
+Common words such as "the" are left out of the spelling step, because they look like almost every title and ran into the 3-second limit. A search with only common words finds books with exactly that title.
 There is no extra search service to run or pay for. It does not understand meaning. That comes in Stage 7.
+
+## Search has its own small table and a limit
+
+Searches with many matches, such as "history", read thousands of large book rows from disk and ran into the 3-second limit. `book_search` holds only what a search needs, 29 MB instead of 145 MB, and a trigger keeps it in step with `books`.
+The similar-spelling step runs only when a word has at least 4 letters, and it stops after 5,000 books. A limit of 1,000 was faster, but "charles dikens" lost Dickens, because every Charles looks similar.
+A table of distinct words would take 5 MB, but it cannot speed up exact searches such as "man" or "history". So it was not needed.
 
 ## The pipeline has its own database login
 

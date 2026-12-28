@@ -1,5 +1,9 @@
 # Quiet Place
 
+**Live site:** https://quiet-place-eight.vercel.app
+
+**AI service:** https://quiet-place-ai.onrender.com/ready. It sleeps when nobody uses it, and then needs about a minute to answer.
+
 A free library of public-domain books for the web, and later for Android and iOS.
 
 **Status: in progress.** The foundation is being built. There is a placeholder home page, and a catalogue of Project Gutenberg's text books with keyword search. No book can be read here yet. See [the plan](docs/PLAN.md) and [the progress](docs/PROGRESS.md).

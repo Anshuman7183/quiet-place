@@ -71,6 +71,10 @@ jobs:
           (cd pipeline && time uv run --locked quiet-place-pipeline catalogue --data ../data)
           psql --quiet --command "vacuum analyze"
           psql --quiet --file supabase/checks/sizes.sql
+          # The live database often has to read from disk. This one must too.
+          docker restart ${{ job.services.postgres.id }}
+          sudo sysctl --quiet vm.drop_caches=3
+          until pg_isready --quiet; do sleep 1; done
           psql --quiet --file supabase/checks/search.sql
           echo "=== A week later, every download count has changed"
           psql --quiet --command "update public.book_popularity set popularity = popularity + 1"
