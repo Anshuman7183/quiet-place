@@ -125,9 +125,8 @@ select cast(regexp_extract(c.work_key, '\\d+') as int) as number,
   coalesce(r.authors, []) as authors,
   from_json(c.languages, '["varchar"]')[1] as language,
   c.year, c.ocaid,
-  list_distinct(list_concat(
-    from_json(w.subjects, '["varchar"]'), from_json(c.subjects, '["varchar"]')
-  )) as subjects,
+  list_concat(from_json(w.subjects, '["varchar"]'), from_json(c.subjects, '["varchar"]'))
+    as subjects,
   from_json(coalesce(c.lc_classifications, w.lc_classifications), '["varchar"]') as classes,
   coalesce(w.description, c.description) as description,
   coalesce(c.publishers, '') as publishers, c.has_isbn,

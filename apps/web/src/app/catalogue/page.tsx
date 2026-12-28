@@ -1,14 +1,21 @@
+import type { SearchAnswer, SearchResult } from '@quiet-place/shared'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { connection } from 'next/server'
 import { Suspense } from 'react'
 import {
-  PAGE_SIZE,
+  EASE,
+  LIVED,
+  PLACES,
+  PRINTED,
+  SORTS,
+  hasNextPage,
   languageName,
   parseSearch,
   readGenres,
   readStats,
-  searchBooks,
+  readingPlace,
+  searchCatalogue,
   searchLink,
   type Search,
 } from '@/lib/catalogue'
@@ -21,7 +28,7 @@ export default function CataloguePage({
   searchParams,
 }: PageProps<'/catalogue'>) {
   return (
-    <main className="mx-auto max-w-5xl px-6 py-12 sm:px-10">
+    <main className="mx-auto max-w-6xl px-6 py-12 sm:px-10">
       <Link href="/" className="text-muted hover:text-ink">
         Quiet Place
       </Link>
@@ -40,184 +47,274 @@ async function Catalogue({
 }) {
   await connection()
   const search = parseSearch(await params)
-  const loaded = await Promise.all([readStats(), readGenres()]).catch(
-    () => null,
-  )
+  const loaded = await Promise.all([
+    readStats(),
+    readGenres(),
+    searchCatalogue(search),
+  ]).catch(() => null)
   if (!loaded) {
-    return <p className="mt-10">The database is not answering right now.</p>
+    return (
+      <p className="mt-10">
+        The database is not answering right now. Try again in a minute.
+      </p>
+    )
   }
-
-  const [stats, genres] = loaded
-  if (!stats) {
+  const [stats, genres, answer] = loaded
+  if (!stats || !answer) {
     return <p className="mt-10">The catalogue has not been loaded yet.</p>
   }
 
-  const { counts } = stats
-  const genreNames = new Map(genres.map((genre) => [genre.id, genre.name]))
-  const languages = Object.entries(counts.languages)
+  const genreNames = Object.fromEntries(
+    genres.map(({ id, name }) => [id, name]),
+  )
   return (
     <>
       <p className="mt-4 max-w-[60ch] text-lg text-muted">
-        {number.format(counts.books)} books from Project Gutenberg.{' '}
-        {number.format(counts.host_status.eligible ?? 0)} may be hosted here
-        later, and {number.format(counts.host_status.link_only ?? 0)} will only
-        link to Gutenberg.
+        {number.format(stats.counts.books)} books that are free to read: books
+        from Project Gutenberg, and scans of old books at the Internet Archive.
       </p>
-
-      <SearchForm
-        search={search}
-        genres={genres.map(({ id, name }) => [id, name])}
-        languages={languages.map(([code]) => [code, languageName(code)])}
-      />
-      {search.query && (
-        <Suspense
-          key={searchLink(search, search.page)}
-          fallback={<p className="mt-8 text-muted">Searching…</p>}
-        >
-          <Results search={search} genreNames={genreNames} />
-        </Suspense>
-      )}
-
-      <div className="mt-16 grid gap-12 sm:grid-cols-2">
-        <CountTable
-          title="Books per genre"
-          note="A book can be in several genres."
-          rows={Object.entries(counts.genres).map(([id, count]) => [
-            genreNames.get(id) ?? id,
-            count,
-          ])}
-        />
-        <CountTable
-          title="Books per language"
-          rows={languages.map(([code, count]) => [languageName(code), count])}
-        />
+      <div className="mt-10 grid items-start gap-x-12 gap-y-8 lg:grid-cols-[18rem_1fr]">
+        <SearchForm search={search} answer={answer} genreNames={genreNames} />
+        <Results search={search} answer={answer} genreNames={genreNames} />
       </div>
+      <p className="mt-16 text-muted">
+        Looking for comics?{' '}
+        <Link href="/free-comics" className="underline underline-offset-4">
+          More free comics on other sites
+        </Link>
+      </p>
     </>
   )
 }
 
-type Option = [value: string, label: string]
+type Names = Record<string, string>
 
 function SearchForm(props: {
   search: Search
-  genres: Option[]
-  languages: Option[]
+  answer: SearchAnswer
+  genreNames: Names
 }) {
-  const { search, genres, languages } = props
-  const box = 'rounded border border-muted/50 bg-transparent px-3 py-2'
+  const { search, genreNames } = props
+  const { counts } = props.answer
+  // Languages in use, the biggest first. A chosen one stays, even with no books.
+  const languages = Object.entries(counts.languages ?? {})
+    .sort(([, a], [, b]) => b - a)
+    .map(([code]) => code)
+  const languageNames = Object.fromEntries(
+    [...new Set([...languages, ...search.languages])].map((code) => [
+      code,
+      languageName(code),
+    ]),
+  )
+  const box = 'w-full rounded border border-muted/50 bg-paper px-3 py-2'
   return (
     <form
       action="/catalogue"
       role="search"
       // A new key resets the fields when the address changes.
       key={searchLink(search, 1)}
-      className="mt-10 flex flex-wrap items-center gap-3"
+      className="flex flex-col gap-3"
     >
       <input
         type="search"
         name="q"
-        required
-        minLength={2}
         maxLength={100}
         defaultValue={search.query}
         aria-label="Title, author or subject"
         placeholder="Title, author or subject"
-        className={`${box} min-w-0 flex-[1_1_16rem]`}
+        className={box}
       />
-      <Select
-        name="genre"
-        label="Any genre"
-        value={search.genre}
-        options={genres}
-      />
-      <Select
-        name="language"
-        label="Any language"
-        value={search.language}
-        options={languages}
-      />
-      <label className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          name="readable"
-          value="yes"
-          defaultChecked={search.readable}
-        />
-        Readable in Quiet Place
+      <label className="flex items-center gap-3">
+        <span className="shrink-0">Sort by</span>
+        <select name="sort" defaultValue={search.sort} className={box}>
+          {Object.entries(SORTS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
       </label>
-      <button className="rounded bg-ink px-4 py-2 text-paper">Search</button>
+      <div className="border-b border-muted/30">
+        <Filter
+          title="Genre"
+          name="genre"
+          options={genreNames}
+          chosen={search.genres}
+          counts={counts.genres}
+        />
+        <Filter
+          title="Language"
+          name="language"
+          options={languageNames}
+          chosen={search.languages}
+          counts={counts.languages}
+        />
+        <Filter
+          title="When the writer lived"
+          name="lived"
+          options={LIVED}
+          chosen={search.lived}
+          counts={counts.lived}
+        />
+        <Filter
+          title="When this copy was printed"
+          note="Only known for scans at the Internet Archive."
+          name="printed"
+          options={PRINTED}
+          chosen={search.printed}
+          counts={counts.printed}
+        />
+        <Filter
+          title="Where to read it"
+          name="place"
+          options={PLACES}
+          chosen={search.places}
+          counts={counts.places}
+        />
+        <Filter
+          title="Reading ease"
+          note="Only known for books from Project Gutenberg."
+          name="ease"
+          options={EASE}
+          chosen={search.ease}
+          counts={counts.ease}
+        />
+      </div>
+      <Checkbox
+        name="summary"
+        value="yes"
+        label="Has a summary"
+        checked={search.summary}
+        count={counts.extras?.summary}
+      />
+      <Checkbox
+        name="famous"
+        value="yes"
+        label="Famous books only"
+        checked={search.famous}
+        count={counts.extras?.famous}
+      />
+      <div className="mt-2 flex items-center gap-5">
+        <button className="rounded bg-ink px-4 py-2 text-paper">
+          Show books
+        </button>
+        <Link href="/catalogue" className="text-muted hover:text-ink">
+          Clear all
+        </Link>
+      </div>
     </form>
   )
 }
 
-function Select(props: {
+function Filter(props: {
+  title: string
+  note?: string
   name: string
-  label: string
-  value: string
-  options: Option[]
+  options: Names
+  chosen: string[]
+  counts?: Record<string, number>
 }) {
+  const { chosen, options } = props
   return (
-    <select
-      name={props.name}
-      aria-label={props.label}
-      defaultValue={props.value}
-      className="max-w-48 rounded border border-muted/50 bg-paper px-3 py-2"
-    >
-      <option value="">{props.label}</option>
-      {props.options.map(([value, label]) => (
-        <option key={value} value={value}>
-          {label}
-        </option>
-      ))}
-    </select>
+    <details className="border-t border-muted/30 py-2.5">
+      <summary className="cursor-pointer">
+        {props.title}
+        {chosen.length > 0 && (
+          <span className="text-leaf">
+            : {chosen.map((value) => options[value] ?? value).join(', ')}
+          </span>
+        )}
+      </summary>
+      <fieldset className="mt-2 flex max-h-80 flex-col gap-1 overflow-y-auto pr-2">
+        <legend className="sr-only">{props.title}</legend>
+        {props.note && <p className="text-sm text-muted">{props.note}</p>}
+        {Object.entries(options).map(([value, label]) => (
+          <Checkbox
+            key={value}
+            name={props.name}
+            value={value}
+            label={label}
+            checked={chosen.includes(value)}
+            count={props.counts?.[value]}
+          />
+        ))}
+      </fieldset>
+    </details>
   )
 }
 
-async function Results(props: {
-  search: Search
-  genreNames: Map<string, string>
+/** One option with its number of books. Without books it is grey, unless it is chosen. */
+function Checkbox(props: {
+  name: string
+  value: string
+  label: string
+  checked: boolean
+  count?: number
 }) {
-  const { search, genreNames } = props
-  const books = await searchBooks(search).catch(() => null)
-  if (!books) return <p className="mt-8">The search did not work. Try again.</p>
+  const { count = 0, checked } = props
+  return (
+    <label className="flex items-baseline gap-2 has-disabled:text-muted/60">
+      <input
+        type="checkbox"
+        name={props.name}
+        value={props.value}
+        defaultChecked={checked}
+        disabled={count === 0 && !checked}
+      />
+      <span className="flex-1">{props.label}</span>
+      <span className="text-sm text-muted tabular-nums">
+        {number.format(count)}
+      </span>
+    </label>
+  )
+}
+
+function Results(props: {
+  search: Search
+  answer: SearchAnswer
+  genreNames: Names
+}) {
+  const { search, answer, genreNames } = props
+  const { books, total, similar } = answer
+  if (total === 0) return <NothingFound search={search} />
   if (books.length === 0) {
     return (
-      <p className="mt-8">
-        {search.readable
-          ? 'No books can be read here yet. Untick “Readable in Quiet Place” to search the whole catalogue.'
-          : `No books found for “${search.query}”.`}
+      <p>
+        There are no more books.{' '}
+        <Link href={searchLink(search, 1)} className="underline">
+          Back to the first page
+        </Link>
       </p>
     )
   }
 
+  // Exact matches come first, then books with nearly the same words.
+  const exact = books.filter((book) => !book.is_similar)
+  const nearly = books.filter((book) => book.is_similar)
+  const nothingExact = similar === total
   return (
-    <section className="mt-8" aria-label="Search results">
-      <ol className="divide-y divide-muted/30">
-        {books.map((book) => (
-          <li key={book.id} className="py-3">
-            <a
-              href={`https://www.gutenberg.org/ebooks/${book.id}`}
-              className="text-lg underline-offset-4 hover:underline"
-            >
-              {book.title}
-            </a>
-            <p className="text-sm text-muted">
-              {[
-                book.authors.join(', '),
-                genreNames.get(book.primary_genre ?? ''),
-                languageName(book.language),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-          </li>
-        ))}
-      </ol>
-      <nav className="mt-6 flex gap-6" aria-label="More results">
+    <section aria-label="Books">
+      {nothingExact ? (
+        <>
+          <h2 className="text-2xl">No exact match. Did you mean:</h2>
+          <OnlyFreeBooks />
+        </>
+      ) : (
+        <h2 className="text-2xl">
+          {number.format(total - similar)}{' '}
+          {total - similar === 1 ? 'book' : 'books'}
+        </h2>
+      )}
+      <BookList books={exact} genreNames={genreNames} />
+      {!nothingExact && nearly.length > 0 && (
+        <h3 className="mt-8 text-xl">Books with a similar word</h3>
+      )}
+      <BookList books={nearly} genreNames={genreNames} />
+      <nav className="mt-6 flex gap-6" aria-label="More books">
         {search.page > 1 && (
           <Link href={searchLink(search, search.page - 1)}>Previous 20</Link>
         )}
-        {books.length === PAGE_SIZE && (
+        {hasNextPage(search, total) && (
           <Link href={searchLink(search, search.page + 1)}>Next 20</Link>
         )}
       </nav>
@@ -225,29 +322,57 @@ async function Results(props: {
   )
 }
 
-function CountTable(props: {
-  title: string
-  note?: string
-  rows: [name: string, count: number][]
-}) {
+function NothingFound({ search }: { search: Search }) {
+  const hasFilters =
+    searchLink({ ...search, query: '', sort: 'best' }, 1) !== '/catalogue?'
   return (
-    <section>
-      <h2 className="text-2xl">{props.title}</h2>
-      {props.note && <p className="text-sm text-muted">{props.note}</p>}
-      <table className="mt-4 w-full">
-        <tbody>
-          {props.rows.map(([name, count]) => (
-            <tr key={name} className="border-t border-muted/30">
-              <th scope="row" className="py-1.5 text-left font-normal">
-                {name}
-              </th>
-              <td className="py-1.5 text-right tabular-nums">
-                {number.format(count)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <section aria-label="Books">
+      <h2 className="text-2xl">
+        {search.query
+          ? `No books found for “${search.query}”.`
+          : 'No books fit these filters.'}
+      </h2>
+      {hasFilters && <p className="mt-2">Try it with fewer filters.</p>}
+      {search.query && <OnlyFreeBooks />}
     </section>
+  )
+}
+
+function OnlyFreeBooks() {
+  return (
+    <p className="mt-2 max-w-[60ch] text-muted">
+      We only have books that are free to read. Many well-known books are still
+      under copyright, so you won’t find them here.
+    </p>
+  )
+}
+
+function BookList(props: { books: SearchResult[]; genreNames: Names }) {
+  if (props.books.length === 0) return null
+  return (
+    <ol className="mt-3 divide-y divide-muted/30">
+      {props.books.map((book) => (
+        <li key={book.id} className="py-3">
+          <Link
+            href={`/book/${book.id}`}
+            prefetch={false}
+            className="text-lg underline-offset-4 hover:underline"
+          >
+            {book.title}
+          </Link>
+          <p className="text-sm text-muted">
+            {[
+              book.authors.join(', '),
+              props.genreNames[book.primary_genre ?? ''],
+              languageName(book.language),
+              book.print_year && `printed in ${book.print_year}`,
+              readingPlace(book).name,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        </li>
+      ))}
+    </ol>
   )
 }
