@@ -120,6 +120,8 @@ jobs:
           PIPELINE_DB_URL: postgresql://pipeline@localhost/postgres
         run: |
           bash supabase/checks/prepare.sh
+          # As on the live database. It changes how Postgres runs a search.
+          psql --quiet --command "alter system set random_page_cost = 1.1"
           cd pipeline
           time uv run --locked quiet-place-pipeline catalogue --data ../data
           if [ "$OPEN_LIBRARY" = true ]; then

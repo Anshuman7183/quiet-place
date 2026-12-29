@@ -26,3 +26,8 @@ select relname as name, n_live_tup as rows, n_dead_tup as old_copies,
 from pg_stat_user_tables
 where schemaname = 'public' and n_live_tup > 1000
 order by rows desc;
+
+-- Settings that decide how a search is run.
+select name, setting, unit from pg_settings
+where name in ('shared_buffers', 'effective_cache_size', 'random_page_cost', 'work_mem',
+  'max_parallel_workers_per_gather');
