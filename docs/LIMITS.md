@@ -1,6 +1,6 @@
 # Free limits
 
-Read from the official pages on 27 December 2026. Check them again before relying on a number.
+Read from the official pages on 27 December 2026, and the parts about the machine, disk, jobs and robots on 29 December. Check them again before relying on a number.
 
 ## Vercel, Hobby plan
 
@@ -18,24 +18,30 @@ Read from the official pages on 27 December 2026. Check them again before relyin
 
 Past a limit, the feature stops for up to 30 days, and Vercel can pause the account. A paused account does not resume on its own.
 
+**Robots:** Vercel can stop robots before they reach the site, with the rulesets "Bot Protection" and "AI Bots". Both are off at first and are "available on all plans". Requests that they deny do not count as CDN requests or data transfer. The price page does not name these two, so if Vercel ever asks for payment, leave them off. Sources: [bots](https://vercel.com/docs/bot-management), [firewall prices](https://vercel.com/docs/vercel-firewall/vercel-waf/usage-and-pricing)
+
 Sources: [Hobby plan](https://vercel.com/docs/plans/hobby), [limits](https://vercel.com/docs/limits), [regions](https://vercel.com/docs/functions/configuring-functions/region), [terms, section 4](https://vercel.com/legal/terms)
 
 ## Supabase, Free plan
 
-| Limit                | Amount                                       |
-| -------------------- | -------------------------------------------- |
-| Active projects      | 2 (paused ones don't count)                  |
-| Database size        | 500 MB for each project                      |
-| Egress               | 5 GB a month, plus 5 GB cached               |
-| File storage         | 1 GB                                         |
-| Monthly active users | 50,000                                       |
-| Automatic backups    | None                                         |
-| Direct connection    | IPv6 only. The shared pooler works over IPv4 |
+| Limit                       | Amount                                           |
+| --------------------------- | ------------------------------------------------ |
+| Active projects             | 2 (paused ones don't count)                      |
+| Machine                     | "Nano": shared CPU, up to 0.5 GB memory          |
+| Disk speed, always          | 5 MB a second, 250 reads or writes a second      |
+| Disk speed, in short bursts | 261 MB a second, 11,800 reads or writes a second |
+| Database size               | 500 MB for each project                          |
+| Egress                      | 5 GB a month, plus 5 GB cached                   |
+| File storage                | 1 GB                                             |
+| Monthly active users        | 50,000                                           |
+| Automatic backups           | None                                             |
+| Direct connection           | IPv6 only. The shared pooler works over IPv4     |
 
 - **Pausing:** a project with too little database activity over 7 days is paused. Supabase says a few requests a day are enough to prevent it. A paused project can be restored from the dashboard for 1 year.
 - **Backups:** there are none, so everything in the catalogue must be rebuildable by the pipeline.
 - **Size:** 500 MB has to hold the books, their search index, reader accounts and later the embeddings. A load stops by itself if the database would pass 400 MB.
-- **Jobs inside the database:** Supabase offers pg_cron and advises at most 8 jobs at once and 10 minutes for each. Its pages don't name any plan, so we check on our own project whether the Free plan has it. Source: [cron](https://supabase.com/docs/guides/cron)
+- **Disk and CPU:** bursts use up a daily budget. When it is gone, the disk goes back to its slow speed, and Supabase warns that the project may stop answering. It gives no number of minutes for the budget, and no number at all for CPU, only that it is shared. Sources: [compute and disk](https://supabase.com/docs/guides/platform/compute-and-disk), [disk budget](https://supabase.com/docs/guides/troubleshooting/exhaust-disk-io)
+- **Jobs inside the database:** Supabase offers pg_cron and advises at most 8 jobs at once and 10 minutes for each. A job may run as often as every second. Its pages don't name any plan, so we check on our own project whether the Free plan has it. Source: [cron](https://supabase.com/docs/guides/cron)
 
 Sources: [pricing](https://supabase.com/pricing), [billing](https://supabase.com/docs/guides/platform/billing-on-supabase), [pausing](https://supabase.com/docs/guides/platform/free-project-pausing), [connections](https://supabase.com/docs/guides/database/connecting-to-postgres)
 

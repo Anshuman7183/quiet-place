@@ -47,3 +47,21 @@ begin
   perform pg_temp.measure('"history" in the Archive', '''history'', places => ''{archive}''');
 end $$;
 reset role;
+
+-- What the job that keeps the search awake costs, if it is there.
+do $$
+declare
+  plan json;
+begin
+  if to_regprocedure('public.keep_search_awake()') is null then
+    return;
+  end if;
+  for i in 1..3 loop
+    execute 'explain (analyze, buffers, format json) select public.keep_search_awake()' into plan;
+    raise notice 'keep_search_awake: % ms, % MB read, of that % MB from disk',
+      round((plan -> 0 ->> 'Execution Time')::numeric),
+      ((plan -> 0 -> 'Plan' ->> 'Shared Hit Blocks')::int
+        + (plan -> 0 -> 'Plan' ->> 'Shared Read Blocks')::int) * 8 / 1024,
+      (plan -> 0 -> 'Plan' ->> 'Shared Read Blocks')::int * 8 / 1024;
+  end loop;
+end $$;
