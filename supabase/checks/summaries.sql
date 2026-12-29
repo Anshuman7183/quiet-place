@@ -30,6 +30,7 @@ where id in (
   1024989604, 1007720433, 1002518196, 1000197391
 ) order by id;
 
+-- Change the word in "order by" to get another 100.
 \echo === 100 summaries, always the same ones as long as the books stay
 select b.id || ' ' || left(b.title, 90) || ' | '
     || (select coalesce(string_agg(p.name, '; '), '') from public.book_people bp
@@ -37,5 +38,5 @@ select b.id || ' ' || left(b.title, 90) || ' | '
     || ' | ' || b.print_year || E'\n    > ' || left(regexp_replace(b.summary, '\s+', ' ', 'g'), 260)
 from public.books b
 where b.summary_source = 'open_library'
-order by md5(b.id || ' read')
+order by md5(b.id || ' second')
 limit 100;
