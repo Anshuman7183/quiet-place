@@ -1,29 +1,39 @@
 # Progress
 
-**Now: books that open the wrong scan.** Work is on the branch `fix-wrong-scans` in pull request [5](https://github.com/Anshuman7183/quiet-place/pull/5).
+**Now: nothing is open.** The next step is the new design.
 
-Stages 1, 2 and 2B and the clean-up of summaries are finished and on `main` (pull requests [1](https://github.com/Anshuman7183/quiet-place/pull/1), [2](https://github.com/Anshuman7183/quiet-place/pull/2), [3](https://github.com/Anshuman7183/quiet-place/pull/3) and [4](https://github.com/Anshuman7183/quiet-place/pull/4)). The site is live at https://quiet-place-eight.vercel.app and the AI service at https://quiet-place-ai.onrender.com.
+Stages 1, 2 and 2B, the clean-up of summaries and the repair of wrong scans are finished and on `main` (pull requests [1](https://github.com/Anshuman7183/quiet-place/pull/1), [2](https://github.com/Anshuman7183/quiet-place/pull/2), [3](https://github.com/Anshuman7183/quiet-place/pull/3), [4](https://github.com/Anshuman7183/quiet-place/pull/4) and [5](https://github.com/Anshuman7183/quiet-place/pull/5)). The site is live at https://quiet-place-eight.vercel.app and the AI service at https://quiet-place-ai.onrender.com.
 
-## The live catalogue, 29 December 2026
+## The live catalogue, 30 December 2026
 
-- 230,326 books: 78,576 from Project Gutenberg and 151,750 from Open Library, as links to scans at the Internet Archive
-- 55,455 may be hosted later, 174,871 are link-only, 0 can be read here yet
-- 82,545 books have a summary: 77,177 from Project Gutenberg and 5,368 from Open Library
-- The whole database takes about 370 MB of the free 500 MB. It was 249.6 MB before Stage 2B
+- 229,748 books: 78,576 from Project Gutenberg and 151,172 from Open Library, as links to scans at the Internet Archive
+- 55,455 may be hosted later, 174,293 are link-only, 0 can be read here yet
+- 82,522 books have a summary: 77,177 from Project Gutenberg and 5,345 from Open Library
+- The whole database takes about 380 MB of the free 500 MB. It was 249.6 MB before Stage 2B
 - The weekly Gutenberg update runs on Mondays. GitHub started the first one on 28 December at 13:31 UTC, 9 hours after its planned time, and it passed. After the merge of Stage 2B it was started once by hand, and it works with the new tables
 
 ## Wrong scans and books that came out later
 
-The live catalogue is still unchanged. [All 639 books](reviews/wrong-scans.md) are listed for a look.
+The live catalogue is repaired since 30 December 2026. [All 724 books](reviews/wrong-scans.md) are listed for a look.
 
-- [x] All 151,750 books from Open Library compared with the title and creator of their scan. 578 open another book: 129 have another scan that fits, 449 have none
+- [x] All 151,750 books from Open Library compared with the title and creator of their scan at the Internet Archive
+- [x] That title can be wrong too, so the id of the scan is a second witness. Where the two name different books, the first pages were read. Of the 578 books on the first list, 24 stay with their scan
+- [x] 136,295 other books compared in the same way. 173 scans were read, and 109 of them show another book. 14,816 ids are only numbers and can't be compared
+- [x] Now 663 books open another book: 146 have another scan that fits, 517 have none. Every new scan was checked by its first pages
 - [x] 61 books came out after 1930, such as "Summerhill". Each has its real year and how we know it
 - [x] Both rules are in the pipeline with tests, so the next load does the same
-- [x] Rehearsal on a copy of the live database: only these 639 books change, and a second run finds nothing left to do. After it there are 229,816 books, and the database there takes 373 MB
+- [x] Rehearsal on a copy of the live database: only these 724 books change, and a second run finds nothing left to do
 - [x] The health check waits about 4 minutes. In its first real run the AI service answered 502 six times and was awake after 104 seconds
-- [ ] The owner says yes to the change in the live database
-- [ ] Live change, then a check of the site
-- [ ] The owner says "merge"
+- [x] The owner says yes to the change in the live database and to the merge
+- [x] Live change: 146 books have another scan and 578 left the site. A second run found nothing left to do
+- [x] Check of the site: the totals fit and 20 random removed books are gone
+
+Known limits:
+
+- 14,816 ids are only numbers. There only the Archive's title was compared, and it can be wrong
+- 145 of the books that left have an id that can't be compared, so a few of them may have had the right scan
+- If the id and the title of a scan name the same wrong book, or share a word with ours by chance, nobody notices
+- Wrong years were found by rules and by reading. The list of 61 books may not be complete
 
 ## Wrong summaries from Open Library
 
