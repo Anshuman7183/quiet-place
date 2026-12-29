@@ -188,7 +188,9 @@ def test_takes_summaries_away_and_changes_nothing_else() -> None:
     wrong = [(first + 2, "Roses"), (first + 3, None), (first + 4, "x"), (first + 99, "x"), (1, "x")]
     assert remove_summaries(URL, wrong) == 2
 
-    assert ask("select id, summary, summary_source, subjects from books where id > 1000000000") == [
+    assert ask(
+        "select id, summary, summary_source, subjects from books where id > 1000000000 order by id"
+    ) == [
         (first + 1, f"About book {first + 1}", "open_library", None),
         (first + 2, None, None, "Roses"),
         (first + 3, None, None, None),

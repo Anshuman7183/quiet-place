@@ -52,6 +52,7 @@ Read on 28 December 2026: [data dumps](https://openlibrary.org/developers/dumps)
 - Read the Parquet copy (version `099e7bd9`), only the columns we need. Nothing is asked from openlibrary.org.
 - Do this by hand, at most a few times a year.
 - Show "Description by the volunteers of Open Library" under each description, and never write one ourselves.
+- Leave out descriptions that belong to another book. In a sample of 200, 6 did. See "A summary must name its book" in [DECISIONS.md](DECISIONS.md).
 
 **What the data contains:** 1,712,166 editions with a scan and a print year from 1400 to 1930, belonging to 1,431,743 works. Many years are false. "18--" was stored as 1800: where the author's birth year is known, half of the books "of 1800" are by people born later.
 
