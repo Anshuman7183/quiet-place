@@ -108,6 +108,11 @@ Robots are taken out. The Gutenberg books 78004 to 78127 had about 24,400 downlo
 The other 13, such as Gitanjali and Othello, were added by hand. Everyone knows them, but one month of downloads left them out.
 It is a file and not a weekly calculation, so the list does not jump around and a person has looked at it.
 
+## Robots stay out of filters and book pages
+
+`robots.ts` asks robots not to open catalogue addresses with search words or filters, and no book page. There are 228,576 book pages and endless mixes of filters, and each opening costs a database query and some of Vercel's free limits.
+The plain catalogue page stays open to them. Book pages open again in Stage 4, when they are cached. It is a request, so only polite robots follow it.
+
 ## When the writer lived
 
 A book has the period in which its first author was 40, or died, if younger. For someone with only a death year we take 20 years before it. Without any year the book is in no period.
