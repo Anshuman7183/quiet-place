@@ -138,6 +138,20 @@ def test_chooses_the_best_works_and_every_book_in_an_indian_language() -> None:
     }
 
 
+def test_a_book_in_an_indian_language_needs_no_subject() -> None:
+    # Its library class says religion, but no other genre than India and Asia is guessed.
+    book = replace(GOOD, title="Tiruvacakam", language="ta", subjects=(), classes=("BL1245",))
+    chosen = choose([book], Shelf(), 1, Counter())
+    assert [genre.id for genre in chosen[0].genres] == ["india-and-asia"]
+
+    # Every other rule is the same.
+    assert "no named author" in (problem(replace(book, authors=())) or "")
+    assert "ISBN" in (problem(replace(book, has_isbn=True)) or "")
+    ours = Shelf()
+    ours.add("Tiruvacakam", ["Mary Grey"])
+    assert choose([book, replace(book, number=8)], ours, 2, Counter()) == []
+
+
 def test_the_ids_can_never_be_gutenberg_numbers() -> None:
     catalogue = to_catalogue(choose([GOOD], Shelf(), 1, Counter()))
     book = catalogue.books[0]

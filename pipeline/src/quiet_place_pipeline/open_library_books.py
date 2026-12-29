@@ -317,7 +317,8 @@ def problem(work: Work) -> str | None:
         return "no named author"
     if work.language in NO_LANGUAGE:
         return "no language"
-    if not work.subjects:
+    # Many books in Indian languages have none. "choose" files them under India and Asia.
+    if not work.subjects and work.language not in INDIAN_LANGUAGES:
         return "no subject"
     # The print year. Libraries in Canada give old books on microfilm an ISBN.
     if work.has_isbn and (year == 1900 or not work.scan_id.startswith("cihm_")):
@@ -465,7 +466,8 @@ def choose(works: Iterable[Work], ours: Shelf, size: int, reasons: Counter[str])
         if reason is None:
             genres = genres_of(
                 work.subjects,
-                book_classes=work.classes,
+                # Without a subject the language is the only sure clue, so guess no more.
+                book_classes=work.classes if work.subjects else (),
                 print_year=work.print_year,
                 language=work.language,
             )

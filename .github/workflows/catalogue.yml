@@ -18,7 +18,7 @@ on:
           - open-library
       size:
         description: How many books to take from Open Library at most
-        default: '150000'
+        default: '151750'
       target:
         description: Where to load the catalogue
         type: choice

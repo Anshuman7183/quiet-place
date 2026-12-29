@@ -170,6 +170,7 @@ const names = new Intl.DisplayNames('en', {
 
 /** "fr" becomes "French". Codes nobody knows stay as they are. */
 export function languageName(code: string): string {
+  if (code === 'pra') return 'Prakrit' // missing in the list of Intl
   try {
     return names.of(code) ?? code
   } catch {

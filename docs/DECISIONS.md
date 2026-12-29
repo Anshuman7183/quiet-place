@@ -91,7 +91,7 @@ Each load may only touch ids of its own source, so the weekly Gutenberg job cann
 ## Which new books are chosen
 
 About 650,000 works pass every rule, and about 150,000 fit. Points decide: views of the scan in the last month, number of editions, readers who saved it, a description, and subjects people read for pleasure. Stories and books from before 1800 get a bonus, because there are fewer of them. Societies as authors and books with no genre lose points.
-Every usable book in an Indian language and every comic is in, whatever its points. One author can have 60 books at most.
+Every usable book in an Indian language and every comic is in, whatever its points. Many Indian-language books have no subject in Open Library. They are in too, only under "India and Asia", because without a subject any other genre would be a guess. One author can have 60 books at most.
 The points are my choice, not a science. They are one short function, `points`, so they are easy to change.
 
 ## The same book from two sources

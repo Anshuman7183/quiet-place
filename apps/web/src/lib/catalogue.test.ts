@@ -177,6 +177,7 @@ describe('lifeYears', () => {
 describe('languageName', () => {
   it('names known codes and keeps the rest', () => {
     expect(languageName('fr')).toBe('French')
+    expect(languageName('pra')).toBe('Prakrit')
     expect(languageName('!!')).toBe('!!')
   })
 })
