@@ -64,15 +64,18 @@ def remove_summaries(database_url: str, books: Iterable[tuple[int, str | None]])
     with psycopg.connect(database_url) as db:
         db.execute("create temporary table incoming (id integer, subjects text)")
         copy_rows(db, ["id", "subjects"], books)
-        # The page shows the subjects when there is no summary.
-        changed = db.execute(
-            "update public.books b set summary = null, summary_source = null, subjects = i.subjects"
-            " from incoming i where b.id = i.id and b.summary_source = 'open_library'"
-        ).rowcount
-        db.execute(
-            "update public.book_filters f set has_summary = false"
-            " from incoming i where f.book_id = i.id and f.has_summary"
-        )
+        # The page shows the subjects when there is no summary. The filter "Has a summary"
+        # changes for exactly the same books.
+        changed = db.execute("""
+            with changed as (
+              update public.books b
+              set summary = null, summary_source = null, subjects = i.subjects
+              from incoming i where b.id = i.id and b.summary_source = 'open_library'
+              returning b.id
+            )
+            update public.book_filters f set has_summary = false
+            from changed where f.book_id = changed.id
+        """).rowcount
         db.execute("select public.refresh_search_tables()")
         db.execute(
             "insert into public.pipeline_runs (name, status, counts, finished_at)"
