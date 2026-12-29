@@ -1,11 +1,12 @@
-# The Famous Books collection: 300 works, one edition of each.
+# The Famous Books collection: 313 works, one edition of each.
 #
 # Made on 28 December 2026 from Gutenberg's download counts of the last 30 days,
 # starting with the most downloaded book. A book is in if Open Library also lists
 # at least 50 printed editions of it. Translations are often listed there under
 # their first title, so we checked those by hand. Left out: other editions and
 # single volumes of a work that is already here, dictionaries, reports, magazines
-# and downloads made by robots.
+# and downloads made by robots. That gave 300 books. The 13 at the end were added
+# by hand on 29 December 2026, because everyone knows them.
 #
 # Only the number at the start of a line is used. The rest is for people.
 1342 Pride and Prejudice | Jane Austen
@@ -308,3 +309,18 @@
 7213 My Life and Work | Henry Ford
 59844 The Science of Getting Rich | W. D. Wattles
 2776 The Four Million | O. Henry
+#
+# Added by hand:
+2610 Notre-Dame de Paris | Victor Hugo
+159 The Island of Doctor Moreau | H. G. Wells
+2388 The Song Celestial; Or, Bhagavad-Gîtâ | Edwin Arnold
+60 The Scarlet Pimpernel | Baroness Orczy
+7164 Gitanjali | Rabindranath Tagore
+935 Self Help | Samuel Smiles
+78 Tarzan of the Apes | Edgar Rice Burroughs
+1522 Julius Caesar | William Shakespeare
+1515 The Merchant of Venice | William Shakespeare
+1532 King Lear | William Shakespeare
+1531 Othello | William Shakespeare
+1448 Heidi | Johanna Spyri
+1540 The Tempest | William Shakespeare

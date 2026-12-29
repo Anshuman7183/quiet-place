@@ -60,6 +60,8 @@ def test_writer_year(credits: list[Credit], year: int | None) -> None:
     assert writer_year(credits) == year
 
 
-def test_famous_books_are_300_different_books() -> None:
-    assert len(famous_ids()) == 300
+def test_famous_books_are_313_different_books() -> None:
+    assert len(famous_ids()) == 313
+    assert {7164, 2388, 60, 1448, 1515, 1531, 1532} <= famous_ids()  # added by hand
+    assert {1522, 1540, 2610, 78, 159, 935} <= famous_ids()
     assert {1342, 84, 2701} <= famous_ids()  # Austen, Shelley, Melville

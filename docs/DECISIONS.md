@@ -104,7 +104,8 @@ Robots are taken out. The Gutenberg books 78004 to 78127 had about 24,400 downlo
 
 ## Famous Books is a fixed list
 
-`famous_books.txt` has 300 books, chosen from Gutenberg's download numbers on 28 December 2026, one edition of each work. A book must also have 50 editions on Open Library, or be a well-known translation checked by hand, because download numbers alone let in dictionaries and magazines.
+`famous_books.txt` has 313 books, one edition of each work. 300 come from Gutenberg's download numbers on 28 December 2026. A book must also have 50 editions on Open Library, or be a well-known translation checked by hand, because download numbers alone let in dictionaries and magazines.
+The other 13, such as Gitanjali and Othello, were added by hand. Everyone knows them, but one month of downloads left them out.
 It is a file and not a weekly calculation, so the list does not jump around and a person has looked at it.
 
 ## When the writer lived

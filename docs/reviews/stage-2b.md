@@ -182,7 +182,7 @@ Drawn with a fixed random seed, not picked by hand.
 
 ## Famous Books
 
-300 books from Project Gutenberg, most downloaded first. The rule is in `docs/DECISIONS.md`.
+313 books from Project Gutenberg, most downloaded first. The last 13 were added by hand. The rule is in `docs/DECISIONS.md`.
 
 1. [Pride and Prejudice](https://www.gutenberg.org/ebooks/1342), Jane Austen
 2. [Frankenstein; or, The modern Prometheus](https://www.gutenberg.org/ebooks/84), Mary Wollstonecraft Shelley
@@ -484,6 +484,19 @@ Drawn with a fixed random seed, not picked by hand.
 298. [My Life and Work](https://www.gutenberg.org/ebooks/7213), Henry Ford
 299. [The Science of Getting Rich](https://www.gutenberg.org/ebooks/59844), W. D. Wattles
 300. [The Four Million](https://www.gutenberg.org/ebooks/2776), O. Henry
+301. [Notre-Dame de Paris](https://www.gutenberg.org/ebooks/2610), Victor Hugo
+302. [The island of Doctor Moreau](https://www.gutenberg.org/ebooks/159), H. G. Wells
+303. [The Song Celestial; Or, Bhagavad-Gîtâ (from the Mahâbhârata): Being a discourse between …](https://www.gutenberg.org/ebooks/2388), Sir Edwin Arnold
+304. [The Scarlet Pimpernel](https://www.gutenberg.org/ebooks/60), Emmuska Orczy
+305. [Gitanjali](https://www.gutenberg.org/ebooks/7164), Rabindranath Tagore
+306. [Self Help; with Illustrations of Conduct and Perseverance](https://www.gutenberg.org/ebooks/935), Samuel Smiles
+307. [Tarzan of the Apes](https://www.gutenberg.org/ebooks/78), Edgar Rice Burroughs
+308. [Julius Caesar](https://www.gutenberg.org/ebooks/1522), William Shakespeare
+309. [The Merchant of Venice](https://www.gutenberg.org/ebooks/1515), William Shakespeare
+310. [King Lear](https://www.gutenberg.org/ebooks/1532), William Shakespeare
+311. [Othello](https://www.gutenberg.org/ebooks/1531), William Shakespeare
+312. [Heidi](https://www.gutenberg.org/ebooks/1448), Johanna Spyri
+313. [The Tempest](https://www.gutenberg.org/ebooks/1540), William Shakespeare
 
 ## Books we already have
 
