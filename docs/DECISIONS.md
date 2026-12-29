@@ -113,7 +113,7 @@ Robots are taken out. The Gutenberg books 78004 to 78127 had about 24,400 downlo
 ## A summary must name its book
 
 Some descriptions in Open Library belong to another book. So a description is shown only if it shares a word with the title, writers or subjects, or names the print year. Words are compared by their first 6 letters, and words that many books share don't count. A text on three works or more is left out, and one that only describes the scan too.
-Open Library sometimes mixes the subjects of two books, and then a wrong description shares a word as well. So all 1,097 descriptions that share only a subject or only the writer's name were read, with the riskiest of the others, and 36 wrong ones are on a list in `summaries.py`. With a new version of the dump, the weak matches have to be read again.
+Open Library sometimes mixes the subjects of two books, and then a wrong description shares a word as well. So all 1,097 descriptions that share only a subject or only the writer's name were read, with the riskiest of the others and those where the scan has another title, and 47 wrong ones are on a list in `summaries.py`. With a new version of the dump, the weak matches have to be read again.
 The rule removes about 1,200 of 6,717 summaries, and by a sample two thirds of those were right. An empty place is better than a wrong summary. The rule does not change which books are listed.
 
 ## Famous Books is a fixed list

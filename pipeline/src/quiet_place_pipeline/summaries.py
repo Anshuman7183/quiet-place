@@ -59,14 +59,16 @@ LETTERS = 6
 COMMON = {f"{word}{end}"[:LETTERS] for word in _COMMON.split() for end in ("", "s")}
 
 # These share a word with the book by chance, because Open Library mixed two books, or
-# because the text is about another book of the same writer. On 29 December 2026 every
-# description that shares only a subject or only the writer's name was read next to its
-# title, with the riskiest of the others, and these are about another book.
+# because the text is about another book of the same writer. On 29 December 2026 these
+# were read next to their titles: every description that shares only a subject or only the
+# writer's name, the riskiest of the others, and those where the scan has another title.
 OF_ANOTHER_BOOK = frozenset(
-    [16362, 26384, 129344, 145670, 201700, 625574, 832756, 1088556, 1148220]
-    + [1489041, 2342121, 2505251, 2532465, 2950120, 5413632, 5953296, 6911262, 7203009]
-    + [7564842, 13129596, 15422741, 15835104, 16092957, 16226170, 16778922, 16782466, 17027974]
-    + [17034781, 17095373, 17270750, 17312964, 17758602, 18067531, 20951384, 24971829, 36775664]
+    [16362, 26384, 51934, 94947, 129344, 145670, 201700, 625574, 832756]
+    + [913448, 1088556, 1148220, 1489041, 1546012, 1916810, 1967155, 2342121, 2505251]
+    + [2532465, 2950120, 3150345, 4058039, 4102881, 5413632, 5953296, 6911262, 7203009]
+    + [7564842, 13129596, 15385447, 15422741, 15692719, 15835104, 16092957, 16226170, 16778922]
+    + [16782466, 17027974, 17034781, 17095373, 17270750, 17312964, 17758602, 18067531, 20951384]
+    + [24971829, 36775664]
 )
 
 
