@@ -148,18 +148,25 @@ jobs:
           echo "=== Before"
           psql --quiet --file supabase/checks/sizes.sql
           psql --quiet --file supabase/checks/summaries.sql | sed -n 1,25p
-          psql --quiet --command "create schema saved" \
-            --command "create table saved.books as table public.books" \
-            --command "create table saved.book_filters as table public.book_filters" \
-            --command "create table saved.book_search as table public.book_search" \
-            --command "create table saved.catalogue_stats as table public.catalogue_stats"
+          # In files, because copies in the database would count towards the 400 MB.
+          for table in books book_filters book_search catalogue_stats; do
+            psql --quiet --command "\copy (table public.$table) to '$RUNNER_TEMP/$table' (format binary)"
+          done
           cd pipeline
           time uv run --locked quiet-place-pipeline open-library-summaries --data ../data
           echo "=== Once more, which must change nothing"
           uv run --locked quiet-place-pipeline open-library-summaries --data ../data
           cd ..
           echo "=== After"
+          psql --quiet --file supabase/checks/sizes.sql
+          psql --quiet --command "vacuum analyze"
+          psql --quiet --file supabase/checks/sizes.sql
           psql --quiet --file supabase/checks/summaries.sql
+          psql --quiet --command "create schema saved"
+          for table in books book_filters book_search catalogue_stats; do
+            psql --quiet --command "create table saved.$table as table public.$table with no data" \
+              --command "\copy saved.$table from '$RUNNER_TEMP/$table' (format binary)"
+          done
           psql --quiet --set ON_ERROR_STOP=1 <<'SQL'
           \echo === What changed: summaries, and anything else, which must be 0
           select count(*) filter (where b.summary is distinct from s.summary) as summaries,
@@ -180,7 +187,6 @@ jobs:
           \copy (select b.id, b.title, b.subjects, s.summary, b.summary is null as removed from public.books b join saved.books s on s.id = b.id where s.summary_source = 'open_library' order by b.id) to 'chosen-books.csv' csv header
           drop schema saved cascade;
           SQL
-          psql --quiet --file supabase/checks/sizes.sql
 
       - name: Rehearse on the throwaway database
         if: env.LIVE == 'false' && env.SUMMARIES == 'false'
