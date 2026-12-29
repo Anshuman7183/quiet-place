@@ -228,7 +228,11 @@ def test_reads_the_best_open_scan_of_each_work(tmp_path: Path) -> None:
     write(tmp_path, "edition_counts", "work_key text, editions int", [("/works/OL7W", 5)])
     write(tmp_path, "reader_counts", "work_key text, readers int", [("/works/OL7W", 2)])
     scans = tmp_path / "scans.csv"
-    scans.write_text("identifier,month,downloads\nmoonbook02grey,90,9000\nmoonbook01grey,900,960\n")
+    scans.write_text(
+        "identifier,month,downloads,title,creator\n"
+        "moonbook02grey,90,9000,The Moon,Mary Grey\n"
+        "moonbook01grey,900,960,The Moon,Mary Grey\n"
+    )
 
     # Volume 1 is better than volume 2, and a scan that is not on the list is not open.
     assert list(candidates(tmp_path, scans)) == [

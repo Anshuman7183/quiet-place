@@ -162,7 +162,8 @@ def candidates(folder: Path, scans: Path) -> Iterator[Work]:
         db.execute(f"create view {name} as from '{(folder / name).as_posix()}.parquet'")
     db.execute(
         f"create view scans as from read_csv('{scans.as_posix()}', header = true, quote = '\"',"
-        " columns = {'identifier': 'varchar', 'month': 'int', 'downloads': 'int'})"
+        " columns = {'identifier': 'varchar', 'month': 'int', 'downloads': 'int',"
+        " 'title': 'varchar', 'creator': 'varchar'})"
     )
     db.execute(_CANDIDATES)
     while rows := db.fetchmany(20_000):

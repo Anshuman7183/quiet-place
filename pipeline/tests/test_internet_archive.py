@@ -43,8 +43,12 @@ def test_reads_the_list_of_open_scans_page_by_page(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pages = [
-        {"items": [{"identifier": "a", "month": 3, "downloads": 9}], "total": 2, "cursor": "next"},
-        {"items": [{"identifier": "b"}], "total": 1},
+        {
+            "items": [{"identifier": "a", "month": 3, "downloads": 9, "title": "Emma,  a novel"}],
+            "total": 2,
+            "cursor": "next",
+        },
+        {"items": [{"identifier": "b", "creator": ["Marx, Karl", "Engels"]}], "total": 1},
     ]
     questions: list[dict[str, str]] = []
 
@@ -56,10 +60,10 @@ def test_reads_the_list_of_open_scans_page_by_page(
     monkeypatch.setattr(open_scans, "WAIT", 0)
     open_scans.save_open_scans(tmp_path / "scans.csv", 1930)
 
-    assert (tmp_path / "scans.csv").read_text().split() == [
-        "identifier,month,downloads",
-        "a,3,9",
-        "b,0,0",
+    assert (tmp_path / "scans.csv").read_text().splitlines() == [
+        "identifier,month,downloads,title,creator",
+        'a,3,9,"Emma, a novel",',
+        'b,0,0,,"Marx, Karl; Engels"',
     ]
     assert "NOT access-restricted-item:true" in questions[0]["q"]
     assert "1930-12-31" in questions[0]["q"]
