@@ -52,6 +52,7 @@ reset role;
 do $$
 declare
   plan json;
+  runs text;
 begin
   if to_regprocedure('public.keep_search_awake()') is null then
     return;
@@ -64,4 +65,18 @@ begin
         + (plan -> 0 -> 'Plan' ->> 'Shared Read Blocks')::int) * 8 / 1024,
       (plan -> 0 -> 'Plan' ->> 'Shared Read Blocks')::int * 8 / 1024;
   end loop;
+  if to_regclass('cron.job_run_details') is not null then
+    execute $q$
+      select string_agg(format('%s: %s runs, %s ms on average, %s ms at most', status, runs, mean, most), '; ')
+      from (
+        select status, count(*) as runs,
+          round(avg(extract(epoch from end_time - start_time)) * 1000) as mean,
+          round(max(extract(epoch from end_time - start_time)) * 1000) as most
+        from cron.job_run_details
+        where command like '%keep_search_awake%' and start_time > now() - interval '2 hours'
+        group by status
+      ) s
+    $q$ into runs;
+    raise notice 'keep_search_awake in the last 2 hours: %', runs;
+  end if;
 end $$;
