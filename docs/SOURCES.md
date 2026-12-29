@@ -65,6 +65,7 @@ Read on 28 December 2026: [search help](https://archive.org/help/aboutsearch.htm
 - Ask the documented scraping API for the list of scans that are open: a text, linked to Open Library, dated up to the last allowed year, and without the mark `access-restricted-item`, which means "only for borrowing". On 28 December 2026 that gave 1,684,869 scans.
 - One request at a time, 10,000 scans for each, with a pause, a generic client name, and a longer pause when asked.
 - Before a load, check 300 random scans the way a visitor who is not logged in would open them. If fewer than 98% open, the job fails.
+- Read the title and creator of each scan with the same request, only to compare them with our book. They are not shown or stored in the database.
 - Copy no scan, page or cover. A book page links to `https://archive.org/details/...`.
 
 ## Comics

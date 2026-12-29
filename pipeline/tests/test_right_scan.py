@@ -63,12 +63,10 @@ def test_keeps_translations_spellings_and_volumes(
 
 def test_what_a_person_decided_comes_before_the_rule() -> None:
     known = read_by_hand()
-    wrong, right = (
-        next(pair for pair, is_same in known.items() if is_same is answer and pair[1])
-        for answer in (False, True)
-    )
-    assert not is_right(*[wrong[0], "Same title", "Same writer"], wrong[1], "Same title", "")
-    assert is_right(*[right[0], "Roses", "Mary Grey"], right[1], "Harbours", "Henry Brown")
+    work, scan = next(pair for pair, is_same in known.items() if pair[1] and not is_same)
+    assert not is_right(work, "Roses", "Mary Grey", scan, "Roses", "Mary Grey")
+    work, scan = next(pair for pair, is_same in known.items() if pair[1] and is_same)
+    assert is_right(work, "Roses", "Mary Grey", scan, "Harbours", "Henry Brown")
 
 
 def test_a_line_without_a_scan_is_about_every_scan_of_the_work() -> None:
