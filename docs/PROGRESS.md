@@ -8,15 +8,20 @@ Stages 1, 2 and 2B are finished and on `main` (pull requests [1](https://github.
 
 - 230,326 books: 78,576 from Project Gutenberg and 151,750 from Open Library, as links to scans at the Internet Archive
 - 55,455 may be hosted later, 174,871 are link-only, 0 can be read here yet
-- The whole database takes 369.3 MB of the free 500 MB. It was 249.6 MB before Stage 2B
+- 82,545 books have a summary: 77,177 from Project Gutenberg and 5,368 from Open Library
+- The whole database takes about 370 MB of the free 500 MB. It was 249.6 MB before Stage 2B
 - The weekly Gutenberg update runs on Mondays. GitHub started the first one on 28 December at 13:31 UTC, 9 hours after its planned time, and it passed. After the merge of Stage 2B it was started once by hand, and it works with the new tables
 
 ## Wrong summaries from Open Library
 
 - [x] The rule is in the pipeline, with tests that use real wrong examples
-- [ ] Rehearsal: only summaries change, no other row
-- [ ] The owner says yes to the change in the live database
-- [ ] Live change, then 100 random summaries read next to their titles
+- [x] Rehearsal: only summaries change, no other row
+- [x] The owner says yes to the change in the live database
+- [x] Live change on 29 December: 1,268 summaries removed, then 79 and 2 more after reading. 5,368 of 6,717 stay
+- [x] 100 random summaries read next to their titles. None belonged to another book, but 5 only described a single copy, such as its binding. The limit was 3, so all notes of that kind were looked up and removed
+- [x] Another 100 read: 2 wrong, removed too
+- [ ] The owner decides about the merge
+- [ ] Take the two temporary steps out of `catalogue.yml`, then merge
 
 ## Stage 2B
 
