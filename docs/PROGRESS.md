@@ -1,8 +1,8 @@
 # Progress
 
-**Now: remove summaries that belong to another book.** Work is on the branch `fix-wrong-summaries`.
+**Now: books that open the wrong scan.** Work is on the branch `fix-wrong-scans`.
 
-Stages 1, 2 and 2B are finished and on `main` (pull requests [1](https://github.com/Anshuman7183/quiet-place/pull/1), [2](https://github.com/Anshuman7183/quiet-place/pull/2) and [3](https://github.com/Anshuman7183/quiet-place/pull/3)). The site is live at https://quiet-place-eight.vercel.app and the AI service at https://quiet-place-ai.onrender.com.
+Stages 1, 2 and 2B and the clean-up of summaries are finished and on `main` (pull requests [1](https://github.com/Anshuman7183/quiet-place/pull/1), [2](https://github.com/Anshuman7183/quiet-place/pull/2), [3](https://github.com/Anshuman7183/quiet-place/pull/3) and [4](https://github.com/Anshuman7183/quiet-place/pull/4)). The site is live at https://quiet-place-eight.vercel.app and the AI service at https://quiet-place-ai.onrender.com.
 
 ## The live catalogue, 29 December 2026
 
@@ -20,8 +20,7 @@ Stages 1, 2 and 2B are finished and on `main` (pull requests [1](https://github.
 - [x] Live change on 29 December: 1,268 summaries removed, then 79 and 2 more after reading. 5,368 of 6,717 stay
 - [x] 100 random summaries read next to their titles. None belonged to another book, but 5 only described a single copy, such as its binding. The limit was 3, so all notes of that kind were looked up and removed
 - [x] Another 100 read: 2 wrong, removed too
-- [ ] The owner decides about the merge
-- [ ] Take the two temporary steps out of `catalogue.yml`, then merge
+- [x] The owner says yes to the merge, and the two temporary steps are out of `catalogue.yml`
 
 ## Stage 2B
 
