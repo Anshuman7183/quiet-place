@@ -16,6 +16,8 @@ on:
           - open-library-dump
           - open-library-scans
           - open-library
+          # Only takes away summaries that a new rule forbids. Loads no books.
+          - summaries
       size:
         description: How many books to take from Open Library at most
         default: '151750'
@@ -39,6 +41,7 @@ concurrency: ${{ startsWith(inputs.source, 'open-library-') && inputs.source || 
 
 env:
   OPEN_LIBRARY: ${{ inputs.source == 'open-library' }}
+  SUMMARIES: ${{ inputs.source == 'summaries' }}
   SIZE: ${{ inputs.size }}
   LIVE: ${{ github.event_name == 'schedule' || inputs.target == 'live' || github.event.label.name == 'load catalogue' }}
 
@@ -100,20 +103,75 @@ jobs:
           restore-keys: gutenberg-
       # The newest files from the two jobs above.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: env.OPEN_LIBRARY == 'true'
+        if: env.OPEN_LIBRARY == 'true' || env.SUMMARIES == 'true'
         with:
           path: data
           key: open-library-dump-none
           restore-keys: open-library-dump-
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: env.OPEN_LIBRARY == 'true'
+        if: env.OPEN_LIBRARY == 'true' || env.SUMMARIES == 'true'
         with:
           path: data
           key: open-library-scans-none
           restore-keys: open-library-scans-
 
+      # Temporary, for the change of 29 December 2026: fills the database with the
+      # pipeline that filled the live one, so that it has the same wrong summaries.
+      - name: Rehearse taking summaries away
+        if: env.LIVE == 'false' && env.SUMMARIES == 'true'
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGOPTIONS: --client-min-messages=warning
+          PIPELINE_DB_URL: postgresql://pipeline@localhost/postgres
+        run: |
+          bash supabase/checks/prepare.sh
+          git fetch --quiet --depth 1 origin 2c356308a5b4ce8fcaba39168542de3113de7164
+          git worktree add --quiet ../before FETCH_HEAD
+          cd ../before/pipeline
+          uv run --locked quiet-place-pipeline catalogue --data "$GITHUB_WORKSPACE/data" | tail -2
+          uv run --locked quiet-place-pipeline open-library --data "$GITHUB_WORKSPACE/data" --size "$SIZE" | tail -2
+          cd "$GITHUB_WORKSPACE"
+          psql --quiet --command "vacuum analyze"
+          echo "=== Before"
+          psql --quiet --file supabase/checks/sizes.sql
+          psql --quiet --file supabase/checks/summaries.sql | head -40
+          psql --quiet --command "create schema saved" \
+            --command "create table saved.books as table public.books" \
+            --command "create table saved.book_filters as table public.book_filters" \
+            --command "create table saved.book_search as table public.book_search" \
+            --command "create table saved.catalogue_stats as table public.catalogue_stats"
+          cd pipeline
+          time uv run --locked quiet-place-pipeline open-library-summaries --data ../data
+          echo "=== Once more, which must change nothing"
+          uv run --locked quiet-place-pipeline open-library-summaries --data ../data
+          cd ..
+          echo "=== After"
+          psql --quiet --file supabase/checks/summaries.sql
+          psql --quiet --set ON_ERROR_STOP=1 <<'SQL'
+          \echo === What changed: summaries, and anything else, which must be 0
+          select count(*) filter (where b.summary is distinct from s.summary) as summaries,
+            count(*) filter (where b.source = 'gutenberg' and b <> s) as gutenberg_books,
+            count(*) filter (where b.summary is not distinct from s.summary and b is distinct from s) as other_books,
+            count(*) filter (where b.summary is distinct from s.summary and b.summary is not null) as rewritten,
+            count(*) filter (where to_jsonb(b) - '{summary,summary_source,subjects}'::text[]
+              <> to_jsonb(s) - '{summary,summary_source,subjects}'::text[]) as other_columns
+          from public.books b full join saved.books s on s.id = b.id;
+          select count(*) filter (where f.has_summary <> s.has_summary) as filters,
+            count(*) filter (where to_jsonb(f) - '{has_summary,traits}'::text[]
+              <> to_jsonb(s) - '{has_summary,traits}'::text[]) as other_columns
+          from public.book_filters f full join saved.book_filters s using (book_id);
+          select count(*) as search_words
+          from public.book_search b full join saved.book_search s using (book_id)
+          where b.search_words is distinct from s.search_words;
+          select n.counts = s.counts as same_totals from public.catalogue_stats n, saved.catalogue_stats s;
+          \copy (select b.id, b.title, b.subjects, s.summary, b.summary is null as removed from public.books b join saved.books s on s.id = b.id where s.summary_source = 'open_library' order by b.id) to 'chosen-books.csv' csv header
+          drop schema saved cascade;
+          SQL
+          psql --quiet --file supabase/checks/sizes.sql
+
       - name: Rehearse on the throwaway database
-        if: env.LIVE == 'false'
+        if: env.LIVE == 'false' && env.SUMMARIES == 'false'
         env:
           PGHOST: localhost
           PGUSER: postgres
@@ -165,7 +223,7 @@ jobs:
           PGUSER: postgres
         run: psql --quiet --file supabase/checks/chosen_books.sql
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: env.LIVE == 'false' && env.OPEN_LIBRARY == 'true'
+        if: env.LIVE == 'false' && (env.OPEN_LIBRARY == 'true' || env.SUMMARIES == 'true')
         with:
           name: chosen-books
           path: chosen-books.csv
@@ -185,6 +243,8 @@ jobs:
         run: |
           if [ "$OPEN_LIBRARY" = true ]; then
             uv run --locked quiet-place-pipeline open-library --data ../data --size "$SIZE"
+          elif [ "$SUMMARIES" = true ]; then
+            uv run --locked quiet-place-pipeline open-library-summaries --data ../data
           else
             uv run --locked quiet-place-pipeline catalogue --data ../data
           fi
@@ -195,7 +255,7 @@ jobs:
         id: copy
         run: echo "date=$(cat data/downloaded-on.txt || true)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: always() && env.OPEN_LIBRARY != 'true' && steps.copy.outputs.date && !endsWith(steps.saved.outputs.cache-matched-key, steps.copy.outputs.date)
+        if: always() && env.OPEN_LIBRARY != 'true' && env.SUMMARIES != 'true' && steps.copy.outputs.date && !endsWith(steps.saved.outputs.cache-matched-key, steps.copy.outputs.date)
         with:
           path: data
           key: gutenberg-${{ steps.copy.outputs.date }}

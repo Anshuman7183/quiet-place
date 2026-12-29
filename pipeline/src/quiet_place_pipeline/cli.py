@@ -7,6 +7,8 @@ quiet-place-pipeline open-library-dump      1. download the part of the dump tha
 quiet-place-pipeline open-library-scans     2. download the list of open scans
 quiet-place-pipeline open-library --size N  3. choose the best N books and load them
 quiet-place-pipeline check-links --count N  4. open N random links as a visitor
+quiet-place-pipeline open-library-summaries    only after a change in summaries.py: take
+                                               summaries away without loading the books again
 """
 
 import argparse
@@ -25,6 +27,7 @@ from quiet_place_pipeline.load import (
     CatalogueShrankError,
     DatabaseTooBigError,
     gutenberg_titles,
+    remove_summaries,
     save,
     scan_ids,
 )
@@ -46,7 +49,8 @@ def main() -> None:
     scans = commands.add_parser("open-library-scans")
     books = commands.add_parser("open-library")
     books.add_argument("--size", type=int, required=True, help="how many books at most")
-    for command in (catalogue, dump, scans, books):
+    summaries = commands.add_parser("open-library-summaries")
+    for command in (catalogue, dump, scans, books, summaries):
         command.add_argument("--data", type=Path, help="folder for the files")
     links = commands.add_parser("check-links")
     links.add_argument("--count", type=int, default=300)
@@ -60,6 +64,10 @@ def main() -> None:
             save_open_scans(options.data / SCANS, last_year)
         case "open-library":
             sys.exit(run_open_library(options.data, options.size))
+        case "open-library-summaries":
+            works = open_library_books.candidates(options.data, options.data / SCANS)
+            books = list(open_library_books.without_summary(works))
+            print(f"{remove_summaries(os.environ['PIPELINE_DB_URL'], books)} summaries removed")
         case "check-links":
             share = check_links(scan_ids(os.environ["PIPELINE_DB_URL"]), options.count)
             sys.exit(0 if share >= ENOUGH_LINKS else 1)

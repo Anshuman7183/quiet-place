@@ -1,0 +1,83 @@
+"""Decides if a description from Open Library may be shown as a summary.
+
+Some descriptions there belong to another book: "Virginius: a tragedy" has the
+story of a modern police novel. So a description must name something we know
+about the book. If it doesn't, the page shows no summary.
+"""
+
+import re
+
+from quiet_place_pipeline.clean import plain
+
+# A text on three works or more describes a collection, not one book.
+MOST_WORKS_WITH_ONE_TEXT = 2
+
+# These start with the scan or the copy. A real description may end with such a sentence.
+_ONLY_THE_SCAN = re.compile(
+    r"^.{0,90}(?:volume was digitized|digitized as (?:a )?part of|digitized (?:facsimile|version)"
+    r"|digitized (?:the wrong|book is different)|scanned (?:images of|while)"
+    r"|scanned by the servants|copy on the internet archive|poor scanning|typos and missing text"
+    r"|reproduction of a book published before|originally published prior to 1923"
+    r"|selected by scholars as being|ephemera collection\.$)"
+    r"|^the 18th century was a wealth of knowledge"  # an advertisement for scans
+    r"|^\W*(?:\d+|[ivxlc]+)\W.{0,25}\bp\. ?; ?\d+ ?cm",
+    re.IGNORECASE,
+)
+
+# Words that say nothing about which book it is. The words that match by chance most
+# often are here: librarians' words, first names, and small words of five languages.
+_COMMON = """
+  about account added after against albert alexander alfred along also america among andrew appear
+  around arthur author avec back been before beginning being benjamin best between bibliography
+  biography book both brief called came century chapter character charles classic collection come
+  comment common complete condition contain content copy correspondence country course criticism
+  daniel dans david description detail development different document down during each early
+  edited edition editor edward eight eighteenth eine elizabeth england english ernest especially
+  essay even event every example experience families family famous fiction fifty figure find first
+  five follow form found four francis frank frederick from full general george geschichte give
+  good government great group half hand have henry here high himself histoire historia history
+  house human hundred illustrated important include index influence information interest
+  interpretation into introduction james jean johann john joseph journal just karl know knowledge
+  known language large last late later letter library life light like list literary literature
+  little live living long look lost louis made make making manuscript many martin mary material
+  matter member method michael mind modern more most much name narrative near nineteen nineteenth
+  note novel number numerous object observation often only order original other over page pamphlet
+  paper part particular paul people period person peter philip picture pierre place plate point
+  political popular portrait pour practical preface present print printed private problem produced
+  provide public published publisher question rare read reader reading real recent record
+  reference regarding relate relation remain report represent research review richard right robert
+  same samuel school second section select series seven seventeenth several short side since small
+  social some source special specimen state stephen still stories story student studies study
+  subject such system take taken tale tell text than that their them then there these they thing
+  third thirty this thomas those thought thousand three through time title together translated
+  travel treatise true twenty under united university upon used useful using various version very
+  view volume walter well were what when where which while white whole will william with within
+  without woman word work world write writer writing written wrote year young
+"""
+# "history", "historical" and "histories" have to be the same word.
+LETTERS = 6
+COMMON = {f"{word}{end}"[:LETTERS] for word in _COMMON.split() for end in ("", "s")}
+
+# These share a word with the book by chance, or because Open Library mixed the
+# subjects of two books. On 29 December 2026 the 909 descriptions with the weakest match
+# were read next to their titles, and these are about another book.
+OF_ANOTHER_BOOK = frozenset(
+    [145670, 201700, 625574, 1148220, 1489041, 2342121, 2505251, 2532465, 5413632, 5953296]
+    + [6911262, 7203009, 7564842, 13129596, 15422741, 15835104, 16092957, 16226170, 16778922]
+    + [16782466, 17034781, 17095373, 17312964, 17758602, 18067531, 20951384, 24971829, 36775664]
+)
+
+
+def key_words(text: str) -> set[str]:
+    """The first letters of every word that says something about the book."""
+    words = re.findall(r"[^\W\d_]{4,}", plain(text))
+    return {word[:LETTERS] for word in words} - COMMON
+
+
+def fits(description: str, known: str, print_year: int) -> bool:
+    """If it names something we know: a word of the title, writers or subjects, or the year."""
+    if _ONLY_THE_SCAN.search(description):
+        return False
+    return bool(
+        key_words(description) & key_words(known) or re.search(rf"\b{print_year}\b", description)
+    )

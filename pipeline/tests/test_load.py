@@ -24,6 +24,7 @@ from quiet_place_pipeline.load import (
     CatalogueShrankError,
     DatabaseTooBigError,
     gutenberg_titles,
+    remove_summaries,
     save,
     scan_ids,
 )
@@ -168,6 +169,46 @@ def test_a_book_from_open_library_shows_its_subjects() -> None:
         ("French poetry; Roses", "scan7", 1750)
     ]
     assert ask("select search_catalogue('poete roses') ->> 'total'") == [("40",)]
+
+
+def test_takes_summaries_away_and_changes_nothing_else() -> None:
+    first = FIRST_OPEN_LIBRARY_ID
+    old = scans(4)
+    old.books[:3] = [
+        replace(b, summary=f"About book {b.id}", summary_source="open_library")
+        for b in old.books[:3]
+    ]
+    load(catalogue(3))
+    load(old)
+    before = {t: ask(f"select xmin::text, * from {t} order by 2") for t in ("books", "people")}  # noqa: S608
+    count = "select search_catalogue(with_summary => true) ->> 'total'"
+    assert ask(count) == [("6",)]
+
+    # Book 4 has no summary, 99 isn't listed, and 1 is a number of Gutenberg.
+    wrong = [(first + 2, "Roses"), (first + 3, None), (first + 4, "x"), (first + 99, "x"), (1, "x")]
+    assert remove_summaries(URL, wrong) == 2
+
+    assert ask("select id, summary, summary_source, subjects from books where id > 1000000000") == [
+        (first + 1, f"About book {first + 1}", "open_library", None),
+        (first + 2, None, None, "Roses"),
+        (first + 3, None, None, None),
+        (first + 4, None, None, "French poetry; Roses"),
+    ]
+    after = {t: ask(f"select xmin::text, * from {t} order by 2") for t in ("books", "people")}  # noqa: S608
+    assert after["people"] == before["people"]
+    changed = {row[1] for row in set(after["books"]) - set(before["books"])}
+    assert changed == {first + 2, first + 3}
+    # The filter, its count and the small table behind it know about it.
+    assert ask(count) == [("4",)]
+    assert ask(
+        "select search_catalogue() -> 'counts' -> 'extras' ->> 'summary',"
+        " (select count(*) from book_filters f join books b on b.id = f.book_id"
+        "  where f.has_summary <> (b.summary is not null))"
+    ) == [("4", 0)]
+    assert ask("select status, counts from pipeline_runs order by id desc limit 1") == [
+        ("succeeded", {"removed": 2})
+    ]
+    assert remove_summaries(URL, wrong) == 0
 
 
 def test_reads_back_titles_and_scans() -> None:
