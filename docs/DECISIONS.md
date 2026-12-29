@@ -112,7 +112,7 @@ It is a file and not a weekly calculation, so the list does not jump around and 
 
 ## Robots stay out of filters and book pages
 
-`robots.ts` asks robots not to open catalogue addresses with search words or filters, and no book page. There are 228,576 book pages and endless mixes of filters, and each opening costs a database query and some of Vercel's free limits.
+`robots.ts` asks robots not to open catalogue addresses with search words or filters, and no book page. There are 230,326 book pages and endless mixes of filters, and each opening costs a database query and some of Vercel's free limits.
 The plain catalogue page stays open to them. Book pages open again in Stage 4, when they are cached. It is a request, so only polite robots follow it.
 
 ## When the writer lived

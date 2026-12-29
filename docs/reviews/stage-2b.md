@@ -4,54 +4,54 @@ Made on 29 December 2026 from the rehearsal on a throwaway database. Nothing her
 
 ## The mix
 
-150,000 new books. 6,710 have a description by volunteers of Open Library.
+151,750 new books. 6,717 have a description by volunteers of Open Library.
 
 | Language   | New books |
 | ---------- | --------: |
 | English    |   111,251 |
-| French     |    13,337 |
+| French     |    13,342 |
 | German     |     9,572 |
 | Italian    |     4,205 |
 | Spanish    |     2,730 |
-| Latin      |     2,579 |
+| Latin      |     2,580 |
+| Telugu     |     1,080 |
 | Portuguese |       855 |
-| Telugu     |       625 |
+| Tamil      |       640 |
 | Dutch      |       534 |
-| Russian    |       404 |
-| Sanskrit   |       289 |
-| Chinese    |       257 |
-| 117 others |     3,362 |
+| Urdu       |       453 |
+| Sanskrit   |       427 |
+| 117 others |     4,081 |
 
-Indian languages: Telugu 625, Sanskrit 289, Urdu 224, Marathi 81, Kannada 57, Hindi 46, Tamil 46, Bengali 20, Pali 11, Malayalam 8, Gujarati 7, Prakrit 5, Punjabi 4, Oriya 1, Sindhi 1. Together 1,425.
+Indian languages: Telugu 1080, Tamil 640, Urdu 453, Sanskrit 427, Kannada 288, Hindi 97, Marathi 95, Bengali 29, Pali 23, Malayalam 12, Gujarati 11, Prakrit 7, Punjabi 4, Rajasthani 3, Oriya 1, Sindhi 1. Together 3,171.
 
 | This copy was printed | New books |
 | --------------------- | --------: |
 | before 1500           |        86 |
 | 1500s                 |     1,010 |
-| 1600s                 |     3,122 |
-| 1700s                 |    10,670 |
-| 1800 to 1849          |    14,152 |
-| 1850 to 1899          |    54,869 |
-| 1900 to 1930          |    66,091 |
+| 1600s                 |     3,133 |
+| 1700s                 |    10,677 |
+| 1800 to 1849          |    14,220 |
+| 1850 to 1899          |    55,355 |
+| 1900 to 1930          |    67,269 |
 
 | Main genre                       | New books |
 | -------------------------------- | --------: |
 | Biography                        |    22,108 |
 | Travel                           |    13,676 |
-| History                          |    13,211 |
+| History                          |    13,212 |
 | Religion                         |    12,901 |
-| Poetry                           |     8,662 |
+| Poetry                           |     8,664 |
 | Novels and Stories               |     7,181 |
-| Law and Politics                 |     6,161 |
+| Law and Politics                 |     6,162 |
 | Philosophy                       |     5,962 |
-| Language and Learning            |     5,914 |
+| Language and Learning            |     5,915 |
 | Drama                            |     5,613 |
 | Science and Nature               |     5,475 |
+| India and Asia                   |     5,318 |
 | Arts and Music                   |     4,286 |
-| India and Asia                   |     3,574 |
 | Children                         |     3,419 |
 | Essays and Magazines             |     3,407 |
-| Health and Medicine              |     3,250 |
+| Health and Medicine              |     3,251 |
 | Society and Everyday Life        |     3,049 |
 | Business and Money               |     2,889 |
 | Sports and Games                 |     2,608 |
@@ -179,6 +179,53 @@ Drawn with a fixed random seed, not picked by hand.
 | 1826 | [The cabinet-maker and upholsterer's guide: being a complete drawing book, in which will be comprised …](https://archive.org/details/cabinetmakerupho00smit)            | George Smith                                      | English  | Arts and Music                   |
 | 1776 | [Poems on witty subjects in Congress](https://archive.org/details/poemsonwittysubj00elle)                                                                               | William Ellery                                    | English  | Humour                           |
 | 1720 | [Relations de la Louisiane, et du fleuve Mississipi: où l'on voit l'état de ce grand païs & les avantages …](https://archive.org/details/cihm_27970)                    | J.-Frédéric Bernard                               | French   | Travel                           |
+
+## 40 random books in Indian languages without a subject
+
+Open Library names no subject for these 1,742 books. They are only under "India and Asia" and in their language filter. Every other rule is the same for them. Drawn with a fixed random seed, not picked by hand.
+
+| Year | Title                                                                                                                                         | Writer                                            | Language |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | -------- |
+| 1842 | [Selections from the Mahabharata](https://archive.org/details/selectionsfromma00john)                                                         | Francis Johnson (orientalist)                     | Sanskrit |
+| 1908 | [Nallūrp purāṇam](https://archive.org/details/gc-sh19-0104)                                                                                   | Caṭakōparāmānujācāriyar                           | Tamil    |
+| 1922 | [ANANDA RANGARATCHAANDAMU](https://archive.org/details/anandarangaratch025836mbp)                                                             | LAXMANA                                           | Telugu   |
+| 1908 | [ANDRIKA THAGASTYA BALABHARATHAMU](https://archive.org/details/andrikathagastya025985mbp)                                                     | K.SRINIVASARAO                                    | Telugu   |
+| 1930 | [Langamansa Shastriya Vachana Pathashale](https://archive.org/details/kuh.ag.412.111175)                                                      | W. Burns                                          | Kannada  |
+| 1891 | [Mu'in al-arvah](https://archive.org/details/muinalarvah00jaha)                                                                               | Jahan-ara Bigam                                   | Urdu     |
+| 1844 | [Qurán: maulavi Abdul Qádir ká tarjuma, zubán i urdú men, aur háshiye nasára musannif ke](https://archive.org/details/quranmaulaviabdu00unse) | Dihlavī 'Abd al-Kādir ibn Walī Allāh              | Urdu     |
+| 1924 | [Kavya Kusumavali -Part-2](https://archive.org/details/kavyakusumavalip020712mbp)                                                             | V.P.Kavulu                                        | Telugu   |
+| 1896 | [Dharma Sthapakaru](https://archive.org/details/kuh.ag.1483.111346)                                                                           | R.H.Deshapande                                    | Kannada  |
+| 1925 | [Dashakumara Charitramu](https://archive.org/details/dashakumarachari019205mbp)                                                               | Ketana                                            | Telugu   |
+| 1892 | [ஸ்ரீ சுதரிசனகிரி புராணம்](https://archive.org/details/srcutaricaakirip00evir)                                                                   | Ē.Vē. Irāmānuja Nāvalar                           | Tamil    |
+| 1925 | [Sakalathatva Dharpanamu](https://archive.org/details/sakalathatvadhar022799mbp)                                                              | S.Naagadhasa                                      | Telugu   |
+| 1927 | [Gruha Pravesham](https://archive.org/details/gruhapravesham019952mbp)                                                                        | Ravindranath Tagore                               | Telugu   |
+| 1930 | [Caraka Samhita](https://archive.org/details/carakasamhita018788mbp)                                                                          | Suhsma                                            | Telugu   |
+| 1923 | [Tapati Samvaranamu](https://archive.org/details/tapatisamvaranam024257mbp)                                                                   | Kakarla Kondala Rao                               | Telugu   |
+| 1852 | [The only way to be saved. Bengali Lorenzo Snow](https://archive.org/details/onlywaytobesaved17snow)                                          | Lorenzo 1814-1901 Snow                            | Bengali  |
+| 1926 | [Modannana Tamma](https://archive.org/details/rbanms.4814.modannanatamma0000kuve)                                                             | Kuvempu                                           | Kannada  |
+| 1882 | [A Grammar Of The Modern Kannada Language](https://archive.org/details/rbanms.26612.grammarofmodernk0000kris)                                 | Kri Shnamacharya                                  | Kannada  |
+| 1889 | [Aadhrashriibhaashhyamu](https://archive.org/details/10796aadhrashrii034324mbp)                                                               | bhagavadraamaanujaachaaryulu                      | Telugu   |
+| 1909 | [Pushpa Bana Vilasa](https://archive.org/details/pushpabanavilasa022489mbp)                                                                   | Venkata Raya Shastra                              | Telugu   |
+| 1928 | [Ramadasacharitra](https://archive.org/details/rbanms.3266.ramadasacharitra0000srir)                                                          | Sri Ramabha Ktashiromani                          | Tamil    |
+| 1910 | [History Of Japan](https://archive.org/details/historyofjapan020143mbp)                                                                       | Nanduri Muthi Raju                                | Telugu   |
+| 1883 | [திருவாய்மொழி ஆறாம் பத்து](https://archive.org/details/31761121116164)                                                                           | Nammāḻvār                                         | Tamil    |
+| 1912 | [Civappirakācaப் peruntiraṭṭu (kuṟuntiraṭṭuṭaṉ)](https://archive.org/details/gc-sh1-0274)                                                      | Kō. Vaṭivēlu ceṭṭiyār; maṅkalam caṇmuka mutaliyār | Tamil    |
+| 1869 | [Tukārāmabāvācyā abhaṅgāñcī gāthā](https://archive.org/details/tukaramabavacyaa01tuka)                                                        | Tukārāma                                          | Marathi  |
+| 1928 | [Manamohini Or Karee Mosadi Hendathi](https://archive.org/details/kuh.ag.1016.037180)                                                         | Keshva Thanaya                                    | Kannada  |
+| 1902 | [Mahārāṇi Bāyajābāīsāheba Śinde](https://archive.org/details/mahribyajbshebai00para)                                                          | Parasnis, Dattatraya Balwant, rao bahadur         | Marathi  |
+| 1915 | [Śrīmanmahābhāratam](https://archive.org/details/rmanmahbhratam04maha)                                                                        | Mahadeva Gaṅgādhara Bākre                         | Sanskrit |
+| 1887 | [Varuṣāti nūl, aṟupatu varuṣa palaṉ, kauḷi nūl](https://archive.org/details/gc-sh3-0012)                                                      | Kuppucāmi Nāyuṭu                                  | Tamil    |
+| 1926 | [SRI MAAYA VADOTPATTI KRAMAMU](https://archive.org/details/srimaayavadotpat023837mbp)                                                         | KOLACHALAM SRINIVAS                               | Telugu   |
+| 1904 | [Savāniḥ 'umrī Ḥaẓ̤rat 'uliyā malikah mu'aẓẓimah](https://archive.org/details/savniumrazratuli00zaku)                                          | Muḥammad Ẓ̲akāʼullāh                               | Urdu     |
+| 1905 | [சூரபத்ம நாடகம்](https://archive.org/details/31761115162083)                                                                                    | Vaṭivēlu Mutaliyār                                | Tamil    |
+| 1895 | [Ilm-i Iláh-i Baibal](https://archive.org/details/ilmiilahibaibal00neel)                                                                      | F. L. Neeld                                       | Urdu     |
+| 1929 | [SRI CHANDRAGUPTHA](https://archive.org/details/srichandraguptha023760mbp)                                                                    | J.SATYANARAYANAMURTHIGARU                         | Telugu   |
+| 1921 | [Karavara Jilleya Varnaneyu](https://archive.org/details/kuh.ag.752.110797)                                                                   | Hanumant Govindarao Deshpande                     | Kannada  |
+| 1897 | [Shriimadbasavared'di charitraashht'a chatvaarin'shatkan'damulu](https://archive.org/details/10579shriimadbas034121mbp)                       | viiramallu kaashanna kavi                         | Telugu   |
+| 1927 | [Halluru](https://archive.org/details/kuh.ag.672.paraameshegemath0000kuve)                                                                    | Kuvempu                                           | Kannada  |
+| 1907 | [Tiruppati Veṅṭēsvarar Tērvaṇṭikkāl Carittiram](https://archive.org/details/gc-sh4-0158)                                                      | Cuppurāya Ayyar                                   | Tamil    |
+| 1913 | [Pirapōta cantirōtaya vacaṉam (allatu meyññāṉa viḷakkam)](https://archive.org/details/gc-sh1-0140)                                            | Tiruvēṅkaṭa svāmikal                              | Tamil    |
+| 1899 | [ஸ்ரீவிஷ்ணுஸஹஸ்ரநாம பாஷ்யம்](https://archive.org/details/srviusahasranmap00srpa)                                                                    | Šrī Paṭṭar                                        | Tamil    |
 
 ## Famous Books
 
@@ -563,18 +610,18 @@ Of 1,198,734 works with an open scan:
 
 | Reason                                            |   Works |
 | ------------------------------------------------- | ------: |
-| Good, but not among the best 150,000              | 454,337 |
-| No subject                                        | 349,677 |
+| Good, but not among the best 151,750              | 454,329 |
+| No subject, and not in an Indian language         | 347,830 |
 | A report, catalogue, law or list                  |  82,504 |
 | No named author                                   |  49,224 |
-| The same work twice in Open Library               |  41,869 |
+| The same work twice in Open Library               |  41,893 |
 | We already have it from Gutenberg                 |  39,039 |
-| Damaged letters in the title                      |  14,824 |
-| A round year, such as 1800, that nothing confirms |   6,636 |
-| Printed before the author could write             |   5,605 |
+| Damaged letters in the title                      |  14,831 |
+| A round year, such as 1800, that nothing confirms |   6,676 |
+| Printed before the author could write             |   5,637 |
 | Has an ISBN, so it is a newer edition             |   1,826 |
 | No language                                       |   1,622 |
-| The title names a later year                      |   1,073 |
+| The title names a later year                      |   1,075 |
 | More than 60 works by one author                  |     383 |
 | The publisher is newer than the year              |     104 |
 | No title                                          |      11 |
