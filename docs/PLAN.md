@@ -20,6 +20,9 @@ Quiet Place is a free e-library for web, Android and iOS. It uses only public-do
 
 3. Book files, 200 books first
 4. Design system, covers, home, browse, book page, keyword search
+
+   **4B. Openly licensed comics.** [Pepper&Carrot](https://www.peppercarrot.com) and the picture books of [StoryWeaver](https://storyweaver.org.in), with the credit line that their licences ask for.
+
 5. Reader
 6. Accounts, shelves, highlights, notes, stats
 7. Search by meaning, similar books, published scores
