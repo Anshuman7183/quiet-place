@@ -1,6 +1,6 @@
-# Stage 2B: the new books, to look at before the live load
+# Stage 2B: the new books
 
-Made on 29 December 2026 from the rehearsal on a throwaway database. Nothing here is live yet.
+Made on 29 December 2026 from the last rehearsal. The same books were loaded into the live database that day.
 
 ## The mix
 
