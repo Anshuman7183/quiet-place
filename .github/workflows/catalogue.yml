@@ -230,6 +230,11 @@ jobs:
           else
             uv run --locked quiet-place-pipeline catalogue --data ../data
           fi
+      - name: Show the size of the live database
+        if: env.LIVE == 'true'
+        env:
+          LIVE_DB_URL: ${{ secrets.PIPELINE_DB_URL }}
+        run: psql "$LIVE_DB_URL" --no-psqlrc --quiet --file supabase/checks/sizes.sql
 
       # Saved even if the load failed, so that a retry does not download again.
       - name: Read the date of the saved copy
