@@ -3,7 +3,8 @@
 import re
 import unicodedata
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from statistics import median
 
 from quiet_place_pipeline.gutenberg import RawBook
 
@@ -116,6 +117,34 @@ def certain_death_years(
     return certain
 
 
+# ---------------------------------------------------------------- downloads
+
+SIDE = 5
+MANY_DOWNLOADS = 5_000
+
+
+def downloaded_by_robots(downloads: Mapping[int, int]) -> set[int]:
+    """Books whose download count comes from a program that fetched them one by one.
+
+    In December 2026 the books 78004 to 78127 had about 24,400 downloads each,
+    and the books on both sides about 300. Readers don't do that. So a book is on
+    this list if it has many downloads and at least 4 of the 5 books before it, or
+    after it, have nearly the same number of downloads as each other.
+    """
+    numbers = sorted(downloads)
+    counts = [downloads[number] for number in numbers]
+    found: set[int] = set()
+    for place, number in enumerate(numbers):
+        if counts[place] < MANY_DOWNLOADS:
+            continue
+        for side in (counts[max(0, place - SIDE) : place], counts[place + 1 : place + 1 + SIDE]):
+            middle = median(side) if len(side) == SIDE else 0
+            alike = sum(abs(count - middle) <= middle * 0.1 for count in side)
+            if middle >= MANY_DOWNLOADS and alike >= SIDE - 1:
+                found.add(number)
+    return found
+
+
 # ---------------------------------------------------------------- the rest
 
 _AUTOMATIC = "(This is an automatically generated summary.)"
@@ -135,7 +164,16 @@ def reading_ease_score(text: str | None) -> float | None:
     return float(match[1]) if match else None
 
 
-def for_search(text: str) -> str:
-    """Small letters without accents, so "Gîtâ" is found by "gita"."""
+_SIGNS_AND_ARTICLE = re.compile(r"^\W*(?:(?:the|an?)\b\W*)?")
+
+
+def plain(text: str) -> str:
+    """Small letters without accents."""
     letters = unicodedata.normalize("NFKD", text)
     return "".join(c for c in letters if not unicodedata.combining(c)).lower()
+
+
+def sort_key(text: str, length: int) -> str:
+    """The first letters, for sorting by ABC: "The Iliad" is under "iliad"."""
+    small = plain(text)
+    return (_SIGNS_AND_ARTICLE.sub("", small) or small)[:length]

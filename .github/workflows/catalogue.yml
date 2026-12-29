@@ -7,6 +7,18 @@ on:
   # The "Run workflow" button.
   workflow_dispatch:
     inputs:
+      source:
+        description: Which books
+        type: choice
+        default: gutenberg
+        options:
+          - gutenberg
+          - open-library-dump
+          - open-library-scans
+          - open-library
+      size:
+        description: How many books to take from Open Library at most
+        default: '151750'
       target:
         description: Where to load the catalogue
         type: choice
@@ -22,18 +34,45 @@ on:
 permissions:
   contents: read
 
-concurrency: catalogue
+# Only one load at a time.
+concurrency: ${{ startsWith(inputs.source, 'open-library-') && inputs.source || 'catalogue' }}
 
 env:
+  OPEN_LIBRARY: ${{ inputs.source == 'open-library' }}
+  SIZE: ${{ inputs.size }}
   LIVE: ${{ github.event_name == 'schedule' || inputs.target == 'live' || github.event.label.name == 'load catalogue' }}
 
 jobs:
+  # Open Library's dump and the list of open scans, read by hand a few times a year.
+  open-library-files:
+    if: startsWith(inputs.source, 'open-library-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.14.0
+          enable-cache: true
+      - run: uv run --locked quiet-place-pipeline ${{ inputs.source }} --data ../data
+        working-directory: pipeline
+      - run: ls -lh data
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data
+          key: ${{ inputs.source }}-${{ github.run_id }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.source }}
+          path: data
+          retention-days: 3
+
   catalogue:
     if: >-
-      github.event_name != 'pull_request' ||
+      !startsWith(inputs.source, 'open-library-') && github.event_name != 'pull_request' ||
       contains(fromJSON('["rehearse catalogue", "load catalogue"]'), github.event.label.name)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     # A throwaway database for the rehearsal. It disappears with the job.
     services:
       postgres:
@@ -59,6 +98,19 @@ jobs:
           path: data
           key: gutenberg-none
           restore-keys: gutenberg-
+      # The newest files from the two jobs above.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.OPEN_LIBRARY == 'true'
+        with:
+          path: data
+          key: open-library-dump-none
+          restore-keys: open-library-dump-
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.OPEN_LIBRARY == 'true'
+        with:
+          path: data
+          key: open-library-scans-none
+          restore-keys: open-library-scans-
 
       - name: Rehearse on the throwaway database
         if: env.LIVE == 'false'
@@ -68,25 +120,74 @@ jobs:
           PIPELINE_DB_URL: postgresql://pipeline@localhost/postgres
         run: |
           bash supabase/checks/prepare.sh
-          (cd pipeline && time uv run --locked quiet-place-pipeline catalogue --data ../data)
+          # As on the live database. It changes how Postgres runs a search.
+          psql --quiet --command "alter system set random_page_cost = 1.1"
+          cd pipeline
+          time uv run --locked quiet-place-pipeline catalogue --data ../data
+          if [ "$OPEN_LIBRARY" = true ]; then
+            time uv run --locked quiet-place-pipeline open-library --data ../data --size "$SIZE"
+          fi
+          cd ..
           psql --quiet --command "vacuum analyze"
           psql --quiet --file supabase/checks/sizes.sql
-          # The live database often has to read from disk. This one must too.
-          docker restart ${{ job.services.postgres.id }}
-          sudo sysctl --quiet vm.drop_caches=3
-          until pg_isready --quiet; do sleep 1; done
+          # The live database has little memory and a slow disk. On 29 December 2026
+          # it read about 20 MB a second after a quiet hour. So this one starts with
+          # an empty memory, and its disk may not be faster than that.
+          container=${{ job.services.postgres.id }}
+          partition=$(findmnt --noheadings --output SOURCE --target /var/lib/docker)
+          disk=$(lsblk --noheadings --nodeps --output MAJ:MIN "/dev/$(lsblk --noheadings --nodeps --output PKNAME "$partition")" | xargs)
+          restart() {
+            docker restart "$container"
+            until pg_isready --quiet; do sleep 1; done
+            sudo sysctl --quiet vm.drop_caches=3
+            limits=$(find /sys/fs/cgroup -type d -name "*$container*" | head -1)/io.max
+            echo "$disk rbps=20971520" | sudo tee "$limits"
+          }
+          echo "=== Without lists of common words"
+          psql --quiet --command "create table saved as table public.common_words" --command "truncate public.common_words"
+          restart
+          psql --quiet --file supabase/checks/first_search.sql
+          psql --quiet --command "insert into public.common_words table saved" --command "drop table saved" --command "analyze public.common_words"
+          echo "=== With them"
+          restart
+          psql --quiet --file supabase/checks/first_search.sql
           psql --quiet --file supabase/checks/search.sql
+          echo "$disk rbps=max" | sudo tee "$limits"
           echo "=== A week later, every download count has changed"
-          psql --quiet --command "update public.book_popularity set popularity = popularity + 1"
+          psql --quiet --command "update public.book_filters set popularity = popularity + 1 where book_id < 1000000000"
           psql --quiet --command "vacuum analyze"
           psql --quiet --file supabase/checks/sizes.sql
+
+      - name: List what was chosen
+        if: env.LIVE == 'false' && env.OPEN_LIBRARY == 'true'
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+        run: psql --quiet --file supabase/checks/chosen_books.sql
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.LIVE == 'false' && env.OPEN_LIBRARY == 'true'
+        with:
+          name: chosen-books
+          path: chosen-books.csv
+          retention-days: 7
+      - name: Open 300 random links as a visitor
+        if: env.LIVE == 'false' && env.OPEN_LIBRARY == 'true'
+        working-directory: pipeline
+        env:
+          PIPELINE_DB_URL: postgresql://pipeline@localhost/postgres
+        run: uv run --locked quiet-place-pipeline check-links --count 300
 
       - name: Load the live database
         if: env.LIVE == 'true'
         working-directory: pipeline
         env:
           PIPELINE_DB_URL: ${{ secrets.PIPELINE_DB_URL }}
-        run: uv run --locked quiet-place-pipeline catalogue --data ../data
+        run: |
+          if [ "$OPEN_LIBRARY" = true ]; then
+            uv run --locked quiet-place-pipeline open-library --data ../data --size "$SIZE"
+          else
+            uv run --locked quiet-place-pipeline catalogue --data ../data
+          fi
 
       # Saved even if the load failed, so that a retry does not download again.
       - name: Read the date of the saved copy
@@ -94,7 +195,7 @@ jobs:
         id: copy
         run: echo "date=$(cat data/downloaded-on.txt || true)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: always() && steps.copy.outputs.date && !endsWith(steps.saved.outputs.cache-matched-key, steps.copy.outputs.date)
+        if: always() && env.OPEN_LIBRARY != 'true' && steps.copy.outputs.date && !endsWith(steps.saved.outputs.cache-matched-key, steps.copy.outputs.date)
         with:
           path: data
           key: gutenberg-${{ steps.copy.outputs.date }}

@@ -1,10 +1,11 @@
-"""Turns Gutenberg's raw records into the rows Quiet Place stores."""
+"""The rows Quiet Place stores, and how Gutenberg's raw records become them."""
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from importlib.resources import files
 
 from quiet_place_pipeline import clean
-from quiet_place_pipeline.genres import genres_of
+from quiet_place_pipeline.genres import Genre, genres_of
 from quiet_place_pipeline.gutenberg import RawBook
 from quiet_place_pipeline.rights import MAIN_ROLES, decide
 
@@ -30,7 +31,7 @@ NOT_A_NAME = {49, 116, 216}
 class Person:
     id: int
     name: str
-    original_name: str
+    original_name: str | None  # only if it is written differently
     birth_year: int | None
     death_year: int | None
 
@@ -49,30 +50,68 @@ class Credit:
         return self.person_id not in NOT_A_NAME
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Book:
     id: int
     title: str
-    original_title: str | None
     language: str
-    release_date: str | None
-    rights: str
-    summary: str | None
-    summary_source: str | None
-    reading_ease: float | None
-    popularity: int
-    genres: tuple[str, ...]  # the first one is the main genre
-    host_status: str
-    host_reason: str
-    search_text: str
-    search_subjects: str
+    popularity: int  # readers in the last 30 days
+    genres: tuple[Genre, ...]  # the first one is the main genre
     credits: tuple[Credit, ...]
+    writers: str  # their names, for searching
+    subjects: tuple[str, ...] = ()
+    summary: str | None = None
+    summary_source: str | None = None
+    writer_year: int | None = None
+    author_key: str = ""  # for sorting: "austen, jane"
+    is_famous: bool = False
+    host_status: str = "link_only"
+    # Only Gutenberg's books have these.
+    original_title: str | None = None
+    release_date: str | None = None
+    rights: str | None = None
+    host_reason: str | None = None
+    reading_ease: float | None = None
+    # Only Open Library's books have these.
+    scan_id: str | None = None
+    print_year: int | None = None
+
+
+# A book's id says where it comes from. Gutenberg's numbers stay as they are, and
+# Open Library's work OL45804W becomes 1000045804. The same goes for people.
+FIRST_OPEN_LIBRARY_ID = 1_000_000_000
 
 
 @dataclass(frozen=True)
 class Catalogue:
+    """All books of one source."""
+
     books: list[Book]
     people: list[Person]
+    first_id: int = 0  # or FIRST_OPEN_LIBRARY_ID
+
+    @property
+    def ids(self) -> tuple[int, int]:
+        """The first and the last id this source may use."""
+        return self.first_id, self.first_id + FIRST_OPEN_LIBRARY_ID - 1
+
+
+def writer_year(credits: Iterable[Credit]) -> int | None:
+    """The middle of the first writer's working life, to sort books by period.
+
+    It is the year they were 40, or the year they died if they were younger. If
+    only the year of death is known, it is 20 years before that.
+    """
+    by_role = sorted(
+        (c for c in credits if c.role in MAIN_ROLES), key=lambda c: MAIN_ROLES.index(c.role)
+    )
+    for credit in by_role[:1]:
+        if credit.birth_year is not None:
+            at_40 = credit.birth_year + 40
+            return at_40 if credit.death_year is None else min(at_40, credit.death_year)
+        if credit.death_year is not None:
+            return credit.death_year - 20
+    return None
 
 
 def build(
@@ -86,18 +125,30 @@ def build(
         person.id: Person(
             id=person.id,
             name=clean.display_name(person.name),
-            original_name=person.name,
+            original_name=person.name if clean.display_name(person.name) != person.name else None,
             birth_year=person.birth_year,
             death_year=death_years.get(person.id),
         )
         for record in texts
         for person in record.people
     }
-    books = [_book(record, people, current_year) for record in texts]
+    famous = famous_ids()
+    # A count made by robots says nothing about readers, so it counts as none.
+    robots = clean.downloaded_by_robots({record.id: record.downloads for record in texts})
+    texts = [replace(r, downloads=0) if r.id in robots else r for r in texts]
+    books = [_book(record, people, famous, current_year) for record in texts]
     return Catalogue(books, list(people.values()))
 
 
-def _book(record: RawBook, people: dict[int, Person], current_year: int) -> Book:
+def famous_ids() -> frozenset[int]:
+    """The Famous Books collection: a list we have checked by hand."""
+    text = (files("quiet_place_pipeline") / "famous_books.txt").read_text(encoding="utf-8")
+    return frozenset(int(line.split()[0]) for line in text.splitlines() if line[:1].isdigit())
+
+
+def _book(
+    record: RawBook, people: dict[int, Person], famous: frozenset[int], current_year: int
+) -> Book:
     credits = tuple(
         dict.fromkeys(  # a person can be listed twice in the same role
             Credit(
@@ -112,25 +163,32 @@ def _book(record: RawBook, people: dict[int, Person], current_year: int) -> Book
     decision = decide(record.rights, credits, current_year)
     title = clean.clean_title(record.title)
     summary, summary_source = clean.clean_summary(record.summary)
-    names = [people[c.person_id].name for c in credits if c.role in MAIN_ROLES]
-    genres = genres_of(record.bookshelves, record.subjects, record.library_classes)
+    language = record.languages[0] if record.languages else "und"
+    genres = genres_of(
+        record.subjects,
+        book_classes=record.library_classes,
+        shelves=record.bookshelves,
+        language=language,
+    )
+    first = min(credits, key=lambda c: (*MAIN_ROLES, c.role).index(c.role), default=None)
     return Book(
         id=record.id,
         title=title,
         original_title=record.title if record.title != title else None,
-        language=record.languages[0] if record.languages else "und",
+        language=language,
         release_date=record.release_date,
         rights=record.rights,
         summary=summary,
         summary_source=summary_source,
+        subjects=tuple(record.subjects),
         reading_ease=clean.reading_ease_score(record.reading_ease),
         popularity=record.downloads,
-        genres=tuple(genre.id for genre in genres),
+        genres=tuple(genres),
         host_status=decision.status,
         host_reason=decision.reason,
-        search_text=clean.for_search(" ".join([title, *names])),
-        search_subjects=clean.for_search(
-            " ".join([*record.subjects, *(f"{g.name} {g.also_called}" for g in genres)])
-        ),
+        writers=" ".join(people[c.person_id].name for c in credits if c.role in MAIN_ROLES),
+        writer_year=writer_year(credits),
+        author_key=next((p.name for p in record.people if first and p.id == first.person_id), ""),
+        is_famous=record.id in famous,
         credits=credits,
     )

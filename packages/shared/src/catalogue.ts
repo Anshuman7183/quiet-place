@@ -17,7 +17,8 @@ export type PersonRole = z.infer<typeof personRoleSchema>
 export const personSchema = z.object({
   id: z.int().positive(),
   name: z.string().min(1),
-  original_name: z.string().min(1),
+  // Only if Gutenberg writes the name in another way.
+  original_name: z.string().min(1).nullable(),
   // Negative years are BC, for example -347 for Plato.
   birth_year: z.int().nullable(),
   death_year: z.int().nullable(),
@@ -36,21 +37,29 @@ export const bookSchema = z.object({
   title: z.string().min(1),
   original_title: z.string().nullable(),
   language: z.string().min(2),
+  source: z.enum(['gutenberg', 'open_library']),
+  source_id: z.string().min(1),
   release_date: z.iso.date().nullable(),
-  rights: z.string(),
+  rights: z.string().nullable(),
   summary: z.string().nullable(),
   // "gutenberg_automatic" means a machine wrote it, and the site must say so.
-  summary_source: z.enum(['gutenberg', 'gutenberg_automatic']).nullable(),
+  summary_source: z
+    .enum(['gutenberg', 'gutenberg_automatic', 'open_library'])
+    .nullable(),
+  subjects: z.string().nullable(),
   reading_ease: z.number().nullable(),
   word_count: z.int().nonnegative().nullable(),
   primary_genre: z.string().nullable(),
   host_status: hostStatusSchema,
-  host_reason: z.string(),
+  host_reason: z.string().nullable(),
   content_revision: z.string().nullable(),
+  // Only for books from Open Library: archive.org/details/<scan_id>.
+  scan_id: z.string().nullable(),
+  print_year: z.int().nullable(),
 })
 export type Book = z.infer<typeof bookSchema>
 
-/** One row from the search_books function. */
+/** One book in the answer of the search_catalogue function. */
 export const searchResultSchema = bookSchema
   .pick({
     id: true,
@@ -58,23 +67,55 @@ export const searchResultSchema = bookSchema
     language: true,
     primary_genre: true,
     host_status: true,
+    source: true,
+    scan_id: true,
+    print_year: true,
   })
   .extend({
     authors: z.array(z.string()),
     popularity: z.int().nonnegative(),
+    is_similar: z.boolean(),
   })
 export type SearchResult = z.infer<typeof searchResultSchema>
 
 const countsByName = z.record(z.string(), z.int().nonnegative())
 
-/** The one row in catalogue_stats, written by the pipeline. */
+/** The whole answer of search_catalogue. A missing option has no books. */
+export const searchAnswerSchema = z.object({
+  total: z.int().nonnegative(),
+  similar: z.int().nonnegative(),
+  counts: z.partialRecord(
+    z.enum([
+      'genres',
+      'languages',
+      'lived',
+      'printed',
+      'places',
+      'ease',
+      'extras',
+    ]),
+    countsByName,
+  ),
+  books: z.array(searchResultSchema),
+})
+export type SearchAnswer = z.infer<typeof searchAnswerSchema>
+
+/** The answer of the read_book function: one book with its people and genres. */
+export const bookPageSchema = bookSchema.extend({
+  popularity: z.int().nonnegative(),
+  is_famous: z.boolean(),
+  genres: z.array(z.string()),
+  people: z.array(
+    personSchema
+      .pick({ name: true, birth_year: true, death_year: true })
+      .extend({ role: personRoleSchema }),
+  ),
+})
+export type BookPage = z.infer<typeof bookPageSchema>
+
+/** The one row in catalogue_stats, written by the pipeline after each load. */
 export const catalogueStatsSchema = z.object({
-  counts: z.object({
-    books: z.int().nonnegative(),
-    genres: countsByName,
-    languages: countsByName,
-    host_status: countsByName,
-  }),
+  counts: z.object({ books: z.int().nonnegative() }),
   updated_at: z.string(),
 })
 export type CatalogueStats = z.infer<typeof catalogueStatsSchema>

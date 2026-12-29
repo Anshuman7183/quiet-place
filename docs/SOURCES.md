@@ -30,9 +30,51 @@ Rules read on 27 December 2026 from [offline catalogs](https://www.gutenberg.org
 | Subjects, library class, bookshelves     | yes | yes | Genres and search                                              |
 | Person number                            | no  | yes | The id in `people`                                             |
 | Rights                                   | no  | yes | Copyright decision                                             |
-| Downloads in the last 30 days            | no  | yes | `book_popularity`                                              |
+| Downloads in the last 30 days            | no  | yes | `book_filters`                                                 |
 | Reading ease score                       | no  | yes | `reading_ease`. Missing for about 5%                           |
 | Summary                                  | no  | yes | Missing for about 2%. 98% are marked "automatically generated" |
 | Word count                               | no  | no  | Left empty until Stage 3                                       |
 
 **The two files disagree about uncertain years.** The CSV writes "1931?", but the RDF file writes a plain number for the same person. For 77 people that would make a guess look like a fact, so a death year counts as known only if both files give the same year without a question mark.
+
+## Open Library
+
+Read on 28 December 2026: [data dumps](https://openlibrary.org/developers/dumps), [licensing](https://openlibrary.org/developers/licensing), and the [same data as Parquet files](https://huggingface.co/datasets/open-index/open-library).
+
+**What the pages say**
+
+- The dumps are made once a month, for people who want all the data. The website's API is not meant for that.
+- "The Internet Archive does not assert any new copyright or other proprietary rights over any of the material in the Open Library database." It adds that there may be existing rights in some contributions.
+- The Parquet copy is marked CC0 1.0. It is made by other people from the official dump of February 2026.
+
+**What we do**
+
+- Read the Parquet copy (version `099e7bd9`), only the columns we need. Nothing is asked from openlibrary.org.
+- Do this by hand, at most a few times a year.
+- Show "Description by the volunteers of Open Library" under each description, and never write one ourselves.
+
+**What the data contains:** 1,712,166 editions with a scan and a print year from 1400 to 1930, belonging to 1,431,743 works. Many years are false. "18--" was stored as 1800: where the author's birth year is known, half of the books "of 1800" are by people born later.
+
+## Internet Archive
+
+Read on 28 December 2026: [search help](https://archive.org/help/aboutsearch.htm), [metadata API](https://archive.org/developers/md-read.html), and the page for [bots](https://archive.org/developers/bots.html).
+
+**What we do**
+
+- Ask the documented scraping API for the list of scans that are open: a text, linked to Open Library, dated up to the last allowed year, and without the mark `access-restricted-item`, which means "only for borrowing". On 28 December 2026 that gave 1,684,869 scans.
+- One request at a time, 10,000 scans for each, with a pause, a generic client name, and a longer pause when asked.
+- Before a load, check 300 random scans the way a visitor who is not logged in would open them. If fewer than 98% open, the job fails.
+- Copy no scan, page or cover. A book page links to `https://archive.org/details/...`.
+
+## Comics
+
+Read on 28 and 29 December 2026.
+
+| Source                                                 | What we found                                                                                                                                           | What we do                                          |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| [Pepper&Carrot](https://www.peppercarrot.com)          | CC BY 4.0, by David Revoy. 39 episodes in an official list. The site asks not to use AI on the pictures                                                 | Nothing yet. The owner decides                      |
+| [StoryWeaver](https://storyweaver.org.in)              | Picture books in 259 languages and dialects. Its official feed for library apps lists 17,892 titles, 17,876 under CC BY 4.0 and 16 in the public domain | Nothing yet. The owner decides                      |
+| [Digital Comic Museum](https://digitalcomicmuseum.com) | No written permission for collecting, and it refuses automated visits                                                                                   | A link on the page "More free comics", nothing else |
+| [Comic Book Plus](https://comicbookplus.com)           | No written permission for collecting, and it refuses automated visits                                                                                   | A link on the page "More free comics", nothing else |
+
+Marvel, DC, manga and other comics that are still under copyright are never added.

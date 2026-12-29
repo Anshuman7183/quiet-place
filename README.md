@@ -6,7 +6,7 @@
 
 A free library of public-domain books for the web, and later for Android and iOS.
 
-**Status: in progress.** The foundation is being built. There is a placeholder home page, and a catalogue of Project Gutenberg's text books with keyword search. No book can be read here yet. See [the plan](docs/PLAN.md) and [the progress](docs/PROGRESS.md).
+**Status: in progress.** The foundation is being built. There is a placeholder home page, and a catalogue with keyword search, filters and a page for each book. Its books come from Project Gutenberg and, as links to scans, from the Internet Archive. No book can be read here yet. See [the plan](docs/PLAN.md) and [the progress](docs/PROGRESS.md).
 
 ## How it fits together
 
@@ -59,7 +59,7 @@ pnpm lint; pnpm format:check; pnpm typecheck; pnpm test; pnpm build
 cd services/api
 uv run ruff check .; uv run ruff format --check .; uv run pyright; uv run pytest
 cd ../../pipeline
-uv run ruff check .; uv run ruff format --check .; uv run python -m pyright; uv run pytest
+uv run ruff check .; uv run ruff format --check .; uv run python -m pyright; uv run python -m pytest
 ```
 
 GitHub Actions runs these on every pull request and on `main`. It also builds the Docker image, tests the database access rules, and scans the whole history for secrets.

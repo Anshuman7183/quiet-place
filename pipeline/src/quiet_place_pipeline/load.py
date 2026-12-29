@@ -1,5 +1,10 @@
-"""Writes the catalogue to the database."""
+"""Writes the books of one source to the database.
 
+Gutenberg's weekly job and Open Library's rare one both come through here. Each
+may only add, change and delete rows with its own ids.
+"""
+
+import math
 from collections.abc import Iterable
 from itertools import batched
 from typing import Any, LiteralString
@@ -9,11 +14,13 @@ from psycopg import sql
 from psycopg.types.json import Jsonb
 
 from quiet_place_pipeline.catalogue import Book, Catalogue
+from quiet_place_pipeline.clean import sort_key
 from quiet_place_pipeline.genres import GENRES, OTHER
 
 BATCH = 5_000
 MAX_SHRINK = 0.05
-JOB = "catalogue"
+# The free plan stops at 500 MB. Later stages need some of that.
+MAX_MEGABYTES = 400
 
 type Connection = psycopg.Connection[tuple[Any, ...]]
 
@@ -22,24 +29,47 @@ class CatalogueShrankError(Exception):
     """The new file has far fewer books than the last one, so it is not trusted."""
 
 
+class DatabaseTooBigError(Exception):
+    """With these books the database would leave too little room."""
+
+
 def save(database_url: str, catalogue: Catalogue, counts: dict[str, Any]) -> None:
-    """Load everything in one transaction and record the run.
+    """Load all books of one source in one transaction and record the run.
 
     If anything fails, the catalogue stays exactly as it was.
     """
     with psycopg.connect(database_url, autocommit=True) as db:
         row = db.execute(
-            "insert into public.pipeline_runs (name) values (%s) returning id", [JOB]
+            "insert into public.pipeline_runs (name) values (%s) returning id",
+            ["open library" if catalogue.first_id else "catalogue"],
         ).fetchone()
         assert row is not None  # noqa: S101  # insert ... returning always gives a row
         try:
-            check_size(db, len(catalogue.books))
+            check_books(db, catalogue)
             with db.transaction():
-                write(db, catalogue, counts)
+                write(db, catalogue)
+                check_megabytes(db)
         except Exception as error:
             finish(db, row[0], "failed", {"error": type(error).__name__})
             raise
         finish(db, row[0], "succeeded", counts)
+
+
+def gutenberg_titles(database_url: str) -> list[tuple[str, list[str]]]:
+    """Every title from Gutenberg with its writers, to find books we already have."""
+    with psycopg.connect(database_url) as db:
+        return db.execute(
+            "select b.title, array_agg(p.name) from public.books b"
+            " join public.book_people bp on bp.book_id = b.id and bp.role <> 'other'"
+            " join public.people p on p.id = bp.person_id"
+            " where b.source = 'gutenberg' group by b.id"
+        ).fetchall()
+
+
+def scan_ids(database_url: str) -> list[str]:
+    with psycopg.connect(database_url) as db:
+        rows = db.execute("select scan_id from public.books where scan_id is not null").fetchall()
+    return [row[0] for row in rows]
 
 
 def finish(db: Connection, run_id: int, status: str, counts: dict[str, Any]) -> None:
@@ -50,16 +80,28 @@ def finish(db: Connection, run_id: int, status: str, counts: dict[str, Any]) -> 
     )
 
 
-def check_size(db: Connection, new_total: int) -> None:
-    row = db.execute("select count(*) from public.books").fetchone()
-    old_total = row[0] if row else 0
+def check_books(db: Connection, catalogue: Catalogue) -> None:
+    first, last = catalogue.ids
+    if not all(first <= row.id <= last for row in (*catalogue.books, *catalogue.people)):
+        raise ValueError("A book or a person has an id that belongs to the other source.")
+    row = db.execute(
+        "select count(*) from public.books where id between %s and %s", [first, last]
+    ).fetchone()
+    old_total, new_total = row[0] if row else 0, len(catalogue.books)
     if new_total == 0 or old_total - new_total >= old_total * MAX_SHRINK > 0:
         raise CatalogueShrankError(f"{old_total} books before, {new_total} now. Nothing changed.")
 
 
-def write(db: Connection, catalogue: Catalogue, counts: dict[str, Any]) -> None:
+def check_megabytes(db: Connection) -> None:
+    row = db.execute("select pg_database_size(current_database()) / 1048576").fetchone()
+    if row and row[0] > MAX_MEGABYTES:
+        raise DatabaseTooBigError(f"{row[0]} MB, the limit is {MAX_MEGABYTES}. Nothing changed.")
+
+
+def write(db: Connection, catalogue: Catalogue) -> None:
     books = catalogue.books
-    upsert(db, "genres", ["id", "name"], [(g.id, g.name) for g in (*GENRES, OTHER)])
+    genres = (*GENRES, OTHER)
+    upsert(db, "genres", ["id", "name", "number"], [(g.id, g.name, g.number) for g in genres])
     upsert(
         db,
         "people",
@@ -67,61 +109,133 @@ def write(db: Connection, catalogue: Catalogue, counts: dict[str, Any]) -> None:
         [(p.id, p.name, p.original_name, p.birth_year, p.death_year) for p in catalogue.people],
     )
     upsert(db, "books", BOOK_COLUMNS, map(book_row, books))
-    upsert(db, "book_popularity", ["book_id", "popularity"], [(b.id, b.popularity) for b in books])
-    replace_links(
-        db,
-        "book_people",
-        ["book_id", "person_id", "role"],
-        [(b.id, c.person_id, c.role) for b in books for c in b.credits],
-    )
-    replace_links(
-        db, "book_genres", ["book_id", "genre_id"], [(b.id, g) for b in books for g in b.genres]
-    )
+    upsert(db, "book_filters", FILTER_COLUMNS, map(filter_row, books))
+    save_search_words(db, books)
+    replace_credits(db, catalogue)
 
-    # Books and people that Gutenberg has removed.
-    db.execute("delete from public.books where id <> all(%s)", [[b.id for b in books]])
-    db.execute("delete from public.people where id <> all(%s)", [[p.id for p in catalogue.people]])
-    db.execute("delete from public.genres where id <> all(%s)", [[g.id for g in (*GENRES, OTHER)]])
-    db.execute(
-        "insert into public.catalogue_stats (counts) values (%s)"
-        " on conflict (only_row) do update set counts = excluded.counts, updated_at = now()",
-        [Jsonb(counts)],
-    )
+    # Books and people that this source has removed, and genres we no longer use.
+    for table, rows in (("books", books), ("people", catalogue.people)):
+        db.execute(
+            sql.SQL("delete from {} where id between %s and %s and id <> all(%s)").format(
+                sql.Identifier("public", table)
+            ),
+            [*catalogue.ids, [row.id for row in rows]],
+        )
+    db.execute("delete from public.genres where id <> all(%s)", [[g.id for g in genres]])
+    db.execute("select public.refresh_search_tables()")
+    db.execute("select public.refresh_common_words()")
+    db.execute(SAVE_COUNTS)
 
 
 BOOK_COLUMNS = [
     *("id", "title", "original_title", "language", "release_date", "rights", "summary"),
-    *("summary_source", "reading_ease", "primary_genre", "host_status"),
-    *("host_reason", "search_text", "search_subjects"),
+    *("summary_source", "reading_ease", "primary_genre", "host_status", "host_reason"),
+    *("scan_id", "print_year", "subjects"),
+]
+FILTER_COLUMNS = [
+    *("book_id", "genres", "popularity", "writer_year", "print_year", "reading_ease"),
+    *("has_summary", "is_famous", "language", "title_key", "author_key"),
 ]
 
 
 def book_row(b: Book) -> tuple[Any, ...]:
+    # The subjects are shown when there is no summary. Otherwise they only take room.
+    subjects = None if b.summary else "; ".join(b.subjects) or None
     return (
         *(b.id, b.title, b.original_title, b.language, b.release_date, b.rights, b.summary),
-        *(b.summary_source, b.reading_ease, b.genres[0], b.host_status),
-        *(b.host_reason, b.search_text, b.search_subjects),
+        *(b.summary_source, b.reading_ease, b.genres[0].id, b.host_status, b.host_reason),
+        *(b.scan_id, b.print_year, subjects),
     )
+
+
+def filter_row(b: Book) -> tuple[Any, ...]:
+    ease = None if b.reading_ease is None else math.floor(b.reading_ease)
+    return (
+        *(b.id, sum(1 << g.number for g in b.genres), b.popularity, b.writer_year, b.print_year),
+        *(ease, b.summary is not None, b.is_famous, b.language),
+        *(sort_key(b.title, 20), sort_key(b.author_key, 12)),
+    )
+
+
+def save_search_words(db: Connection, books: Iterable[Book]) -> None:
+    """The word lists for searching: "A" marks title and writers, "C" marks subjects."""
+    for batch in batched(books, BATCH):
+        db.execute("create temporary table incoming (book_id integer, main text, other text)")
+        copy_rows(
+            db,
+            ["book_id", "main", "other"],
+            (
+                (
+                    b.id,
+                    f"{b.title} {b.writers}",
+                    " ".join([*b.subjects, *(f"{g.name} {g.also_called}" for g in b.genres)]),
+                )
+                for b in batch
+            ),
+        )
+        db.execute("""
+            insert into public.book_search as old
+            select book_id,
+              setweight(to_tsvector('english'::regconfig, public.plain(main)), 'A')
+              || setweight(to_tsvector('english'::regconfig, public.plain(other)), 'C')
+            from incoming
+            on conflict (book_id) do update set search_words = excluded.search_words
+            where old.search_words <> excluded.search_words
+        """)
+        drop_temporary(db)
+
+
+# The totals the website shows, for both sources together.
+SAVE_COUNTS = """
+    with counts as (select public.search_catalogue() -> 'counts' as by_option)
+    insert into public.catalogue_stats (counts)
+    select jsonb_build_object(
+      'books', (select count(*) from public.books),
+      'people', (select count(*) from public.people),
+      'genres', by_option -> 'genres',
+      'languages', by_option -> 'languages',
+      'places', by_option -> 'places',
+      'host_status', (
+        select jsonb_object_agg(host_status, books)
+        from (select host_status, count(*) as books from public.books group by 1) s
+      )
+    )
+    from counts
+    on conflict (only_row) do update set counts = excluded.counts, updated_at = now()
+"""
 
 
 def names(columns: Iterable[str], prefix: LiteralString = "") -> sql.Composed:
     return sql.SQL(", ").join(sql.SQL(prefix) + sql.Identifier(column) for column in columns)
 
 
-def copy_to_temporary(db: Connection, table: str, columns: list[str], rows: Iterable[Any]) -> None:
+def copy_rows(db: Connection, columns: list[str], rows: Iterable[Any]) -> None:
     """Fill the temporary table "incoming". COPY is the fastest way into Postgres."""
-    db.execute("drop table if exists incoming")
-    db.execute(
-        sql.SQL(
-            "create temporary table incoming on commit drop as select {} from {} limit 0"
-        ).format(names(columns), sql.Identifier("public", table))
-    )
     with (
         db.cursor() as cursor,
         cursor.copy(sql.SQL("copy incoming ({}) from stdin").format(names(columns))) as copy,
     ):
         for row in rows:
             copy.write_row(row)
+
+
+def copy_to_temporary(db: Connection, table: str, columns: list[str], rows: Iterable[Any]) -> None:
+    """Make "incoming" look like the real table, and fill it."""
+    db.execute(
+        sql.SQL("create temporary table incoming as select {} from {} limit 0").format(
+            names(columns), sql.Identifier("public", table)
+        )
+    )
+    copy_rows(db, columns, rows)
+
+
+def drop_temporary(db: Connection) -> None:
+    """Empty it first: a dropped table keeps its disk space until the transaction ends.
+
+    Without this, a load needed twice the room, and the limit of the free plan is close.
+    """
+    db.execute("truncate incoming")
+    db.execute("drop table incoming")
 
 
 def upsert(db: Connection, table: str, columns: list[str], rows: Iterable[Any]) -> None:
@@ -142,19 +256,26 @@ def upsert(db: Connection, table: str, columns: list[str], rows: Iterable[Any]) 
     for batch in batched(rows, BATCH):
         copy_to_temporary(db, table, columns, batch)
         db.execute(statement)
+        drop_temporary(db)
 
 
-def replace_links(db: Connection, table: str, columns: list[str], rows: Iterable[Any]) -> None:
-    """Make a link table match the new rows, changing only what is different."""
-    copy_to_temporary(db, table, columns, rows)
-    target = sql.Identifier("public", table)
-    db.execute(
-        sql.SQL(
-            "delete from {} as old where not exists (select from incoming where ({}) = ({}))"
-        ).format(target, names(columns, "incoming."), names(columns, "old."))
+def replace_credits(db: Connection, catalogue: Catalogue) -> None:
+    """Make book_people match this source's books, changing only what is different."""
+    columns = ["book_id", "person_id", "role"]
+    copy_to_temporary(
+        db,
+        "book_people",
+        columns,
+        [(b.id, c.person_id, c.role) for b in catalogue.books for c in b.credits],
     )
     db.execute(
-        sql.SQL("insert into {} ({}) select {} from incoming on conflict do nothing").format(
-            target, names(columns), names(columns)
-        )
+        "delete from public.book_people old where book_id between %s and %s and not exists ("
+        " select from incoming i"
+        " where (i.book_id, i.person_id, i.role) = (old.book_id, old.person_id, old.role))",
+        catalogue.ids,
     )
+    db.execute(
+        "insert into public.book_people (book_id, person_id, role)"
+        " select book_id, person_id, role from incoming on conflict do nothing"
+    )
+    drop_temporary(db)

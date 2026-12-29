@@ -52,25 +52,78 @@ A book that names no author, translator or editor stays link-only, because we do
 
 ## Genres from a table of rules
 
-`genres.py` maps Gutenberg's shelves, subjects and library classes to 21 genres. The first match in the list is the main genre, and fiction and non-fiction use separate rules.
-It is easy to read, easy to correct and gives the same answer every time, which an AI model would not. 0.4% of books fall in "Other", because Gutenberg has not classified them yet.
+`genres.py` turns subjects, library classes and shelves into 37 genres with plain rules. Each clue gives points, a book gets every genre with a clue, and the one with the most points is its main genre.
+It is easy to read, easy to correct and gives the same answer every time, which an AI model would not.
+Two causes made most mistakes in Stage 2: "Art" was found inside "Military art and science", and Gutenberg's old volunteer shelves put War and Peace under "Opera". Now a topic must stand at the start of a subject, and those shelves are not used.
 
-## Download counts in their own table
+## Filters are bits in a small table
 
-Almost every download count changes each week, and Postgres copies a whole row to change one number. With the count inside `books`, one weekly update grew the catalogue from 213 to 351 MB.
-In `book_popularity` the same update adds 5 MB.
+`book_filters` has one short row for each book, with its genres and other facts as the bits of two numbers. Postgres checks bits much faster than it joins tables.
+`book_kinds` says how many books share the same genres, facts and language, so counting without search words reads a few thousand rows and not every book.
+Popularity is in this table too, because it changes every week, and Postgres copies a whole row to change one number.
+
+## Counts for each option ignore that filter's own choice
+
+With Poetry chosen, the other genres still show how many books they would add. Otherwise they would all show 0. The other filters do count, so an option with 0 really leads nowhere and can be grey.
+The counts are exact and come from the same query as the books.
 
 ## Search inside Postgres
 
-`search_books` first looks for books with every word, using Postgres full-text search. With fewer than 20 hits it also looks for similar spellings in titles and names, using trigrams. Popular books get a small bonus.
-Common words such as "the" are left out of the spelling step, because they look like almost every title and ran into the 3-second limit. A search with only common words finds books with exactly that title.
+`search_catalogue` first looks for books with every word, using Postgres full-text search. With fewer than 20 hits it looks for each word with one wrong letter (two in long words) in the table `known_words`, which holds the words of all titles and names.
+Before, similar spellings were found with trigrams, which look at pieces of words. That is why "premchand" gave Pride and Prejudice. Now an unknown word finds nothing, and the site says so.
 There is no extra search service to run or pay for. It does not understand meaning. That comes in Stage 7.
 
-## Search has its own small table and a limit
+## The most common words have their list of books ready
 
-Searches with many matches, such as "history", read thousands of large book rows from disk and ran into the 3-second limit. `book_search` holds only what a search needs, 29 MB instead of 145 MB, and a trigger keeps it in step with `books`.
-The similar-spelling step runs only when a word has at least 4 letters, and it stops after 5,000 books. A limit of 1,000 was faster, but "charles dikens" lost Dickens, because every Charles looks similar.
-A table of distinct words would take 5 MB, but it cannot speed up exact searches such as "man" or "history". So it was not needed.
+"history" is in 80,000 books. To find them, the search read the whole table `book_search`, 74 MB. The free machine has little memory, so after a quiet hour that took 4 seconds or more, and Supabase stops a visitor's request after 3. On 29 December 2026 the first five broad searches in a row failed.
+Now `common_words` holds a list of books for each word that is in at least 2,000 books, like the index at the back of a book. It takes 10 MB. A rarer word needs no list, because the search then reads only a small part of the big table.
+A search may also take 8 seconds, so a slow moment gives late books and not an error.
+
+## The database wakes itself
+
+The machine is small and moves memory that nobody uses to its slow disk. So every two minutes a job inside the database, `keep_search_awake`, runs two broad searches. That keeps the small tables ready that every search needs. It uses pg_cron, which costs nothing.
+We measured the first searches after a quiet hour on 29 December 2026. With no change, the first five failed. With the lists of common words, only the very first failed. With the job and a faster search, none failed, and the slowest took 3 seconds.
+One run takes 1.3 seconds on average, so the machine is busy with it for about 1% of the time. The runs we measured read nothing from disk. If it ever uses too much, `select cron.unschedule('keep-search-awake')` stops it.
+
+## New books are links only
+
+The books from Open Library are scans at the Internet Archive. We store what they are and link to them, and copy no scan and no text. So the rules for hosting don't apply, and 150,000 books take little room.
+
+## Ids of new books start at one billion
+
+The id of a book from Open Library is 1,000,000,000 plus its work number there. Gutenberg would need a billion books to reach it. The same goes for people.
+Each load may only touch ids of its own source, so the weekly Gutenberg job cannot change or delete the new books. Ids and links from Stage 2 stay as they are.
+
+## Which new books are chosen
+
+About 650,000 works pass every rule, and about 150,000 fit. Points decide: views of the scan in the last month, number of editions, readers who saved it, a description, and subjects people read for pleasure. Stories and books from before 1800 get a bonus, because there are fewer of them. Societies as authors and books with no genre lose points.
+Every usable book in an Indian language and every comic is in, whatever its points. Many Indian-language books have no subject in Open Library. They are in too, only under "India and Asia", because without a subject any other genre would be a guess. One author can have 60 books at most.
+The points are my choice, not a science. They are one short function, `points`, so they are easy to change.
+
+## The same book from two sources
+
+A new book is left out if we have it from Gutenberg: the same surname, and one title is the start of the other, without articles and subtitles. A title of one short word, such as "Poems", must be equal. If only the first three letters of the surname agree, as in Tolstoy and Tolstoi, the title must have three words and be equal.
+This removes a few books that only share the start of a title. The other way round, readers would see many doubles.
+
+## Popularity from two sources
+
+Gutenberg counts downloads and the Archive counts views, both for the last 30 days. We keep both numbers as they are and sort them together. Half of the Gutenberg books have more than 541, and half of the new ones have more than 32, so Gutenberg's mostly come first. That suits us, because they have summaries and will open here.
+Robots are taken out. The Gutenberg books 78004 to 78127 had about 24,400 downloads each, next to neighbours with 300, so their number counts as 0. For a scan, the last month counts for 1/24 of all its views at most.
+
+## Famous Books is a fixed list
+
+`famous_books.txt` has 313 books, one edition of each work. 300 come from Gutenberg's download numbers on 28 December 2026. A book must also have 50 editions on Open Library, or be a well-known translation checked by hand, because download numbers alone let in dictionaries and magazines.
+The other 13, such as Gitanjali and Othello, were added by hand. Everyone knows them, but one month of downloads left them out.
+It is a file and not a weekly calculation, so the list does not jump around and a person has looked at it.
+
+## Robots stay out of filters and book pages
+
+`robots.ts` asks robots not to open catalogue addresses with search words or filters, and no book page. There are 230,326 book pages and endless mixes of filters, and each opening costs a database query and some of Vercel's free limits.
+The plain catalogue page stays open to them. Book pages open again in Stage 4, when they are cached. It is a request, so only polite robots follow it.
+
+## When the writer lived
+
+A book has the period in which its first author was 40, or died, if younger. For someone with only a death year we take 20 years before it. Without any year the book is in no period.
 
 ## The pipeline has its own database login
 
