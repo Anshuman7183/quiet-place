@@ -4,69 +4,69 @@ Made on 29 December 2026 from the rehearsal on a throwaway database. Nothing her
 
 ## The mix
 
-150,000 new books. 6,721 have a description by volunteers of Open Library.
+150,000 new books. 6,710 have a description by volunteers of Open Library.
 
 | Language   | New books |
 | ---------- | --------: |
-| English    |   111,254 |
-| French     |    13,350 |
-| German     |     9,566 |
-| Italian    |     4,189 |
-| Spanish    |     2,735 |
-| Latin      |     2,582 |
+| English    |   111,251 |
+| French     |    13,337 |
+| German     |     9,572 |
+| Italian    |     4,205 |
+| Spanish    |     2,730 |
+| Latin      |     2,579 |
 | Portuguese |       855 |
 | Telugu     |       625 |
-| Dutch      |       533 |
+| Dutch      |       534 |
 | Russian    |       404 |
 | Sanskrit   |       289 |
-| Chinese    |       258 |
-| 117 others |     3,360 |
+| Chinese    |       257 |
+| 117 others |     3,362 |
 
 Indian languages: Telugu 625, Sanskrit 289, Urdu 224, Marathi 81, Kannada 57, Hindi 46, Tamil 46, Bengali 20, Pali 11, Malayalam 8, Gujarati 7, Prakrit 5, Punjabi 4, Oriya 1, Sindhi 1. Together 1,425.
 
 | This copy was printed | New books |
 | --------------------- | --------: |
 | before 1500           |        86 |
-| 1500s                 |     1,011 |
-| 1600s                 |     3,123 |
-| 1700s                 |    10,699 |
-| 1800 to 1849          |    14,148 |
-| 1850 to 1899          |    54,854 |
-| 1900 to 1930          |    66,079 |
+| 1500s                 |     1,010 |
+| 1600s                 |     3,122 |
+| 1700s                 |    10,670 |
+| 1800 to 1849          |    14,152 |
+| 1850 to 1899          |    54,869 |
+| 1900 to 1930          |    66,091 |
 
 | Main genre                       | New books |
 | -------------------------------- | --------: |
-| Biography                        |    22,069 |
-| Travel                           |    13,687 |
-| History                          |    13,194 |
-| Religion                         |    12,906 |
-| Poetry                           |     8,673 |
+| Biography                        |    22,108 |
+| Travel                           |    13,676 |
+| History                          |    13,211 |
+| Religion                         |    12,901 |
+| Poetry                           |     8,662 |
 | Novels and Stories               |     7,181 |
-| Law and Politics                 |     6,163 |
-| Philosophy                       |     5,968 |
-| Language and Learning            |     5,915 |
-| Drama                            |     5,626 |
-| Science and Nature               |     5,467 |
-| Arts and Music                   |     4,272 |
-| India and Asia                   |     3,580 |
-| Children                         |     3,420 |
-| Essays and Magazines             |     3,408 |
-| Health and Medicine              |     3,255 |
-| Society and Everyday Life        |     3,047 |
-| Business and Money               |     2,890 |
-| Sports and Games                 |     2,609 |
-| Food and Cooking                 |     2,382 |
+| Law and Politics                 |     6,161 |
+| Philosophy                       |     5,962 |
+| Language and Learning            |     5,914 |
+| Drama                            |     5,613 |
+| Science and Nature               |     5,475 |
+| Arts and Music                   |     4,286 |
+| India and Asia                   |     3,574 |
+| Children                         |     3,419 |
+| Essays and Magazines             |     3,407 |
+| Health and Medicine              |     3,250 |
+| Society and Everyday Life        |     3,049 |
+| Business and Money               |     2,889 |
+| Sports and Games                 |     2,608 |
+| Food and Cooking                 |     2,380 |
 | Letters and Diaries              |     2,180 |
-| Myths and Folk Tales             |     2,075 |
-| Inventions and Machines          |     1,996 |
-| War and Military                 |     1,887 |
-| Inspiration and Self-Improvement |     1,406 |
+| Myths and Folk Tales             |     2,074 |
+| Inventions and Machines          |     1,999 |
+| War and Military                 |     1,891 |
+| Inspiration and Self-Improvement |     1,404 |
 | Farms and Gardens                |     1,244 |
-| Humour                           |     1,100 |
-| Rare and Early Books             |       653 |
+| Humour                           |     1,098 |
+| Rare and Early Books             |       638 |
 | Comics and Cartoons              |       529 |
 | Short Stories                    |       350 |
-| Other                            |       278 |
+| Other                            |       277 |
 | Science Fiction and Fantasy      |       161 |
 | Adventure                        |       160 |
 | Mystery and Crime                |       148 |
@@ -489,7 +489,7 @@ Drawn with a fixed random seed, not picked by hand.
 
 The rule: the surname is the same, and one title is the start of the other, without articles and subtitles. A start needs two words and ten letters. If only the first three letters of the surname agree, as in Tolstoy and Tolstoi, the title must have three words and be equal. A name in another alphabet is not compared, so there the title of three words must be equal.
 
-50 random examples of the 39,034 books that were left out for this:
+50 random examples of the 39,039 books that were left out for this:
 
 | Left out                                                                                                                               | Writer                            | The Gutenberg book we have                                                                                                 |
 | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -550,18 +550,18 @@ Of 1,198,734 works with an open scan:
 
 | Reason                                            |   Works |
 | ------------------------------------------------- | ------: |
-| Good, but not among the best 150,000              | 454,235 |
-| No subject                                        | 349,791 |
-| A report, catalogue, law or list                  |  82,506 |
+| Good, but not among the best 150,000              | 454,337 |
+| No subject                                        | 349,677 |
+| A report, catalogue, law or list                  |  82,504 |
 | No named author                                   |  49,224 |
-| The same work twice in Open Library               |  41,863 |
-| We already have it from Gutenberg                 |  39,034 |
+| The same work twice in Open Library               |  41,869 |
+| We already have it from Gutenberg                 |  39,039 |
 | Damaged letters in the title                      |  14,824 |
-| A round year, such as 1800, that nothing confirms |   6,635 |
-| Printed before the author could write             |   5,602 |
+| A round year, such as 1800, that nothing confirms |   6,636 |
+| Printed before the author could write             |   5,605 |
 | Has an ISBN, so it is a newer edition             |   1,826 |
 | No language                                       |   1,622 |
 | The title names a later year                      |   1,073 |
-| More than 60 works by one author                  |     384 |
+| More than 60 works by one author                  |     383 |
 | The publisher is newer than the year              |     104 |
 | No title                                          |      11 |
