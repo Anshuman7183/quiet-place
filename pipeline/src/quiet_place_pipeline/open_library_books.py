@@ -29,7 +29,7 @@ from quiet_place_pipeline.genres import INDIAN_LANGUAGES, NOVELS, OTHER, Genre, 
 from quiet_place_pipeline.summaries import (
     MOST_WORKS_WITH_ONE_TEXT,
     OF_ANOTHER_BOOK,
-    READERS_NOTES,
+    ONLY_A_NOTE,
     fits,
 )
 
@@ -280,7 +280,7 @@ def summary(work: Work) -> str | None:
     if (
         work.description is None
         or work.same_text > MOST_WORKS_WITH_ONE_TEXT
-        or work.number in OF_ANOTHER_BOOK | READERS_NOTES
+        or work.number in OF_ANOTHER_BOOK | ONLY_A_NOTE
         or not fits(work.description, known, work.print_year)
     ):
         return None
