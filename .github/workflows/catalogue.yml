@@ -19,6 +19,10 @@ on:
           # Only takes away summaries that a new rule forbids. Loads no books, and
           # has no rehearsal here: it is only for the target "live".
           - summaries
+          # Only for a new rule about scans or years. Changes or removes the wrong
+          # books and loads no others. The rehearsal works on a copy of the live
+          # database, which it only reads.
+          - repair
       size:
         description: How many books to take from Open Library at most
         default: '151750'
@@ -43,6 +47,9 @@ concurrency: ${{ startsWith(inputs.source, 'open-library-') && inputs.source || 
 env:
   OPEN_LIBRARY: ${{ inputs.source == 'open-library' }}
   SUMMARIES: ${{ inputs.source == 'summaries' }}
+  REPAIR: ${{ inputs.source == 'repair' }}
+  # The last three all need the files from Open Library.
+  NEEDS_FILES: ${{ contains(fromJSON('["open-library", "summaries", "repair"]'), inputs.source) }}
   SIZE: ${{ inputs.size }}
   LIVE: ${{ github.event_name == 'schedule' || inputs.target == 'live' || github.event.label.name == 'load catalogue' }}
 
@@ -104,20 +111,20 @@ jobs:
           restore-keys: gutenberg-
       # The newest files from the two jobs above.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: env.OPEN_LIBRARY == 'true' || env.SUMMARIES == 'true'
+        if: env.NEEDS_FILES == 'true'
         with:
           path: data
           key: open-library-dump-none
           restore-keys: open-library-dump-
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: env.OPEN_LIBRARY == 'true' || env.SUMMARIES == 'true'
+        if: env.NEEDS_FILES == 'true'
         with:
           path: data
           key: open-library-scans-none
           restore-keys: open-library-scans-
 
       - name: Rehearse on the throwaway database
-        if: env.LIVE == 'false' && env.SUMMARIES == 'false'
+        if: env.LIVE == 'false' && env.SUMMARIES == 'false' && env.REPAIR == 'false'
         env:
           PGHOST: localhost
           PGUSER: postgres
@@ -181,6 +188,33 @@ jobs:
           PIPELINE_DB_URL: postgresql://pipeline@localhost/postgres
         run: uv run --locked quiet-place-pipeline check-links --count 300
 
+      - name: Rehearse a repair on a copy of the live database
+        if: env.LIVE == 'false' && env.REPAIR == 'true'
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          LIVE_DB_URL: ${{ secrets.PIPELINE_DB_URL }}
+          PIPELINE_DB_URL: postgresql://pipeline@localhost/postgres
+        run: |
+          bash supabase/checks/prepare.sh
+          time bash supabase/checks/copy_live.sh
+          psql --quiet --file supabase/checks/sizes.sql
+          cd pipeline
+          time uv run --locked quiet-place-pipeline open-library-repair --data ../data
+          cd ..
+          psql --quiet --file supabase/checks/repair.sql
+          psql --quiet --command "vacuum analyze" --file supabase/checks/sizes.sql
+          psql --quiet --file supabase/checks/summaries.sql
+          cd pipeline
+          # A second time there is nothing left to do.
+          uv run --locked quiet-place-pipeline open-library-repair --data ../data
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.LIVE == 'false' && env.REPAIR == 'true'
+        with:
+          name: repaired-books
+          path: repaired-books.csv
+          retention-days: 7
+
       - name: Load the live database
         if: env.LIVE == 'true'
         working-directory: pipeline
@@ -189,6 +223,8 @@ jobs:
         run: |
           if [ "$OPEN_LIBRARY" = true ]; then
             uv run --locked quiet-place-pipeline open-library --data ../data --size "$SIZE"
+          elif [ "$REPAIR" = true ]; then
+            uv run --locked quiet-place-pipeline open-library-repair --data ../data
           elif [ "$SUMMARIES" = true ]; then
             uv run --locked quiet-place-pipeline open-library-summaries --data ../data
           else
@@ -201,7 +237,7 @@ jobs:
         id: copy
         run: echo "date=$(cat data/downloaded-on.txt || true)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: always() && env.OPEN_LIBRARY != 'true' && env.SUMMARIES != 'true' && steps.copy.outputs.date && !endsWith(steps.saved.outputs.cache-matched-key, steps.copy.outputs.date)
+        if: always() && env.NEEDS_FILES != 'true' && steps.copy.outputs.date && !endsWith(steps.saved.outputs.cache-matched-key, steps.copy.outputs.date)
         with:
           path: data
           key: gutenberg-${{ steps.copy.outputs.date }}
