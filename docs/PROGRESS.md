@@ -1,19 +1,30 @@
 # Progress
 
-**Current stage: 2B, a bigger library.** Work is on the branch `stage-2b-bigger-library`.
+**Now: books that open the wrong scan.** Work is on the branch `fix-wrong-scans`.
 
-Stages 1 and 2 are finished and on `main` (pull requests [1](https://github.com/Anshuman7183/quiet-place/pull/1) and [2](https://github.com/Anshuman7183/quiet-place/pull/2)). The site is live at https://quiet-place-eight.vercel.app and the AI service at https://quiet-place-ai.onrender.com.
+Stages 1, 2 and 2B and the clean-up of summaries are finished and on `main` (pull requests [1](https://github.com/Anshuman7183/quiet-place/pull/1), [2](https://github.com/Anshuman7183/quiet-place/pull/2), [3](https://github.com/Anshuman7183/quiet-place/pull/3) and [4](https://github.com/Anshuman7183/quiet-place/pull/4)). The site is live at https://quiet-place-eight.vercel.app and the AI service at https://quiet-place-ai.onrender.com.
 
 ## The live catalogue, 29 December 2026
 
 - 230,326 books: 78,576 from Project Gutenberg and 151,750 from Open Library, as links to scans at the Internet Archive
 - 55,455 may be hosted later, 174,871 are link-only, 0 can be read here yet
-- The whole database takes 367.8 MB of the free 500 MB. It was 249.6 MB before this stage
-- The weekly Gutenberg update runs on Mondays. GitHub started the first one on 28 December at 13:31 UTC, 9 hours after its planned time, and it passed
+- 82,545 books have a summary: 77,177 from Project Gutenberg and 5,368 from Open Library
+- The whole database takes about 370 MB of the free 500 MB. It was 249.6 MB before Stage 2B
+- The weekly Gutenberg update runs on Mondays. GitHub started the first one on 28 December at 13:31 UTC, 9 hours after its planned time, and it passed. After the merge of Stage 2B it was started once by hand, and it works with the new tables
+
+## Wrong summaries from Open Library
+
+- [x] The rule is in the pipeline, with tests that use real wrong examples
+- [x] Rehearsal: only summaries change, no other row
+- [x] The owner says yes to the change in the live database
+- [x] Live change on 29 December: 1,268 summaries removed, then 79 and 2 more after reading. 5,368 of 6,717 stay
+- [x] 100 random summaries read next to their titles. None belonged to another book, but 5 only described a single copy, such as its binding. The limit was 3, so all notes of that kind were looked up and removed
+- [x] Another 100 read: 2 wrong, removed too
+- [x] The owner says yes to the merge, and the two temporary steps are out of `catalogue.yml`
 
 ## Stage 2B
 
-Everything is built and rehearsed, and the new catalogue is in the live database since 29 December 2026. The website for it is only in the preview until the merge. [The new books](reviews/stage-2b.md) are listed for a look.
+The new catalogue is in the live database and the new website is live since 29 December 2026. [The new books](reviews/stage-2b.md) are listed for a look.
 
 - [x] A. Bug fixes, each with a test: filters without words, unrelated results, wrong main genres. The slow first search needed four changes to the database, see below
 - [x] B. Open Library: 151,750 books chosen from 1,198,734 works with an open scan. 300 of 300 random links open without logging in
@@ -29,15 +40,12 @@ Everything is built and rehearsed, and the new catalogue is in the live database
 - [x] Every repeated search takes less than 400 ms inside the live database. "history" is the slowest with 378 ms
 - [x] The first search after a quiet hour. At first five broad searches in a row failed. Now none fails, and the slowest took 3 seconds. The job that keeps the search awake stays
 - [x] Report sent, pull request ready
-- [ ] The owner says "merge"
-
-**The merge must come before Monday 4 January 2027.** The weekly job on `main` does not know the new tables, so it fails until the merge. It would change nothing.
+- [x] Merged on 29 December 2026
 
 ## For later stages
 
 - Embeddings for all 230,326 books would take about 175 MB and don't fit next to this catalogue. Stage 7 has to choose which books get one.
-- After the merge, start the weekly job once by hand, to see it work with the new tables before Monday.
-- `search_books` only exists for the website from before Stage 2B. Remove it with a new migration after the merge.
+- `search_books` only exists for the website from before Stage 2B. Remove it with a new migration.
 
 ## For Stage 3
 

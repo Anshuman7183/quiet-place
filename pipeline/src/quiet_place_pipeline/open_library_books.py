@@ -26,6 +26,12 @@ from quiet_place_pipeline.catalogue import (
 )
 from quiet_place_pipeline.clean import plain
 from quiet_place_pipeline.genres import INDIAN_LANGUAGES, NOVELS, OTHER, Genre, genres_of
+from quiet_place_pipeline.summaries import (
+    MOST_WORKS_WITH_ONE_TEXT,
+    OF_ANOTHER_BOOK,
+    ONLY_A_NOTE,
+    fits,
+)
 
 # Open Library uses the three-letter codes of libraries, Gutenberg mostly the
 # two-letter ones. Codes that are not here stay as they are.
@@ -64,6 +70,7 @@ class Work:
     subjects: tuple[str, ...] = ()
     classes: tuple[str, ...] = ()
     description: str | None = None
+    same_text: int = 1  # how many works have this description
     publishers: str = ""
     has_isbn: bool = False
     editions: int = 1
@@ -134,6 +141,7 @@ select cast(regexp_extract(c.work_key, '\\d+') as int) as number,
     as subjects,
   from_json(coalesce(c.lc_classifications, w.lc_classifications), '["varchar"]') as classes,
   coalesce(w.description, c.description) as description,
+  count(*) over (partition by coalesce(w.description, c.description)) as same_text,
   coalesce(c.publishers, '') as publishers, c.has_isbn,
   coalesce(n.editions, 1) as editions, coalesce(k.readers, 0) as readers, c.views
 from chosen c
@@ -160,7 +168,7 @@ def candidates(folder: Path, scans: Path) -> Iterator[Work]:
     while rows := db.fetchmany(20_000):
         for row in rows:
             number, title, subtitle, authors, language, year, scan_id, subjects, classes = row[:9]
-            description, publishers, has_isbn, editions, readers, views = row[9:]
+            description, same_text, publishers, has_isbn, editions, readers, views = row[9:]
             yield Work(
                 number=number,
                 title=clean_title(title or "", subtitle),
@@ -175,6 +183,7 @@ def candidates(folder: Path, scans: Path) -> Iterator[Work]:
                     if (found := _LIBRARY_CLASS.match(name))
                 ),
                 description=clean_description(description),
+                same_text=same_text,
                 publishers=publishers,
                 has_isbn=has_isbn,
                 editions=editions,
@@ -260,6 +269,21 @@ def clean_description(text: str | None) -> str | None:
     if len(text) > LONGEST_DESCRIPTION:
         text = text[:LONGEST_DESCRIPTION].rsplit(" ", 1)[0] + " …"
     return text
+
+
+def summary(work: Work) -> str | None:
+    """The description, if it is about this book. "choose" looks at every description,
+    right or wrong, so this rule never changes which books are listed.
+    """
+    known = " ".join([work.title, *(author.name for author in work.authors), *work.subjects])
+    if (
+        work.description is None
+        or work.same_text > MOST_WORKS_WITH_ONE_TEXT
+        or work.number in OF_ANOTHER_BOOK | ONLY_A_NOTE
+        or not fits(work.description, known, work.print_year)
+    ):
+        return None
+    return work.description
 
 
 # ---------------------------------------------------------------- leaving out
@@ -508,6 +532,7 @@ def to_catalogue(works: Iterable[Work]) -> Catalogue:
             people[person_id] = Person(person_id, a.name, None, a.birth_year, a.death_year)
             credits.append(Credit(person_id, "author", a.birth_year, a.death_year))
         first = work.authors[0].name
+        text = summary(work)
         books.append(
             Book(
                 id=FIRST_OPEN_LIBRARY_ID + work.number,
@@ -518,8 +543,8 @@ def to_catalogue(works: Iterable[Work]) -> Catalogue:
                 credits=tuple(dict.fromkeys(credits)),
                 writers=" ".join(a.name for a in work.authors),
                 subjects=work.subjects,
-                summary=work.description,
-                summary_source="open_library" if work.description else None,
+                summary=text,
+                summary_source="open_library" if text else None,
                 writer_year=writer_year(credits),
                 author_key=first if "," in first else f"{surname(first)} {first}",
                 scan_id=work.scan_id,
@@ -527,3 +552,10 @@ def to_catalogue(works: Iterable[Work]) -> Catalogue:
             )
         )
     return Catalogue(books, list(people.values()), FIRST_OPEN_LIBRARY_ID)
+
+
+def without_summary(works: Iterable[Work]) -> Iterator[tuple[int, str | None]]:
+    """Every book whose description may not be shown, with its subjects to show instead."""
+    for work in works:
+        if work.description and summary(work) is None:
+            yield FIRST_OPEN_LIBRARY_ID + work.number, "; ".join(work.subjects) or None

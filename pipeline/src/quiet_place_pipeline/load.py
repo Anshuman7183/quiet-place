@@ -55,6 +55,37 @@ def save(database_url: str, catalogue: Catalogue, counts: dict[str, Any]) -> Non
         finish(db, row[0], "succeeded", counts)
 
 
+def remove_summaries(database_url: str, books: Iterable[tuple[int, str | None]]) -> int:
+    """Take the summary away from these books of Open Library, and nothing else.
+
+    "books" has ids and subjects. It may have books we don't list. Returns the number of
+    changed books. This is for a new rule about summaries: a full load would need more room.
+    """
+    with psycopg.connect(database_url) as db:
+        db.execute("create temporary table incoming (id integer, subjects text)")
+        copy_rows(db, ["id", "subjects"], books)
+        # The page shows the subjects when there is no summary. The filter "Has a summary"
+        # changes for exactly the same books.
+        changed = db.execute("""
+            with changed as (
+              update public.books b
+              set summary = null, summary_source = null, subjects = i.subjects
+              from incoming i where b.id = i.id and b.summary_source = 'open_library'
+              returning b.id
+            )
+            update public.book_filters f set has_summary = false
+            from changed where f.book_id = changed.id
+        """).rowcount
+        db.execute("select public.refresh_search_tables()")
+        db.execute(
+            "insert into public.pipeline_runs (name, status, counts, finished_at)"
+            " values ('remove summaries', 'succeeded', %s, now())",
+            [Jsonb({"removed": changed})],
+        )
+        check_megabytes(db)
+    return changed
+
+
 def gutenberg_titles(database_url: str) -> list[tuple[str, list[str]]]:
     """Every title from Gutenberg with its writers, to find books we already have."""
     with psycopg.connect(database_url) as db:
