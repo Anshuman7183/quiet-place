@@ -120,8 +120,9 @@ Together this removes 1,349 of 6,717 summaries. By a sample, two thirds of the o
 ## A scan must show its book
 
 Open Library sometimes links a book to the scan of another one. So `right_scan.py` compares title and writer at the Internet Archive with ours. One shared title word or a similar surname is enough, because titles are translated and names have many spellings.
-In the live catalogue this rule and reading the doubtful ones by hand found 578 wrong scans among 151,750. What a person decided is in `scans_read_by_hand.csv` and comes before the rule. A work with another right scan gets that one, and a work without one is not listed.
-The rule can miss a wrong scan that shares a word by chance.
+The Archive's title can be wrong too, mostly for scans by Google. The id of a scan is a second witness: `frausorge00sudegoog` was made from "Frau Sorge" and Sudermann. If the id and the title name different books, the scan is not used until a person has read its first pages.
+What a person decided is in `scans_read_by_hand.csv` and comes before the rule. A work with another right scan gets that one, and a work without one is not listed.
+The rule can miss a wrong scan that shares a word by chance. One id in ten is only a number, and then the title is the only witness.
 
 ## Books that came out after the limit
 

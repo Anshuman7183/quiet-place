@@ -264,7 +264,8 @@ def test_reads_the_best_open_scan_of_each_work(tmp_path: Path) -> None:
 
 
 def books_with_wrong_scans(folder: Path) -> Path:
-    """The favourite scan of the Moon and the only one of the Sun show other books."""
+    """The two favourite scans of the Moon and the only one of the Sun show other books.
+    The Archive's title is right for the second one, but its id names another book."""
     mary = '["/authors/OL2A"]'
     rest = ('["Sky"]', None, None, None, False)
     return dump(
@@ -272,6 +273,7 @@ def books_with_wrong_scans(folder: Path) -> Path:
         editions=[
             ("/e/1", "Moon", None, "/works/OL7W", None, "treatise00law", 1890, '["eng"]', *rest),
             ("/e/2", "Moon", None, "/works/OL7W", None, "moonbook00grey", 1892, None, *rest),
+            ("/e/5", "Moon", None, "/works/OL7W", None, "oldmusic00browgoog", 1891, None, *rest),
             ("/e/3", "Sun", None, "/works/OL8W", None, "harbour00dues", 1889, '["eng"]', *rest),
             ("/e/4", "Stars", None, "/works/OL9W", None, "stars00grey", 1891, '["eng"]', *rest),
         ],
@@ -282,6 +284,7 @@ def books_with_wrong_scans(folder: Path) -> Path:
         ],
         scans=[
             "treatise00law,900,90000,A treatise on contracts,Henry Brown",
+            "oldmusic00browgoog,90,9000,The Moon,Mary Grey",
             "moonbook00grey,9,900,The Moon,Mary Grey",
             "harbour00dues,9,900,Rates of the harbour,Henry Brown",
             "stars00grey,9,900,The Stars,Mary Grey",
@@ -291,7 +294,11 @@ def books_with_wrong_scans(folder: Path) -> Path:
 
 def test_a_scan_of_another_book_is_never_chosen(tmp_path: Path) -> None:
     db = open_files(books_with_wrong_scans(tmp_path), tmp_path / "scans.csv")
-    assert wrong_scans(db) == {(7, "treatise00law"), (8, "harbour00dues")}
+    assert wrong_scans(db) == {
+        (7, "treatise00law"),
+        (7, "oldmusic00browgoog"),
+        (8, "harbour00dues"),
+    }
     # The record of the right scan has no language, but the other one of that work has.
     found = [(w.number, w.scan_id, w.print_year, w.language) for w in candidates(db)]
     assert found == [(7, "moonbook00grey", 1892, "en"), (9, "stars00grey", 1891, "en")]

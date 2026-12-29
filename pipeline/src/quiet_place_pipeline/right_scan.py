@@ -3,6 +3,10 @@
 Open Library sometimes ties a book to the scan of another one. "Yachtsman's omnibus"
 opened a treatise on international law. The Internet Archive knows the title and the
 writers of each scan, so both can be compared with ours.
+
+The Archive's title can be wrong too. The id of the scan is a second witness, because
+it is made from the title and the writer. If the two name different books, nobody knows
+what the scan shows until a person reads its first pages.
 """
 
 import csv
@@ -81,6 +85,32 @@ def _surnames(names: str) -> set[str]:
     return found
 
 
+# frausorge00sudegoog: "Frau Sorge", volume 00, Sudermann, scanned by Google
+_ID = re.compile(r"([a-z]{6,}?)(?:\d{4}|\d{2})([a-z]{2,4})")
+_NO_WRITER = frozenset(["unse", "unkn", "goog"])
+SAME_LETTERS = 0.4
+
+
+def id_names_another_book(scan: str, scan_title: str, scan_writers: str) -> bool:
+    """Whether the id fits neither the title nor a writer. Many ids are only a number."""
+    match = _ID.match(scan)
+    if not match or not scan_title or not _is_latin(scan_title):
+        return False
+    letters, writer = match.groups()
+    words = set(_words(f"{scan_title} {scan_writers}"))
+    if writer not in _NO_WRITER and any(word[:3] == writer[:3] for word in words):
+        return False
+    if sum(_part_in_id(word, letters) for word in words) >= SAME_LETTERS * len(letters):
+        return False
+    # Some ids lost letters: ipanrbcun00cunnrich is "The Ipané", by R. B. Cunninghame.
+    return not _alike(letters, "".join(_words(scan_title))[: len(letters)], SAME_SPELLING)
+
+
+def _part_in_id(word: str, letters: str) -> int:
+    """How many letters of the word are in the id. Its last word is often cut off."""
+    return next((n for n in range(len(word), 3, -1) if word[:n] in letters), 0)
+
+
 def _alphabets_differ(a: str, b: str) -> bool:
     return bool(a and b) and _is_latin(a) != _is_latin(b)
 
@@ -112,4 +142,8 @@ def is_right(
     """What a person decided comes first, then the rule."""
     known = read_by_hand()
     decided = known.get((work, scan), known.get((work, "")))
-    return same_book(title, writers, scan_title, scan_writers) if decided is None else decided
+    if decided is not None:
+        return decided
+    return same_book(title, writers, scan_title, scan_writers) and not id_names_another_book(
+        scan, scan_title, scan_writers
+    )
