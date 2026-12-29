@@ -73,9 +73,10 @@ The counts are exact and come from the same query as the books.
 Before, similar spellings were found with trigrams, which look at pieces of words. That is why "premchand" gave Pride and Prejudice. Now an unknown word finds nothing, and the site says so.
 There is no extra search service to run or pay for. It does not understand meaning. That comes in Stage 7.
 
-## The database wakes itself
+## Keeping the search awake, only if it helps
 
-The first broad search after a quiet hour took up to 5 seconds, although nothing was read from disk. Most likely the small free machine moves unused memory away. A job inside the database reads the search tables every two minutes, with pg_cron, which costs nothing.
+The first broad search after a quiet hour took up to 5 seconds, although nothing was read from disk. Most likely the small free machine moves unused memory away. A job inside the database could read the search tables every two minutes, with pg_cron.
+Whether that helps, only the live database can tell. So the new catalogue goes live without the job, and we measure the first search. Then we add the job and measure again. It stays only if the first search is clearly faster and the job uses little of the free disk and CPU.
 
 ## New books are links only
 
