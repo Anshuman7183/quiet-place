@@ -79,6 +79,7 @@ ABOUT_THE_SCAN = [
     "Digitized as part of the PALNI Collaboratively Preserving Rare Scholarship in Religiously"
     " Affiliated Libraries LSTA Grant Project. Oxford sermons.",
     "[8], 41, [1] p. ; 22 cm. Closely trimmed. Sermons from the Stockton Axson Collection.",
+    "Oxford sermons\n\nThis is a reproduction of a book published before 1923.",
 ]
 
 SERMONS = replace(OTHER_BOOKS[3], description=None)
