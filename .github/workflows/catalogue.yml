@@ -35,6 +35,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 # Only one load at a time.
 concurrency: ${{ startsWith(inputs.source, 'open-library-') && inputs.source || 'catalogue' }}
@@ -115,7 +116,17 @@ jobs:
           key: open-library-scans-none
           restore-keys: open-library-scans-
 
-      # Temporary, for the change of 29 December 2026: fills the database with the
+      # Temporary, for the change of 29 December 2026. The saved files belong to the
+      # branch of Stage 2B, and GitHub does not share them with this one.
+      - name: Get the Open Library files that filled the live database
+        if: env.SUMMARIES == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 52388323639 --name open-library-dump --dir data
+          gh run download 52386750279 --name open-library-scans --dir data
+          ls -lh data
+      # Temporary too: fills the database with the
       # pipeline that filled the live one, so that it has the same wrong summaries.
       - name: Rehearse taking summaries away
         if: env.LIVE == 'false' && env.SUMMARIES == 'true'
@@ -125,17 +136,18 @@ jobs:
           PGOPTIONS: --client-min-messages=warning
           PIPELINE_DB_URL: postgresql://pipeline@localhost/postgres
         run: |
+          set -o pipefail
           bash supabase/checks/prepare.sh
           git fetch --quiet --depth 1 origin 2c356308a5b4ce8fcaba39168542de3113de7164
           git worktree add --quiet ../before FETCH_HEAD
           cd ../before/pipeline
-          uv run --locked quiet-place-pipeline catalogue --data "$GITHUB_WORKSPACE/data" | tail -2
-          uv run --locked quiet-place-pipeline open-library --data "$GITHUB_WORKSPACE/data" --size "$SIZE" | tail -2
+          uv run --locked quiet-place-pipeline catalogue --data "$GITHUB_WORKSPACE/data" | tail -3
+          uv run --locked quiet-place-pipeline open-library --data "$GITHUB_WORKSPACE/data" --size "$SIZE" | tail -3
           cd "$GITHUB_WORKSPACE"
           psql --quiet --command "vacuum analyze"
           echo "=== Before"
           psql --quiet --file supabase/checks/sizes.sql
-          psql --quiet --file supabase/checks/summaries.sql | head -40
+          psql --quiet --file supabase/checks/summaries.sql | sed -n 1,25p
           psql --quiet --command "create schema saved" \
             --command "create table saved.books as table public.books" \
             --command "create table saved.book_filters as table public.book_filters" \
