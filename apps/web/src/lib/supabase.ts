@@ -13,7 +13,8 @@ export async function readDatabase(
   const query = new URLSearchParams(params)
   const response = await fetch(`${url}/rest/v1/${path}?${query}`, {
     headers: { apikey: key },
-    signal: AbortSignal.timeout(5_000),
+    // The search may take 8 seconds, everything else 3.
+    signal: AbortSignal.timeout(9_000),
   })
   if (!response.ok) throw new Error(`Database answered ${response.status}`)
   return response.json()

@@ -128,11 +128,29 @@ jobs:
           cd ..
           psql --quiet --command "vacuum analyze"
           psql --quiet --file supabase/checks/sizes.sql
-          # The live database often has to read from disk. This one must too.
-          docker restart ${{ job.services.postgres.id }}
-          sudo sysctl --quiet vm.drop_caches=3
-          until pg_isready --quiet; do sleep 1; done
+          # The live database has little memory and a slow disk. On 29 December 2026
+          # it read about 20 MB a second after a quiet hour. So this one starts with
+          # an empty memory, and its disk may not be faster than that.
+          container=${{ job.services.postgres.id }}
+          partition=$(findmnt --noheadings --output SOURCE --target /var/lib/docker)
+          disk=$(lsblk --noheadings --nodeps --output MAJ:MIN "/dev/$(lsblk --noheadings --nodeps --output PKNAME "$partition")" | xargs)
+          restart() {
+            docker restart "$container"
+            until pg_isready --quiet; do sleep 1; done
+            sudo sysctl --quiet vm.drop_caches=3
+            limits=$(find /sys/fs/cgroup -type d -name "*$container*" | head -1)/io.max
+            echo "$disk rbps=20971520" | sudo tee "$limits"
+          }
+          echo "=== Without lists of common words"
+          psql --quiet --command "create table saved as table public.common_words" --command "truncate public.common_words"
+          restart
+          psql --quiet --file supabase/checks/first_search.sql
+          psql --quiet --command "insert into public.common_words table saved" --command "drop table saved" --command "analyze public.common_words"
+          echo "=== With them"
+          restart
+          psql --quiet --file supabase/checks/first_search.sql
           psql --quiet --file supabase/checks/search.sql
+          echo "$disk rbps=max" | sudo tee "$limits"
           echo "=== A week later, every download count has changed"
           psql --quiet --command "update public.book_filters set popularity = popularity + 1 where book_id < 1000000000"
           psql --quiet --command "vacuum analyze"

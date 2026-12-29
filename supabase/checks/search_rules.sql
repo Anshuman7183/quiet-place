@@ -53,7 +53,7 @@ create function pg_temp.ids(answer jsonb) returns integer[] language sql
   as $$ select coalesce(array_agg((b ->> 'id')::integer order by place), '{}')
     from jsonb_array_elements(answer -> 'books') with ordinality as x(b, place) $$;
 
-do $$
+create function pg_temp.check_words() returns void language plpgsql as $$
 declare
   words text;
 begin
@@ -92,7 +92,7 @@ begin
   assert pg_temp.found('Harry Potter') = '{}', 'Harry Potter finds Peter Rabbit';
   assert pg_temp.found('The Hobbit') = '{}', 'The Hobbit finds Thomas Hobbes';
   -- A word we know may only become a word that sounds the same.
-  insert into public.known_words values ('porter', 3), ('austin', 3);
+  insert into public.known_words values ('porter', 3), ('austin', 3) on conflict do nothing;
   assert public.close_words('potter') = '{}', 'potter becomes porter';
   assert public.close_words('austin') = '{austen}', 'austin does not become austen';
   assert public.close_words('pottar') = '{potter}', 'an unknown word is not corrected';
@@ -100,6 +100,29 @@ begin
   assert pg_temp.found('nobody insects') = '{1000000015}', 'a subject is not searched';
   assert pg_temp.found('nobudy insects') = '{}', 'a guess also looks at subjects';
 end $$;
+select pg_temp.check_words();
+
+-- The same rules hold if every word is common and has its list of books ready.
+savepoint without_lists;
+select public.refresh_common_words(at_least => 1);
+select pg_temp.check_words();
+do $$
+begin
+  assert (select in_title from public.common_words where word = 'tagor') = '{5,6}', 'a list is wrong';
+  assert (select elsewhere from public.common_words where word = 'insect') = '{1000000015}',
+    'a word in the subjects counts as a title';
+  assert pg_temp.exact('jane -eyre') = '{1,2}', 'a word with a minus sign is not left out';
+  assert pg_temp.exact('"history older"') = '{}', 'the order inside quotes is ignored';
+  -- Without the big table only the lists can answer.
+  delete from public.book_search where book_id < 100;
+  assert pg_temp.exact('Rabindranath TAGORE') = '{5,6}', 'the lists are not used';
+end $$;
+select public.refresh_common_words(at_least => 1000);
+do $$
+begin
+  assert (select count(*) from public.common_words) = 0, 'old lists stay';
+end $$;
+rollback to savepoint without_lists;
 
 -- Filters without words. On 28 December 2026 they showed nothing.
 do $$
