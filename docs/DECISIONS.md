@@ -79,11 +79,11 @@ There is no extra search service to run or pay for. It does not understand meani
 Now `common_words` holds a list of books for each word that is in at least 2,000 books, like the index at the back of a book. It takes 10 MB. A rarer word needs no list, because the search then reads only a small part of the big table.
 A search may also take 8 seconds, so a slow moment gives late books and not an error.
 
-## Keeping the search awake, only if it helps
+## The database wakes itself
 
-The first broad search after a quiet hour took up to 5 seconds, although nothing was read from disk. Most likely the small free machine moves unused memory away. A job inside the database could read the search tables every two minutes, with pg_cron.
-Whether that helps, only the live database can tell. So the new catalogue goes live without the job, and we measure the first search. Then we add the job and measure again. It stays only if the first search is clearly faster and the job uses little of the free disk and CPU.
-In the rehearsal one run took 0.4 seconds and read 276 MB, all from memory. If the free machine had to read all that from disk every two minutes, it would use 2.3 of the 5 MB a second that the Free plan always gives.
+The machine is small and moves memory that nobody uses to its slow disk. So every two minutes a job inside the database, `keep_search_awake`, runs two broad searches. That keeps the small tables ready that every search needs. It uses pg_cron, which costs nothing.
+We measured the first searches after a quiet hour on 29 December 2026. With no change, the first five failed. With the lists of common words, only the very first failed. With the job and a faster search, none failed, and the slowest took 3 seconds.
+One run takes 1.3 seconds on average, so the machine is busy with it for about 1% of the time. The runs we measured read nothing from disk. If it ever uses too much, `select cron.unschedule('keep-search-awake')` stops it.
 
 ## New books are links only
 

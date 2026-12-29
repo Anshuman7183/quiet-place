@@ -15,10 +15,10 @@ Stages 1 and 2 are finished and on `main` (pull requests [1](https://github.com/
 
 Everything is built and rehearsed, and the new catalogue is in the live database since 29 December 2026. The website for it is only in the preview until the merge. [The new books](reviews/stage-2b.md) are listed for a look.
 
-- [x] A. Bug fixes, each with a test: filters without words, unrelated results, wrong main genres. The slow first search is the last open point, see below
+- [x] A. Bug fixes, each with a test: filters without words, unrelated results, wrong main genres. The slow first search needed four changes to the database, see below
 - [x] B. Open Library: 151,750 books chosen from 1,198,734 works with an open scan. 300 of 300 random links open without logging in
 - [x] C. Size: 358 MB in the rehearsal with 230,326 books, after a weekly update. A load stops at 400 MB, and the weekly Gutenberg job cannot touch the new books
-- [x] D. Early comics, rare books, page "More free comics". Openly licensed comics wait for the owner
+- [x] D. Early comics, rare books, page "More free comics". Openly licensed comics come in Stage 4B
 - [x] E. 37 genres and the Famous Books collection, 313 books
 - [x] F. Filters with counts
 - [x] G. Book page with summaries
@@ -27,14 +27,16 @@ Everything is built and rehearsed, and the new catalogue is in the live database
 - [x] Owner says yes to the live load, and to 1,742 Indian-language books without a subject. The rehearsal with them passed on 29 December
 - [x] Live load on 29 December: new structure, Gutenberg again, clean-up of old rows, then Open Library
 - [x] Every repeated search takes less than 400 ms inside the live database. "history" is the slowest with 378 ms
-- [ ] The first search after a quiet hour. With no change, the first five broad searches failed. With lists of books for common words, only the very first one failed. Now the job that keeps the search awake is being tested
-- [ ] Report, pull request ready, "merge"
+- [x] The first search after a quiet hour. At first five broad searches in a row failed. Now none fails, and the slowest took 3 seconds. The job that keeps the search awake stays
+- [x] Report sent, pull request ready
+- [ ] The owner says "merge"
 
 **The merge must come before Monday 4 January 2027.** The weekly job on `main` does not know the new tables, so it fails until the merge. It would change nothing.
 
 ## For later stages
 
 - Embeddings for all 230,326 books would take about 175 MB and don't fit next to this catalogue. Stage 7 has to choose which books get one.
+- After the merge, start the weekly job once by hand, to see it work with the new tables before Monday.
 - `search_books` only exists for the website from before Stage 2B. Remove it with a new migration after the merge.
 
 ## For Stage 3
