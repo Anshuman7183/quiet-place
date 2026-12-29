@@ -77,6 +77,7 @@ There is no extra search service to run or pay for. It does not understand meani
 
 The first broad search after a quiet hour took up to 5 seconds, although nothing was read from disk. Most likely the small free machine moves unused memory away. A job inside the database could read the search tables every two minutes, with pg_cron.
 Whether that helps, only the live database can tell. So the new catalogue goes live without the job, and we measure the first search. Then we add the job and measure again. It stays only if the first search is clearly faster and the job uses little of the free disk and CPU.
+In the rehearsal one run took 0.4 seconds and read 276 MB, all from memory. If the free machine had to read all that from disk every two minutes, it would use 2.3 of the 5 MB a second that the Free plan always gives.
 
 ## New books are links only
 
