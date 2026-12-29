@@ -25,8 +25,10 @@ from quiet_place_pipeline.load import (
     DatabaseTooBigError,
     gutenberg_titles,
     remove_summaries,
+    repair,
     save,
     scan_ids,
+    scans_we_open,
 )
 
 URL = os.environ.get("TEST_DB_URL", "")
@@ -213,11 +215,52 @@ def test_takes_summaries_away_and_changes_nothing_else() -> None:
     assert remove_summaries(URL, wrong) == 0
 
 
+def test_a_repair_touches_only_the_wrong_books() -> None:
+    first = FIRST_OPEN_LIBRARY_ID
+    load(catalogue(3))
+    load(scans(40))
+    everything = "select id, xmin::text, scan_id from books order by id"
+    before = ask(everything)
+
+    # Book 2 gets another scan, in another language. Book 3 goes, and its writer too.
+    new = replace(scans(2).books[1], scan_id="right", print_year=1760, language="de", popularity=9)
+    repair(URL, Catalogue([new], [scans(2).people[1]], first), [first + 3])
+
+    after = ask(everything)
+    assert [row for row in after if row not in before] == [(first + 2, after[4][1], "right")]
+    assert {row[0] for row in before} - {row[0] for row in after} == {first + 3}
+    assert ask(
+        "select b.print_year, b.language, f.print_year, f.language, f.popularity"
+        " from books b join book_filters f on f.book_id = b.id where b.source_id = 'OL2W'"
+    ) == [(1760, "de", 1760, "de", 9)]
+    assert ask("select count(*), count(*) filter (where id = 1000000003) from people") == [(42, 0)]
+    assert ask("select count(*) from book_people") == [(42,)]
+    assert ask("select counts ->> 'books' from catalogue_stats") == [("42",)]
+    assert ask("select search_catalogue('old book 3') ->> 'total'") == [("0",)]
+    assert ask("select name, status, counts from pipeline_runs order by id desc limit 1") == [
+        ("repair", "succeeded", {"changed": 1, "removed": 1})
+    ]
+
+
+def test_a_repair_that_goes_wrong_changes_nothing() -> None:
+    first = FIRST_OPEN_LIBRARY_ID
+    load(catalogue(3))
+    load(scans(40))
+    nothing = Catalogue([], [], first)
+    with pytest.raises(CatalogueShrankError):
+        repair(URL, nothing, [first + 1, first + 2])  # 5% of the books
+    with pytest.raises(ValueError, match="other source"):
+        repair(URL, nothing, [1])
+    assert ask("select count(*) from books") == [(43,)]
+
+
 def test_reads_back_titles_and_scans() -> None:
     load(catalogue(2))
     load(scans(2))
     assert sorted(gutenberg_titles(URL)) == [("Book 1", ["W1 Writer"]), ("Book 2", ["W2 Writer"])]
     assert sorted(scan_ids(URL)) == ["scan1", "scan2"]
+    first = FIRST_OPEN_LIBRARY_ID
+    assert scans_we_open(URL) == {first + 1: "scan1", first + 2: "scan2"}
 
 
 def test_stops_before_the_database_is_full(monkeypatch: pytest.MonkeyPatch) -> None:

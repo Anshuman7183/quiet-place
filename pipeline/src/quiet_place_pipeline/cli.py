@@ -9,18 +9,23 @@ quiet-place-pipeline open-library --size N  3. choose the best N books and load 
 quiet-place-pipeline check-links --count N  4. open N random links as a visitor
 quiet-place-pipeline open-library-summaries    only after a change in summaries.py: take
                                                summaries away without loading the books again
+quiet-place-pipeline open-library-repair       only after a change in the rules for scans or
+                                               years: change or remove just the wrong books
 """
 
 import argparse
 import os
 import sys
 from collections import Counter
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from itertools import islice
 from pathlib import Path
 
+import duckdb
+
 from quiet_place_pipeline import open_library, open_library_books, report
-from quiet_place_pipeline.catalogue import Catalogue, build
+from quiet_place_pipeline.catalogue import FIRST_OPEN_LIBRARY_ID, Catalogue, build
 from quiet_place_pipeline.download import CSV_NAME, RDF_NAME, download
 from quiet_place_pipeline.gutenberg import read_csv, read_records
 from quiet_place_pipeline.load import (
@@ -28,9 +33,12 @@ from quiet_place_pipeline.load import (
     DatabaseTooBigError,
     gutenberg_titles,
     remove_summaries,
+    repair,
     save,
     scan_ids,
+    scans_we_open,
 )
+from quiet_place_pipeline.open_library_books import Work
 from quiet_place_pipeline.open_links import check_links
 from quiet_place_pipeline.open_scans import save_open_scans
 
@@ -50,7 +58,8 @@ def main() -> None:
     books = commands.add_parser("open-library")
     books.add_argument("--size", type=int, required=True, help="how many books at most")
     summaries = commands.add_parser("open-library-summaries")
-    for command in (catalogue, dump, scans, books, summaries):
+    repairs = commands.add_parser("open-library-repair")
+    for command in (catalogue, dump, scans, books, summaries, repairs):
         command.add_argument("--data", type=Path, help="folder for the files")
     links = commands.add_parser("check-links")
     links.add_argument("--count", type=int, default=300)
@@ -65,9 +74,11 @@ def main() -> None:
         case "open-library":
             sys.exit(run_open_library(options.data, options.size))
         case "open-library-summaries":
-            works = open_library_books.candidates(options.data, options.data / SCANS)
+            works = open_library_books.candidates(open_files(options.data))
             books = list(open_library_books.without_summary(works))
             print(f"{remove_summaries(os.environ['PIPELINE_DB_URL'], books)} summaries removed")
+        case "open-library-repair":
+            run_repair(options.data)
         case "check-links":
             share = check_links(scan_ids(os.environ["PIPELINE_DB_URL"]), options.count)
             sys.exit(0 if share >= ENOUGH_LINKS else 1)
@@ -75,16 +86,45 @@ def main() -> None:
             sys.exit(run(options.data, options.dry_run, options.limit))
 
 
-def run_open_library(data: Path, size: int) -> int:
-    database_url = os.environ["PIPELINE_DB_URL"]
+def open_files(data: Path) -> duckdb.DuckDBPyConnection:
+    return open_library_books.open_files(data, data / SCANS)
+
+
+def choose(works: Iterable[Work], size: int, database_url: str) -> list[Work]:
+    """The best works that we don't have from Gutenberg. Prints why others are left out."""
     ours = open_library_books.Shelf()
     for title, names in gutenberg_titles(database_url):
         ours.add(title, names)
     reasons: Counter[str] = Counter()
-    works = open_library_books.candidates(data, data / SCANS)
     chosen = open_library_books.choose(works, ours, size, reasons)
     print("Left out")
     print("\n".join(f"  {count:>7}  {reason}" for reason, count in reasons.most_common()))
+    return chosen
+
+
+def run_repair(data: Path) -> None:
+    """Take the next best scan for each book that opens a wrong one. A book without another
+    good scan leaves the site, and so does one that came out after the limit."""
+    database_url = os.environ["PIPELINE_DB_URL"]
+    db = open_files(data)
+    shown = {
+        (book_id - FIRST_OPEN_LIBRARY_ID, scan)
+        for book_id, scan in scans_we_open(database_url).items()
+    }
+    wrong = {work for work, _ in shown & open_library_books.wrong_scans(db)}
+    later = {work for work, _ in shown} & open_library_books.came_out_later()
+    print(f"{len(wrong)} books open a wrong scan, {len(later)} came out after the limit")
+
+    works = [work for work in open_library_books.candidates(db) if work.number in wrong | later]
+    changed = open_library_books.to_catalogue(choose(works, len(works), database_url))
+    gone = {FIRST_OPEN_LIBRARY_ID + work for work in wrong | later} - {b.id for b in changed.books}
+    repair(database_url, changed, gone)
+    print(f"{len(changed.books)} books have another scan now, {len(gone)} left the site")
+
+
+def run_open_library(data: Path, size: int) -> int:
+    database_url = os.environ["PIPELINE_DB_URL"]
+    chosen = choose(open_library_books.candidates(open_files(data)), size, database_url)
     result = open_library_books.to_catalogue(chosen)
     print("\n" + report.as_text(result))
     return load(database_url, result)

@@ -1,3 +1,4 @@
+import csv
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import replace
@@ -6,18 +7,24 @@ from pathlib import Path
 import duckdb
 import pytest
 
+from quiet_place_pipeline import cli
+from quiet_place_pipeline.catalogue import Catalogue
 from quiet_place_pipeline.open_library_books import (
+    CAME_OUT_LATER,
     Author,
     Shelf,
     Work,
+    came_out_later,
     candidates,
     choose,
     clean_description,
     clean_subjects,
     clean_title,
+    open_files,
     problem,
     surname,
     to_catalogue,
+    wrong_scans,
 )
 
 GOOD = Work(
@@ -47,6 +54,8 @@ def test_a_good_work_has_no_problem() -> None:
         ({"authors": (Author(1, "Mary Grey", 1885, None),)}, "before the author"),
         ({"print_year": 1800, "authors": (Author(1, "M", None, None),)}, "round year"),
         ({"publishers": '["Stan Lee presents"]'}, "publisher is newer"),
+        ({"publishers": '["Sahitya Akademi"]'}, "publisher is newer"),
+        ({"number": 2950120, "title": "Summerhill"}, "after the limit"),
         ({"title": "Farm machines, 1956-1994"}, "later year"),
         ({"title": "Les pr©♭cieuses"}, "damaged"),
         ({"title": "Novi pisni pro hromads £ki spravy"}, "damaged"),
@@ -185,39 +194,19 @@ def write(folder: Path, name: str, columns: str, rows: Iterable[tuple[object, ..
     db.execute(f"copy t to '{(folder / name).as_posix()}.parquet' (format parquet)")
 
 
-def test_reads_the_best_open_scan_of_each_work(tmp_path: Path) -> None:
+Row = tuple[object, ...]
+
+
+def dump(folder: Path, editions: list[Row], works: list[Row], scans: list[str]) -> Path:
+    """A small dump with invented books, and the folder where it is."""
     edition = "key text, title text, subtitle text, work_key text, author_keys text, ocaid text"
     edition += ", year int, languages text, subjects text, publishers text, description text"
     edition += ", lc_classifications text, has_isbn boolean"
-    rest = ('["eng"]', '["Moon"]', None, None, '["PS1234 .M6"]', False)
-    second = ('["fre"]', '["Lune"]', None, None, None, False)
-    write(
-        tmp_path,
-        "editions",
-        edition,
-        [
-            # A second record of the same scan. The first key wins, in every run.
-            ("/e/9", "Moon", None, "/works/OL7W", None, "moonbook01grey", 1891, *second),
-            ("/e/1", "Moon", None, "/works/OL7W", None, "moonbook02grey", 1890, *rest),
-            ("/e/2", "Moon", None, "/works/OL7W", None, "moonbook01grey", 1891, *rest),
-            ("/e/3", "Moon", None, "/works/OL7W", None, "borrow00grey", 1889, *rest),
-            ("/e/4", "Sun", None, "/works/OL8W", None, "onlytoborrow00grey", 1889, *rest),
-        ],
-    )
+    write(folder, "editions", edition, editions)
     work = "key text, title text, subtitle text, author_keys text, description text"
-    work += ", subjects text, lc_classifications text"
-    keys = '["/authors/OL2A", "/authors/OL3A"]'
+    write(folder, "works", work + ", subjects text, lc_classifications text", works)
     write(
-        tmp_path,
-        "works",
-        work,
-        [
-            ("/works/OL7W", "The Moon", "a story", keys, None, '["Travel"]', None),
-            ("/works/OL8W", "The Sun", None, keys, None, None, None),
-        ],
-    )
-    write(
-        tmp_path,
+        folder,
         "authors",
         "key text, name text, birth_date text, death_date text",
         [
@@ -225,17 +214,39 @@ def test_reads_the_best_open_scan_of_each_work(tmp_path: Path) -> None:
             ("/authors/OL3A", "Cicero", "106 B.C.", None),
         ],
     )
-    write(tmp_path, "edition_counts", "work_key text, editions int", [("/works/OL7W", 5)])
-    write(tmp_path, "reader_counts", "work_key text, readers int", [("/works/OL7W", 2)])
-    scans = tmp_path / "scans.csv"
-    scans.write_text(
-        "identifier,month,downloads,title,creator\n"
-        "moonbook02grey,90,9000,The Moon,Mary Grey\n"
-        "moonbook01grey,900,960,The Moon,Mary Grey\n"
+    write(folder, "edition_counts", "work_key text, editions int", [("/works/OL7W", 5)])
+    write(folder, "reader_counts", "work_key text, readers int", [("/works/OL7W", 2)])
+    lines = ["identifier,month,downloads,title,creator", *scans]
+    (folder / "scans.csv").write_text("\n".join(lines), encoding="utf-8")
+    return folder
+
+
+def test_reads_the_best_open_scan_of_each_work(tmp_path: Path) -> None:
+    rest = ('["eng"]', '["Moon"]', None, None, '["PS1234 .M6"]', False)
+    second = ('["fre"]', '["Lune"]', None, None, None, False)
+    keys = '["/authors/OL2A", "/authors/OL3A"]'
+    dump(
+        tmp_path,
+        editions=[
+            # A second record of the same scan. The first key wins, in every run.
+            ("/e/9", "Moon", None, "/works/OL7W", None, "moonbook01grey", 1891, *second),
+            ("/e/1", "Moon", None, "/works/OL7W", None, "moonbook02grey", 1890, *rest),
+            ("/e/2", "Moon", None, "/works/OL7W", None, "moonbook01grey", 1891, *rest),
+            ("/e/3", "Moon", None, "/works/OL7W", None, "borrow00grey", 1889, *rest),
+            ("/e/4", "Sun", None, "/works/OL8W", None, "onlytoborrow00grey", 1889, *rest),
+        ],
+        works=[
+            ("/works/OL7W", "The Moon", "a story", keys, None, '["Travel"]', None),
+            ("/works/OL8W", "The Sun", None, keys, None, None, None),
+        ],
+        scans=[
+            "moonbook02grey,90,9000,The Moon,Mary Grey",
+            "moonbook01grey,900,960,The Moon,Mary Grey",
+        ],
     )
 
     # Volume 1 is better than volume 2, and a scan that is not on the list is not open.
-    assert list(candidates(tmp_path, scans)) == [
+    assert list(candidates(open_files(tmp_path, tmp_path / "scans.csv"))) == [
         Work(
             number=7,
             title="The Moon: a story",
@@ -250,3 +261,68 @@ def test_reads_the_best_open_scan_of_each_work(tmp_path: Path) -> None:
             views=40,  # not 900: most of 960 views in one month is a robot
         )
     ]
+
+
+def books_with_wrong_scans(folder: Path) -> Path:
+    """The favourite scan of the Moon and the only one of the Sun show other books."""
+    mary = '["/authors/OL2A"]'
+    rest = ('["Sky"]', None, None, None, False)
+    return dump(
+        folder,
+        editions=[
+            ("/e/1", "Moon", None, "/works/OL7W", None, "treatise00law", 1890, '["eng"]', *rest),
+            ("/e/2", "Moon", None, "/works/OL7W", None, "moonbook00grey", 1892, None, *rest),
+            ("/e/3", "Sun", None, "/works/OL8W", None, "harbour00dues", 1889, '["eng"]', *rest),
+            ("/e/4", "Stars", None, "/works/OL9W", None, "stars00grey", 1891, '["eng"]', *rest),
+        ],
+        works=[
+            ("/works/OL7W", "The Moon", None, mary, None, None, None),
+            ("/works/OL8W", "The Sun", None, mary, None, None, None),
+            ("/works/OL9W", "The Stars", None, mary, None, None, None),
+        ],
+        scans=[
+            "treatise00law,900,90000,A treatise on contracts,Henry Brown",
+            "moonbook00grey,9,900,The Moon,Mary Grey",
+            "harbour00dues,9,900,Rates of the harbour,Henry Brown",
+            "stars00grey,9,900,The Stars,Mary Grey",
+        ],
+    )
+
+
+def test_a_scan_of_another_book_is_never_chosen(tmp_path: Path) -> None:
+    db = open_files(books_with_wrong_scans(tmp_path), tmp_path / "scans.csv")
+    assert wrong_scans(db) == {(7, "treatise00law"), (8, "harbour00dues")}
+    # The record of the right scan has no language, but the other one of that work has.
+    found = [(w.number, w.scan_id, w.print_year, w.language) for w in candidates(db)]
+    assert found == [(7, "moonbook00grey", 1892, "en"), (9, "stars00grey", 1891, "en")]
+
+
+def test_a_repair_changes_only_the_wrong_books(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    summerhill, moon, sun, stars = (1_000_000_000 + n for n in (2950120, 7, 8, 9))
+    shown = {summerhill: "x", moon: "treatise00law", sun: "harbour00dues", stars: "stars00grey"}
+    done: list[tuple[list[tuple[int, str | None]], set[int]]] = []
+
+    def scans_we_open(_: str) -> dict[int, str]:
+        return shown
+
+    def gutenberg_titles(_: str) -> list[tuple[str, list[str]]]:
+        return []
+
+    def repair(_: str, changed: Catalogue, gone: set[int]) -> None:
+        done.append(([(b.id, b.scan_id) for b in changed.books], gone))
+
+    for function in (scans_we_open, gutenberg_titles, repair):
+        monkeypatch.setattr(cli, function.__name__, function)
+    monkeypatch.setenv("PIPELINE_DB_URL", "not used")
+    cli.run_repair(books_with_wrong_scans(tmp_path))
+    assert done == [([(moon, "moonbook00grey")], {sun, summerhill})]
+
+
+def test_the_list_of_later_books_has_only_later_books() -> None:
+    with CAME_OUT_LATER.open(encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert len(rows) == len(came_out_later())
+    assert all(int(row["wrong_year"]) <= 1930 < int(row["year"]) for row in rows)
+    assert all(row["how_we_know"] for row in rows)
