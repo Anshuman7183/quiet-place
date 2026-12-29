@@ -82,6 +82,12 @@ ABOUT_THE_SCAN = [
     "Oxford sermons\n\nThis is a reproduction of a book published before 1923.",
 ]
 
+READERS_MESSAGES = [
+    "I have these Oxford sermons in a good condition and would like to sell them. Please write"
+    " to reader.one@example.co.uk",
+    "Abbott was my great uncle. Does anyone have more of his sermons? (reader@example.com)",
+]
+
 SERMONS = replace(OTHER_BOOKS[3], description=None)
 
 
@@ -93,6 +99,17 @@ def test_a_description_of_another_book_is_not_shown(other: Work) -> None:
 @pytest.mark.parametrize("text", ABOUT_THE_SCAN)
 def test_a_description_of_the_scan_is_not_shown(text: str) -> None:
     assert summary(replace(SERMONS, description=text)) is None
+
+
+@pytest.mark.parametrize("text", READERS_MESSAGES)
+def test_a_message_with_an_email_address_is_not_shown(text: str) -> None:
+    assert summary(replace(SERMONS, description=text)) is None
+
+
+def test_a_note_on_the_list_is_not_shown() -> None:
+    note = replace(SERMONS, description="I have a copy of these sermons. Is it worth anything?")
+    assert summary(note) == note.description
+    assert summary(replace(note, number=4753490)) is None
 
 
 @pytest.mark.parametrize(

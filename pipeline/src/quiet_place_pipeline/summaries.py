@@ -24,6 +24,9 @@ _ONLY_THE_SCAN = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 
+# "I have this book, write to me": a reader's message, and nobody's address belongs on a page.
+_EMAIL_ADDRESS = re.compile(r"[\w.+-]+@[\w-]+\.\w")
+
 # Words that say nothing about which book it is. The words that match by chance most
 # often are here: librarians' words, first names, and small words of five languages.
 _COMMON = """
@@ -65,10 +68,17 @@ COMMON = {f"{word}{end}"[:LETTERS] for word in _COMMON.split() for end in ("", "
 OF_ANOTHER_BOOK = frozenset(
     [16362, 26384, 51934, 94947, 129344, 145670, 201700, 625574, 832756]
     + [913448, 1088556, 1148220, 1489041, 1546012, 1916810, 1967155, 2342121, 2505251]
-    + [2532465, 2950120, 3150345, 4058039, 4102881, 5413632, 5953296, 6911262, 7203009]
-    + [7564842, 13129596, 15385447, 15422741, 15692719, 15835104, 16092957, 16226170, 16778922]
-    + [16782466, 17027974, 17034781, 17095373, 17270750, 17312964, 17758602, 18067531, 20951384]
-    + [24971829, 36775664]
+    + [2532465, 2950120, 3150345, 4058039, 4102881, 5413632, 5953296, 6605254, 6911262]
+    + [7203009, 7564842, 13129596, 15385447, 15422741, 15692719, 15835104, 16092957, 16226170]
+    + [16778922, 16782466, 17027974, 17034781, 17095373, 17270750, 17312964, 17758602, 18067531]
+    + [20951384, 24971829, 36775664]
+)
+# Messages of readers, such as "I have a copy, is it worth anything?" Read on the same day.
+READERS_NOTES = frozenset(
+    [56414, 75367, 219274, 235641, 362516, 1108685, 1463243, 1505580, 1537904, 1595170]
+    + [2289987, 2344859, 2502070, 2502071, 4407356, 4737829, 4753490, 4984412, 5133139]
+    + [5135834, 5156641, 6323172, 6766435, 7026689, 7420783, 7597333, 7648605, 7769583]
+    + [7781049, 11393210, 13700379, 16522853]
 )
 
 
@@ -80,7 +90,7 @@ def key_words(text: str) -> set[str]:
 
 def fits(description: str, known: str, print_year: int) -> bool:
     """If it names something we know: a word of the title, writers or subjects, or the year."""
-    if _ONLY_THE_SCAN.search(description):
+    if _ONLY_THE_SCAN.search(description) or _EMAIL_ADDRESS.search(description):
         return False
     return bool(
         key_words(description) & key_words(known) or re.search(rf"\b{print_year}\b", description)

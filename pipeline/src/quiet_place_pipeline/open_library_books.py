@@ -26,7 +26,12 @@ from quiet_place_pipeline.catalogue import (
 )
 from quiet_place_pipeline.clean import plain
 from quiet_place_pipeline.genres import INDIAN_LANGUAGES, NOVELS, OTHER, Genre, genres_of
-from quiet_place_pipeline.summaries import MOST_WORKS_WITH_ONE_TEXT, OF_ANOTHER_BOOK, fits
+from quiet_place_pipeline.summaries import (
+    MOST_WORKS_WITH_ONE_TEXT,
+    OF_ANOTHER_BOOK,
+    READERS_NOTES,
+    fits,
+)
 
 # Open Library uses the three-letter codes of libraries, Gutenberg mostly the
 # two-letter ones. Codes that are not here stay as they are.
@@ -274,7 +279,7 @@ def summary(work: Work) -> str | None:
     if (
         work.description is None
         or work.same_text > MOST_WORKS_WITH_ONE_TEXT
-        or work.number in OF_ANOTHER_BOOK
+        or work.number in OF_ANOTHER_BOOK | READERS_NOTES
         or not fits(work.description, known, work.print_year)
     ):
         return None
