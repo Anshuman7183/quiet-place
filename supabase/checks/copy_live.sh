@@ -22,8 +22,7 @@ for table in $tables; do
 done
 run --command "vacuum analyze"
 
-# To compare with later.
-run --command "create schema before"
-for table in books people book_people book_filters book_search genres; do
-  run --command "create table before.$table as table public.$table"
+# To compare with later. In files, because the repair stops if the database is too big.
+for table in books people book_people book_filters book_search; do
+  run --command "\\copy public.$table to 'before-$table.tsv'"
 done
