@@ -73,6 +73,12 @@ The counts are exact and come from the same query as the books.
 Before, similar spellings were found with trigrams, which look at pieces of words. That is why "premchand" gave Pride and Prejudice. Now an unknown word finds nothing, and the site says so.
 There is no extra search service to run or pay for. It does not understand meaning. That comes in Stage 7.
 
+## The most common words have their list of books ready
+
+"history" is in 80,000 books. To find them, the search read the whole table `book_search`, 74 MB. The free machine has little memory, so after a quiet hour that took 4 seconds or more, and Supabase stops a visitor's request after 3. On 29 December 2026 the first five broad searches in a row failed.
+Now `common_words` holds a list of books for each word that is in at least 2,000 books, like the index at the back of a book. It takes 10 MB. A rarer word needs no list, because the search then reads only a small part of the big table.
+A search may also take 8 seconds, so a slow moment gives late books and not an error.
+
 ## Keeping the search awake, only if it helps
 
 The first broad search after a quiet hour took up to 5 seconds, although nothing was read from disk. Most likely the small free machine moves unused memory away. A job inside the database could read the search tables every two minutes, with pg_cron.

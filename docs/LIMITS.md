@@ -73,4 +73,4 @@ Sources: [events](https://docs.github.com/en/actions/reference/workflows-and-act
 
 ## Supabase, time for one query
 
-Visitors get 3 seconds and signed-in users 8 seconds. Longer queries are stopped. Source: [timeouts](https://supabase.com/docs/guides/database/postgres/timeouts)
+Visitors get 3 seconds and signed-in users 8 seconds. Longer queries are stopped. A function can have its own limit, and our search has 8 seconds. Source: [timeouts](https://supabase.com/docs/guides/database/postgres/timeouts)
