@@ -20,6 +20,9 @@ create function public.find_matches(
   out alike integer[] -- nearly the same words
 )
 language plpgsql stable set search_path = ''
+-- Always use the index. For "stor" Postgres sometimes guessed that reading the
+-- whole table until it has 2,000 books is quicker. That took 600 ms and not 60.
+set enable_seqscan = off
 as $$
 declare
   wanted text := left(public.plain(btrim(query)), 100);
