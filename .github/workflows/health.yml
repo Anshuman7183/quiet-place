@@ -30,7 +30,9 @@ jobs:
             path: /ready
     name: ${{ matrix.name }}
     steps:
-      # The waiting time covers Render, which needs about a minute to wake up.
+      # Render's free service sleeps after 15 quiet minutes and needs about a minute to
+      # wake up. Until then it can answer 502 at once, so tries are not a measure of
+      # time. This asks again for 4 minutes. Only then is it a failure.
       - env:
           URL: ${{ matrix.url }}
           ADDRESS: ${{ matrix.url }}${{ matrix.path }}
@@ -39,11 +41,13 @@ jobs:
             echo "::error::Set the repository variables SITE_URL and AI_SERVICE_URL."
             exit 1
           fi
-          for attempt in 1 2 3 4; do
+          until_second=240
+          for ((attempt = 1; ; attempt++)); do
             code=$(curl --silent --max-time 90 --output answer.txt --write-out '%{http_code}' "$ADDRESS" || true)
-            echo "Attempt $attempt: HTTP $code $(head -c 300 answer.txt 2>/dev/null)"
+            echo "Attempt $attempt, second $SECONDS: HTTP $code $(head -c 300 answer.txt 2>/dev/null)"
             [ "$code" = 200 ] && exit 0
+            [ "$SECONDS" -ge "$until_second" ] && break
             sleep 15
           done
-          echo "::error::$ADDRESS could not read the database. Look at Supabase first: the project may be paused."
+          echo "::error::$ADDRESS did not answer well for 4 minutes. Look at Supabase first: the project may be paused."
           exit 1

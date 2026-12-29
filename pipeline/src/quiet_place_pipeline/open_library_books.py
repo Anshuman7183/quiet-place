@@ -1,15 +1,18 @@
 """Chooses the books from Open Library that Quiet Place lists.
 
-1. "candidates" joins the dump with the list of open scans and picks the best
-   scan of each work.
-2. "problem" gives the reason to leave a work out, such as a false print year.
-3. "choose" drops books we already have, and takes the ones with most points.
+1. "open_files" reads the dump and the list of open scans, and finds the scans that
+   show another book than Open Library says.
+2. "candidates" picks the best of the other scans for each work.
+3. "problem" gives the reason to leave a work out, such as a false print year.
+4. "choose" drops books we already have, and takes the ones with most points.
 """
 
+import csv
 import re
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
+from functools import cache
 from math import log2, log10
 from pathlib import Path
 from unicodedata import normalize
@@ -26,6 +29,7 @@ from quiet_place_pipeline.catalogue import (
 )
 from quiet_place_pipeline.clean import plain
 from quiet_place_pipeline.genres import INDIAN_LANGUAGES, NOVELS, OTHER, Genre, genres_of
+from quiet_place_pipeline.right_scan import is_right
 from quiet_place_pipeline.summaries import (
     MOST_WORKS_WITH_ONE_TEXT,
     OF_ANOTHER_BOOK,
@@ -95,18 +99,58 @@ MOST_AUTHORS = 4
 # A normal scan got 1 in 38 of all its views in the last month. If it is far more,
 # such as 7,634 of 9,632, a robot was there. So one month counts for 1 in 24 at most.
 MOST_IN_A_MONTH = 24
+_TITLE = "coalesce(w.title, c.title)"
+_SUBTITLE = """
+  case when w.title is null or w.title = c.title then coalesce(c.subtitle, w.subtitle)
+    else w.subtitle end
+"""
+
+# Every open scan with our title and writers, and with those of the Internet Archive.
+_OPEN_SCANS = f"""
+with scanned as (
+  select c.work_key, c.ocaid, {_TITLE} as title, {_SUBTITLE} as subtitle, s.title as scan_title,
+    s.creator as scan_writers, coalesce(w.author_keys, c.author_keys) as author_keys
+  from editions c
+  join scans s on s.identifier = c.ocaid
+  join works w on w.key = c.work_key
+),
+credits as (
+  select l.author_keys, string_agg(a.name, '; ' order by l.place) as names
+  from (
+    select author_keys, unnest(keys) as key, generate_subscripts(keys, 1) as place
+    from (
+      select distinct author_keys, from_json(author_keys, '["varchar"]') as keys from scanned
+    )
+  ) l
+  join authors a on a.key = l.key
+  where l.place <= {MOST_AUTHORS}
+  group by l.author_keys
+)
+select distinct s.work_key, cast(regexp_extract(s.work_key, '\\d+') as int), s.title, s.subtitle,
+  coalesce(c.names, ''), s.ocaid, coalesce(s.scan_title, ''), coalesce(s.scan_writers, '')
+from scanned s left join credits c on c.author_keys = s.author_keys
+"""  # noqa: S608
 
 _CANDIDATES = f"""
-with chosen as (
+with records as (
+  -- A record without a language gets the one of the other records, if they agree.
+  select * replace (coalesce(languages, case when min(languages) over same_work
+      = max(languages) over same_work then min(languages) over same_work end) as languages),
+    languages is null as language_is_guessed
+  from editions
+  window same_work as (partition by work_key)
+),
+chosen as (
   select e.*, least(s.month, s.downloads // {MOST_IN_A_MONTH}) as views
-  from editions e
+  from records e
   join scans s on s.identifier = e.ocaid
+  anti join wrong_scans x on x.work_key = e.work_key and x.ocaid = e.ocaid
   where e.languages is not null
   qualify row_number() over (
     partition by e.work_key
     -- Records that look wrong come last. "problem" checks them again.
-    order by e.has_isbn, e.year % 100 = 0, {_LATER_VOLUME}, views desc, e.year, e.ocaid,
-      e.key -- one scan can have two records, and each run must choose the same one
+    order by e.language_is_guessed, e.has_isbn, e.year % 100 = 0, {_LATER_VOLUME}, views desc,
+      e.year, e.ocaid, e.key -- one scan can have two records, and each run must choose the same one
   ) = 1
 ),
 writers as (
@@ -131,9 +175,7 @@ credits as (
   group by l.work_key
 )
 select cast(regexp_extract(c.work_key, '\\d+') as int) as number,
-  coalesce(w.title, c.title) as title,
-  case when w.title is null or w.title = c.title then coalesce(c.subtitle, w.subtitle)
-    else w.subtitle end as subtitle,
+  {_TITLE} as title, {_SUBTITLE} as subtitle,
   coalesce(r.authors, []) as authors,
   from_json(c.languages, '["varchar"]')[1] as language,
   c.year, c.ocaid,
@@ -155,15 +197,22 @@ order by number
 _LIBRARY_CLASS = re.compile(r"^([A-Z]{1,3})\s?(\d*)")
 
 
-def candidates(folder: Path, scans: Path) -> Iterator[Work]:
-    """Every work with an open scan, whether it is good or not."""
+def open_files(folder: Path, scans: Path) -> duckdb.DuckDBPyConnection:
+    """The dump and the list of open scans, ready for questions."""
     db = duckdb.connect()
     for name in ("editions", "works", "authors", "edition_counts", "reader_counts"):
         db.execute(f"create view {name} as from '{(folder / name).as_posix()}.parquet'")
     db.execute(
         f"create view scans as from read_csv('{scans.as_posix()}', header = true, quote = '\"',"
-        " columns = {'identifier': 'varchar', 'month': 'int', 'downloads': 'int'})"
+        " columns = {'identifier': 'varchar', 'month': 'int', 'downloads': 'int',"
+        " 'title': 'varchar', 'creator': 'varchar'})"
     )
+    leave_out_wrong_scans(db)
+    return db
+
+
+def candidates(db: duckdb.DuckDBPyConnection) -> Iterator[Work]:
+    """Every work with an open scan, whether it is good or not."""
     db.execute(_CANDIDATES)
     while rows := db.fetchmany(20_000):
         for row in rows:
@@ -190,6 +239,31 @@ def candidates(folder: Path, scans: Path) -> Iterator[Work]:
                 readers=readers,
                 views=views,
             )
+
+
+def leave_out_wrong_scans(db: duckdb.DuckDBPyConnection) -> None:
+    """Fill the table "wrong_scans" with every scan that shows another book."""
+    db.execute("create table wrong_scans (work_key varchar, ocaid varchar)")
+    db.execute(_OPEN_SCANS)
+    wrong: list[tuple[str, str]] = []
+    while rows := db.fetchmany(20_000):
+        wrong += [
+            (key, scan)
+            for key, number, title, subtitle, writers, scan, scan_title, scan_writers in rows
+            if not is_right(
+                number, clean_title(title or "", subtitle), writers, scan, scan_title, scan_writers
+            )
+        ]
+    db.execute(
+        "insert into wrong_scans select unnest(?::varchar[]), unnest(?::varchar[])",
+        [[key for key, _ in wrong], [scan for _, scan in wrong]],
+    )
+
+
+def wrong_scans(db: duckdb.DuckDBPyConnection) -> set[tuple[int, str]]:
+    """The number of a work with a scan that shows another book."""
+    query = "select cast(regexp_extract(work_key, '\\d+') as int), ocaid from wrong_scans"
+    return set(db.execute(query).fetchall())
 
 
 # ---------------------------------------------------------------- tidying
@@ -295,7 +369,8 @@ _NEW_PUBLISHER = re.compile(
     r"stan lee|marvel (?:comics|entertainment|worldwide)|dc comics|viz media|tokyopop"
     r"|penguin books|puffin|dover pub|createspace|nabu"
     r"|kessinger|bibliolife|bibliobazaar|forgotten books|hardpress|routledge & kegan"
-    r"|routledge and k|ballantine|bantam|pocket books|independently published",
+    r"|routledge and k|ballantine|bantam|pocket books|independently published"
+    r"|rinehart & company|sahitya akademi|national book trust|vish?alandh?ra",
     re.IGNORECASE,
 )
 # Letters that were lost when the record was made: "altern©♭es", "hromads £ki". The
@@ -332,9 +407,23 @@ _NOT_FOR_READING_SUBJECT = re.compile(
 )
 
 
+CAME_OUT_LATER = Path(__file__).with_name("came_out_later.csv")
+
+
+@cache
+def came_out_later() -> frozenset[int]:
+    """Works that first came out after the limit, though Open Library has an earlier year.
+    They were read by hand, and the file says how we know. An old book with a wrong year
+    is not on this list."""
+    with CAME_OUT_LATER.open(encoding="utf-8", newline="") as file:
+        return frozenset(int(row["work"]) for row in csv.DictReader(file))
+
+
 def problem(work: Work) -> str | None:
     """Why a work is left out, or None."""
     year = work.print_year
+    if work.number in came_out_later():
+        return "first came out after the limit"
     if len(work.title) < 2:
         return "no title"
     if not work.authors:

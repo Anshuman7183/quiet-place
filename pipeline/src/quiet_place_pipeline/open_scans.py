@@ -17,7 +17,7 @@ from typing import Any
 
 ADDRESS = "https://archive.org/services/search/v1/scrape"
 CLIENT = "library-catalogue/1.0"
-FIELDS = ["identifier", "month", "downloads"]
+FIELDS = ["identifier", "month", "downloads", "title", "creator"]
 PAGE = 10_000
 WAIT = 1.0  # seconds between two requests
 TRIES = 6
@@ -70,12 +70,22 @@ def read_all(last_year: int) -> Iterator[dict[str, Any]]:
         time.sleep(WAIT)
 
 
+def as_row(scan: dict[str, Any]) -> dict[str, Any]:
+    """One line of the file. A scan can have several titles or creators, or none."""
+    row = {"month": 0, "downloads": 0} | scan
+    for field in ("title", "creator"):
+        value = scan.get(field) or ""
+        row[field] = " ".join("; ".join([value] if isinstance(value, str) else value).split())
+    return row
+
+
 def save_open_scans(file: Path, last_year: int) -> None:
-    """Write every open scan with its views in the last 30 days and in all."""
+    """Write every open scan with its title, its writers, and its views in the last 30 days
+    and in all."""
     file.parent.mkdir(parents=True, exist_ok=True)
     partial = file.with_suffix(".partial")
     with partial.open("w", encoding="utf-8", newline="") as out:
-        writer = csv.DictWriter(out, FIELDS, restval=0, extrasaction="ignore")
+        writer = csv.DictWriter(out, FIELDS, extrasaction="ignore")
         writer.writeheader()
-        writer.writerows(read_all(last_year))
+        writer.writerows(map(as_row, read_all(last_year)))
     partial.replace(file)

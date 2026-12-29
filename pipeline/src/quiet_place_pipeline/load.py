@@ -86,6 +86,39 @@ def remove_summaries(database_url: str, books: Iterable[tuple[int, str | None]])
     return changed
 
 
+def repair(database_url: str, changed: Catalogue, gone: Iterable[int]) -> None:
+    """Replace a few books of Open Library, take a few away, and touch nothing else.
+
+    This is for a new rule about scans or years: a full load would need more room, and it
+    would also bring other books.
+    """
+    first, last = changed.ids
+    gone = list(gone)
+    if not all(first <= book_id <= last for book_id in (*gone, *(b.id for b in changed.books))):
+        raise ValueError("A book has an id that belongs to the other source.")
+    with psycopg.connect(database_url) as db:
+        row = db.execute(
+            "select count(*) from public.books where source = 'open_library'"
+        ).fetchone()
+        total = row[0] if row else 0
+        if len(gone) >= total * MAX_SHRINK:
+            raise CatalogueShrankError(f"{len(gone)} of {total} books would go. Nothing changed.")
+        add(db, changed)
+        db.execute("delete from public.books where id = any(%s)", [gone])
+        db.execute(
+            "delete from public.people p where id between %s and %s"
+            " and not exists (select from public.book_people where person_id = p.id)",
+            [first, last],
+        )
+        refresh(db)
+        db.execute(
+            "insert into public.pipeline_runs (name, status, counts, finished_at)"
+            " values ('repair', 'succeeded', %s, now())",
+            [Jsonb({"changed": len(changed.books), "removed": len(gone)})],
+        )
+        check_megabytes(db)
+
+
 def gutenberg_titles(database_url: str) -> list[tuple[str, list[str]]]:
     """Every title from Gutenberg with its writers, to find books we already have."""
     with psycopg.connect(database_url) as db:
@@ -101,6 +134,13 @@ def scan_ids(database_url: str) -> list[str]:
     with psycopg.connect(database_url) as db:
         rows = db.execute("select scan_id from public.books where scan_id is not null").fetchall()
     return [row[0] for row in rows]
+
+
+def scans_we_open(database_url: str) -> dict[int, str]:
+    """The scan of each book from Open Library, by its id."""
+    with psycopg.connect(database_url) as db:
+        rows = db.execute("select id, scan_id from public.books where source = 'open_library'")
+        return dict(rows.fetchall())
 
 
 def finish(db: Connection, run_id: int, status: str, counts: dict[str, Any]) -> None:
@@ -130,6 +170,21 @@ def check_megabytes(db: Connection) -> None:
 
 
 def write(db: Connection, catalogue: Catalogue) -> None:
+    add(db, catalogue)
+    # Books and people that this source has removed, and genres we no longer use.
+    for table, rows in (("books", catalogue.books), ("people", catalogue.people)):
+        db.execute(
+            sql.SQL("delete from {} where id between %s and %s and id <> all(%s)").format(
+                sql.Identifier("public", table)
+            ),
+            [*catalogue.ids, [row.id for row in rows]],
+        )
+    db.execute("delete from public.genres where id <> all(%s)", [[g.id for g in (*GENRES, OTHER)]])
+    refresh(db)
+
+
+def add(db: Connection, catalogue: Catalogue) -> None:
+    """Add new books and update changed ones, with all that belongs to them."""
     books = catalogue.books
     genres = (*GENRES, OTHER)
     upsert(db, "genres", ["id", "name", "number"], [(g.id, g.name, g.number) for g in genres])
@@ -144,15 +199,9 @@ def write(db: Connection, catalogue: Catalogue) -> None:
     save_search_words(db, books)
     replace_credits(db, catalogue)
 
-    # Books and people that this source has removed, and genres we no longer use.
-    for table, rows in (("books", books), ("people", catalogue.people)):
-        db.execute(
-            sql.SQL("delete from {} where id between %s and %s and id <> all(%s)").format(
-                sql.Identifier("public", table)
-            ),
-            [*catalogue.ids, [row.id for row in rows]],
-        )
-    db.execute("delete from public.genres where id <> all(%s)", [[g.id for g in genres]])
+
+def refresh(db: Connection) -> None:
+    """What is worked out from the books: small search tables, common words and totals."""
     db.execute("select public.refresh_search_tables()")
     db.execute("select public.refresh_common_words()")
     db.execute(SAVE_COUNTS)
@@ -291,7 +340,7 @@ def upsert(db: Connection, table: str, columns: list[str], rows: Iterable[Any]) 
 
 
 def replace_credits(db: Connection, catalogue: Catalogue) -> None:
-    """Make book_people match this source's books, changing only what is different."""
+    """Make book_people match these books, changing only what is different."""
     columns = ["book_id", "person_id", "role"]
     copy_to_temporary(
         db,
@@ -300,10 +349,10 @@ def replace_credits(db: Connection, catalogue: Catalogue) -> None:
         [(b.id, c.person_id, c.role) for b in catalogue.books for c in b.credits],
     )
     db.execute(
-        "delete from public.book_people old where book_id between %s and %s and not exists ("
+        "delete from public.book_people old where book_id = any(%s) and not exists ("
         " select from incoming i"
         " where (i.book_id, i.person_id, i.role) = (old.book_id, old.person_id, old.role))",
-        catalogue.ids,
+        [[b.id for b in catalogue.books]],
     )
     db.execute(
         "insert into public.book_people (book_id, person_id, role)"

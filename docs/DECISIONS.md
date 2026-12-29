@@ -117,6 +117,24 @@ No rule finds them all: Open Library sometimes mixes two books in one record, an
 A text with an e-mail address is a message from a reader and is never shown.
 Together this removes 1,349 of 6,717 summaries. By a sample, two thirds of the ones the rule removes were right. An empty place is better than a wrong summary. The rule does not change which books are listed.
 
+## A scan must show its book
+
+Open Library sometimes links a book to the scan of another one. So `right_scan.py` compares title and writer at the Internet Archive with ours. One shared title word or a similar surname is enough, because titles are translated and names have many spellings.
+The Archive's title can be wrong too, mostly for scans by Google. The id of a scan is a second witness: `frausorge00sudegoog` was made from "Frau Sorge" and Sudermann. If the id and the title name different books, the scan is not used until a person has read its first pages.
+What a person decided is in `scans_read_by_hand.csv` and comes before the rule. A work with another right scan gets that one, and a work without one is not listed.
+The rule can miss a wrong scan that shares a word by chance. One id in ten is only a number, and then the title is the only witness.
+
+## Books that came out after the limit
+
+Some years in Open Library are wrong. In many Indian scans the printed digit ९ (9) was read as ६ (6), so 1957 became 1657. `came_out_later.csv` lists the books we found, with the real year and how we know it, mostly from the copyright or title page.
+They were found by reading the newest-looking scans, all books with a later first year in Open Library, and summaries that name a later year. Most books with a later first year are old ones with a wrong year there, so that number alone never removes a book.
+The list cannot be proven complete, because a book with only one wrong year looks like any old book.
+
+## The health check waits 4 minutes
+
+The free Render service sleeps after 15 quiet minutes and needs about a minute to wake up. Until then it can answer 502 at once, so a fixed number of tries can be over before it is awake.
+The check asks every 15 seconds and fails only if there is no good answer after 4 minutes. Every try is in the log, so a slow start stays visible.
+
 ## Famous Books is a fixed list
 
 `famous_books.txt` has 313 books, one edition of each work. 300 come from Gutenberg's download numbers on 28 December 2026. A book must also have 50 editions on Open Library, or be a well-known translation checked by hand, because download numbers alone let in dictionaries and magazines.
