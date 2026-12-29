@@ -176,11 +176,14 @@ def test_reads_the_best_open_scan_of_each_work(tmp_path: Path) -> None:
     edition += ", year int, languages text, subjects text, publishers text, description text"
     edition += ", lc_classifications text, has_isbn boolean"
     rest = ('["eng"]', '["Moon"]', None, None, '["PS1234 .M6"]', False)
+    second = ('["fre"]', '["Lune"]', None, None, None, False)
     write(
         tmp_path,
         "editions",
         edition,
         [
+            # A second record of the same scan. The first key wins, in every run.
+            ("/e/9", "Moon", None, "/works/OL7W", None, "moonbook01grey", 1891, *second),
             ("/e/1", "Moon", None, "/works/OL7W", None, "moonbook02grey", 1890, *rest),
             ("/e/2", "Moon", None, "/works/OL7W", None, "moonbook01grey", 1891, *rest),
             ("/e/3", "Moon", None, "/works/OL7W", None, "borrow00grey", 1889, *rest),

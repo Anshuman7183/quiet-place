@@ -98,7 +98,8 @@ with chosen as (
   qualify row_number() over (
     partition by e.work_key
     -- Records that look wrong come last. "problem" checks them again.
-    order by e.has_isbn, e.year % 100 = 0, {_LATER_VOLUME}, views desc, e.year, e.ocaid
+    order by e.has_isbn, e.year % 100 = 0, {_LATER_VOLUME}, views desc, e.year, e.ocaid,
+      e.key -- one scan can have two records, and each run must choose the same one
   ) = 1
 ),
 writers as (
