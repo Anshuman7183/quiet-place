@@ -1,23 +1,41 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import robots from './robots'
 
-/** Google's rule: the longest path that the address starts with decides. */
+vi.mock('@/lib/famous', () => ({ readFamousIds: () => [1342] }))
+
+let allow: string[]
+let disallow: string[]
+beforeAll(async () => {
+  const { rules } = await robots()
+  const rule = Array.isArray(rules) ? rules[0]! : rules
+  allow = [rule.allow ?? []].flat()
+  disallow = [rule.disallow ?? []].flat()
+})
+
+const fits = (address: string, path: string) =>
+  path.endsWith('$') ? address === path.slice(0, -1) : address.startsWith(path)
+
+/** Google's rule: the longest path that fits the address decides. */
 function isAllowed(address: string): boolean {
-  const { rules } = robots()
-  const { allow, disallow } = Array.isArray(rules) ? rules[0]! : rules
-  const longest = (paths: string | string[] = []) =>
+  const longest = (paths: string[]) =>
     Math.max(
       -1,
-      ...[paths]
-        .flat()
-        .filter((path) => address.startsWith(path))
-        .map((path) => path.length),
+      ...paths.filter((path) => fits(address, path)).map((path) => path.length),
     )
   return longest(allow) >= longest(disallow)
 }
 
 describe('robots', () => {
-  it.each(['/', '/browse', '/free-comics'])('may open %s', (address) => {
+  it.each([
+    '/',
+    '/browse',
+    '/free-comics',
+    '/genre/poetry',
+    '/language/french',
+    '/author/68',
+    '/time',
+    '/book/1342', // a famous book
+  ])('may open %s', (address) => {
     expect(isAllowed(address)).toBe(true)
   })
 
@@ -26,7 +44,8 @@ describe('robots', () => {
     '/browse?q=tagore&page=2',
     '/catalogue?q=tagore',
     '/api/suggestions?q=tagore',
-    '/book/1342',
+    '/time?year=1600',
+    '/book/13421',
     '/book/1000045804',
   ])('may not open %s', (address) => {
     expect(isAllowed(address)).toBe(false)

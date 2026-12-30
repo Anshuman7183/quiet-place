@@ -173,10 +173,29 @@ The check asks every 15 seconds and fails only if there is no good answer after 
 The other 13, such as Gitanjali and Othello, were added by hand. Everyone knows them, but one month of downloads left them out.
 It is a file and not a weekly calculation, so the list does not jump around and a person has looked at it.
 
-## Robots stay out of filters and book pages
+## Robots open the pages that are few
 
-`robots.ts` asks robots not to open catalogue addresses with search words or filters, and no book page. There are 230,326 book pages and endless mixes of filters, and each opening costs a database query and some of Vercel's free limits.
-The plain catalogue page stays open to them. Book pages open again in Stage 4, when they are cached. It is a request, so only polite robots follow it.
+Pages stay ready for days (home, genres, languages) or weeks (authors, books). But Vercel's free plan gives 4 hours of computing a month, and there are about 230,000 book pages. At 50 thousandths of a second each, one robot that opens them all would need 3 of those hours.
+So `robots.ts` opens the home page, Browse without filters, genres, languages, authors and the Famous Books. Everything else, such as searches, filters, years and the other books, stays closed. `sitemap.xml` lists the open pages, and robots find the authors through them. It is a request, so only polite robots follow it.
+The 50 thousandths are an estimate. The real use is in Vercel's own statistics.
+
+## Lists that people have read decide about adult books
+
+Subjects alone are not enough: Venus in Furs has the same ones as pornography. So `adult_books.csv`, `not_adult_books.csv` and `removed_books.csv` were read by hand, and subjects only decide about new books. Every load uses these files, so the weekly job cannot bring a book back.
+An adult book has a mark in the database. Lists, suggestions and similar books leave it out. A direct search and "Show adult books" in Browse find it. Erotic books about children are not on the site at all.
+
+## A language is changed only when the scan contradicts it
+
+The letters of a title decide when they belong to one language, such as Hangul or Georgian. The other wrong ones are in a list that was read by hand, with the id of the scan. If a book gets another scan, its line no longer counts.
+The title of the work does not decide. "Братья Карамазовы" can open a French translation, and then French is right.
+
+## Uncertain years are shown with "about"
+
+The catalogues write "1661?" or "ca. 1340". `years_are_guess` keeps that. These writers are on the line of years too, with "about" before their years. Only people with a missing or impossible year are left out.
+
+## Two small tables are packed after each load
+
+`common_words` and `book_kinds` are filled anew every week, and Postgres keeps the room of the old rows. The pipeline runs `vacuum full` on them after each load, which gives about 12 MB back. The free database has 500 MB, and we stop at 400.
 
 ## When the writer lived
 
