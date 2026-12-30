@@ -26,7 +26,7 @@ begin
     perform public.open_book(book.id);
     opened := opened || extract(epoch from clock_timestamp() - started) * 1000;
     started := clock_timestamp();
-    perform public.more_by(book.author, book.id);
+    perform public.more_by(book.author::integer, book.id);
     more := more || extract(epoch from clock_timestamp() - started) * 1000;
     started := clock_timestamp();
     answer := public.most_read_of_kind(book.primary_genre, book.language, book.lived)

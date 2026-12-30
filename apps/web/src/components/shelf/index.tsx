@@ -15,6 +15,7 @@ import {
 import { OPENED } from '../book-link'
 import { rememberCover } from '../book-link/opened-cover'
 import { FONT_CLASSES } from '../cover/fonts'
+import { LateCover, LateCovers } from '../cover/late-covers'
 import styles from './shelf.module.css'
 
 export type ShelfBook = {
@@ -23,7 +24,7 @@ export type ShelfBook = {
   authors: string
   language?: string // for screen readers
   spine: Spine
-  cover: ReactNode // drawn only when the book is taken out
+  cover?: ReactNode // only for the book that is out from the start
   summary: string | null
   summarySource: string | null // who wrote it
 }
@@ -94,115 +95,119 @@ export function BooksOnShelf({ books, startsWith, hasRows = false }: Props) {
   }
 
   return (
-    <div
-      className={styles.shelf}
-      style={
-        book &&
-        ({
-          '--room':
-            out.room === undefined
-              ? `calc(var(--high) * ${(book.spine.height / 150).toFixed(3)} - ${book.spine.thickness / 2 - 20}px)`
-              : `${out.room}px`,
-          '--slide': `${out.slide ?? 0}px`,
-        } as CSSProperties)
-      }
-    >
-      <p id={hint} hidden>
-        Press once to take the book off the shelf, and again to open it.
-      </p>
-      <ul className={hasRows ? styles.rows : styles.row} onKeyDown={walk}>
-        {books.map(({ id, title, authors, language, spine, cover }) => {
-          const isOut = out.id === id
-          return (
-            <li
-              key={id}
-              className={`${styles.book} ${isOut ? styles.out : ''} ${out.moved.includes(id) ? styles.moved : ''}`}
-              style={
-                {
-                  '--part': spine.height / 100,
-                  '--thick': `${spine.thickness}px`,
-                  '--back': spine.colours[0],
-                  '--letters': spine.colours[1],
-                  '--band': spine.colours[2],
-                } as CSSProperties
-              }
-            >
-              <Link
-                href={`/book/${id}`}
-                className={styles.link}
-                aria-describedby={hint}
-                aria-current={isOut || undefined}
-                onClick={(event) => takeOrOpen(event, id)}
-              >
-                <span className="sr-only">
-                  {authors ? `${title}, ${authors}` : title}
-                </span>
-                <span className={styles.body} aria-hidden>
-                  <span className={styles.back}>
-                    <span
-                      lang={language}
-                      className={`${styles.title} ${FONT_CLASSES[spine.font]}`}
-                      style={{
-                        fontSize: `calc(var(--high) * ${spine.title.size / 100})`,
-                        lineHeight: spine.title.lineHeight,
-                      }}
-                    >
-                      {spine.title.lines.map((line, index) => (
-                        <span key={index} className={styles.line}>
-                          {line}
-                        </span>
-                      ))}
-                    </span>
-                    <span className={styles.dot} />
-                  </span>
-                  {isOut && (
-                    <ViewTransition
-                      name={isOpening ? OPENED : undefined}
-                      share="grow"
-                      default="none"
-                    >
-                      <span data-cover className={styles.front}>
-                        {cover}
-                      </span>
-                    </ViewTransition>
-                  )}
-                </span>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
+    <LateCovers ids={books.filter(({ cover }) => !cover).map(({ id }) => id)}>
       <div
-        aria-live="polite"
-        className={`${styles.words} ${hasRows ? styles.isLow : ''}`}
-        hidden={!book}
+        className={styles.shelf}
+        style={
+          book &&
+          ({
+            '--room':
+              out.room === undefined
+                ? `calc(var(--high) * ${(book.spine.height / 150).toFixed(3)} - ${book.spine.thickness / 2 - 20}px)`
+                : `${out.room}px`,
+            '--slide': `${out.slide ?? 0}px`,
+          } as CSSProperties)
+        }
       >
-        {book && (
-          <>
-            <div className="flex-[1_1_300px]">
-              <strong
-                lang={book.language}
-                className="block font-read text-2xl leading-tight font-normal"
+        <p id={hint} hidden>
+          Press once to take the book off the shelf, and again to open it.
+        </p>
+        <ul className={hasRows ? styles.rows : styles.row} onKeyDown={walk}>
+          {books.map(({ id, title, authors, language, spine, cover }) => {
+            const isOut = out.id === id
+            return (
+              <li
+                key={id}
+                className={`${styles.book} ${isOut ? styles.out : ''} ${out.moved.includes(id) ? styles.moved : ''}`}
+                style={
+                  {
+                    '--part': spine.height / 100,
+                    '--thick': `${spine.thickness}px`,
+                    '--back': spine.colours[0],
+                    '--letters': spine.colours[1],
+                    '--band': spine.colours[2],
+                  } as CSSProperties
+                }
               >
-                {book.title}
-              </strong>
-              <p className="mt-1 line-clamp-4 max-w-[62ch] text-soft">
-                {book.authors && `${book.authors.replace(/\.$/, '')}. `}
-                {book.summary}
-              </p>
-              {book.summarySource && (
-                <p className="mt-1 text-small text-soft">
-                  {book.summarySource}
+                <Link
+                  href={`/book/${id}`}
+                  className={styles.link}
+                  aria-describedby={hint}
+                  aria-current={isOut || undefined}
+                  onClick={(event) => takeOrOpen(event, id)}
+                >
+                  <span className="sr-only">
+                    {authors ? `${title}, ${authors}` : title}
+                  </span>
+                  <span className={styles.body} aria-hidden>
+                    <span className={styles.back}>
+                      <span
+                        lang={language}
+                        className={`${styles.title} ${FONT_CLASSES[spine.font]}`}
+                        style={{
+                          fontSize: `calc(var(--high) * ${spine.title.size / 100})`,
+                          lineHeight: spine.title.lineHeight,
+                        }}
+                      >
+                        {spine.title.lines.map((line, index) => (
+                          <span key={index} className={styles.line}>
+                            {line}
+                          </span>
+                        ))}
+                      </span>
+                      <span className={styles.dot} />
+                    </span>
+                    {isOut && (
+                      <ViewTransition
+                        name={isOpening ? OPENED : undefined}
+                        share="grow"
+                        default="none"
+                      >
+                        <span data-cover className={styles.front}>
+                          {cover ?? (
+                            <LateCover id={id} colour={spine.colours[0]} />
+                          )}
+                        </span>
+                      </ViewTransition>
+                    )}
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+        <div
+          aria-live="polite"
+          className={`${styles.words} ${hasRows ? styles.isLow : ''}`}
+          hidden={!book}
+        >
+          {book && (
+            <>
+              <div className="flex-[1_1_300px]">
+                <strong
+                  lang={book.language}
+                  className="block font-read text-2xl leading-tight font-normal"
+                >
+                  {book.title}
+                </strong>
+                <p className="mt-1 line-clamp-4 max-w-[62ch] text-soft">
+                  {book.authors && `${book.authors.replace(/\.$/, '')}. `}
+                  {book.summary}
                 </p>
-              )}
-            </div>
-            <Link href={`/book/${book.id}`} className="button button-full">
-              Open the book
-            </Link>
-          </>
-        )}
+                {book.summarySource && (
+                  <p className="mt-1 text-small text-soft">
+                    {book.summarySource}
+                  </p>
+                )}
+              </div>
+              <Link href={`/book/${book.id}`} className="button button-full">
+                Open the book
+              </Link>
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </LateCovers>
   )
 }
 

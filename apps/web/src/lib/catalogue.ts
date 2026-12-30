@@ -1,12 +1,10 @@
 import {
-  bookPageSchema,
   bookSchema,
   catalogueStatsSchema,
   genreSchema,
   searchAnswerSchema,
   suggestedBooksSchema,
   type Book,
-  type BookPage,
   type CatalogueStats,
   type Genre,
   type SearchAnswer,
@@ -77,14 +75,6 @@ export async function readMostRead(
     ),
   )
   return answers.flatMap((answer) => answer?.books ?? [])
-}
-
-/** One book with everything its page shows. Null if there is no such book. */
-export async function readBook(id: string): Promise<BookPage | null> {
-  // The largest number that fits in the id column.
-  if (!/^[1-9]\d{0,9}$/.test(id) || Number(id) > 2_147_483_647) return null
-  const book = await readDatabase('rpc/read_book', { wanted: id })
-  return book === null ? null : bookPageSchema.parse(book)
 }
 
 /** Null until the pipeline has filled the catalogue. */

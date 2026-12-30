@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import styles from './lit-wall.module.css'
-
-const QUIET_FOR = 3500 // milliseconds without the pointer, until it drifts
+import { moveLight } from './move-light'
 
 /** Follows the pointer, and drifts slowly when nobody moves it. */
 export function MovingLight() {
@@ -27,45 +26,9 @@ export function MovingLight() {
   useEffect(() => {
     const element = light.current
     const room = element?.parentElement
-    const wantsStillness = matchMedia('(prefers-reduced-motion: reduce)')
-    if (!element || !room || isHeld || wantsStillness.matches) return
-
-    // Places are parts of the room, from 0 to 1.
-    const home = { x: element.offsetLeft, y: element.offsetTop }
-    const now = { x: home.x / room.clientWidth, y: home.y / room.clientHeight }
-    let goal = { ...now }
-    let lastMove = -Infinity
-    let frame = 0
-
-    const follow = (event: PointerEvent) => {
-      const { left, top, width, height } = room.getBoundingClientRect()
-      goal = {
-        x: (event.clientX - left) / width,
-        y: (event.clientY - top) / height,
-      }
-      lastMove = performance.now()
-    }
-    const step = (time: number) => {
-      if (time - lastMove > QUIET_FOR) goal = drift(time)
-      now.x += (goal.x - now.x) * 0.06
-      now.y += (goal.y - now.y) * 0.06
-      const x = now.x * room.clientWidth - element.offsetLeft
-      const y = now.y * room.clientHeight - element.offsetTop
-      element.style.transform = `translate(${x}px, ${y}px)`
-      frame = requestAnimationFrame(step)
-    }
-    // Stands still while the wall is outside the window.
-    const watch = new IntersectionObserver(([entry]) => {
-      cancelAnimationFrame(frame)
-      if (entry?.isIntersecting) frame = requestAnimationFrame(step)
-    })
-    watch.observe(room)
-    room.addEventListener('pointermove', follow)
-    return () => {
-      watch.disconnect()
-      cancelAnimationFrame(frame)
-      room.removeEventListener('pointermove', follow)
-    }
+    if (!element || !room || isHeld) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    return moveLight(element, room)
   }, [isHeld])
 
   return (
@@ -93,16 +56,4 @@ export function MovingLight() {
       </button>
     </>
   )
-}
-
-/** A slow loop over the part of the wall that has no words on it. */
-function drift(time: number) {
-  const isPhone = window.innerWidth <= 800
-  const [x, wide, y, high] = isPhone
-    ? [0.5, 0.34, 0.22, 0.1]
-    : [0.7, 0.2, 0.45, 0.24]
-  return {
-    x: x + Math.sin(time / 3800) * wide,
-    y: y + Math.cos(time / 5100) * high,
-  }
 }
