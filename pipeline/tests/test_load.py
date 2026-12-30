@@ -264,9 +264,8 @@ def test_an_adult_book_is_saved_as_one() -> None:
     new.books[0] = replace(new.books[0], is_adult=True)
     load(new)
     assert ask("select book_id from book_filters where is_adult") == [(1,)]
-    assert ask("select search_catalogue() ->> 'total', search_catalogue('w1') ->> 'total'") == [
-        ("2", "1")
-    ]
+    # The old search hides it until the new site is live. The new one doesn't.
+    assert ask("select search_catalogue() ->> 'total', search_books() ->> 'total'") == [("2", "3")]
 
 
 def test_new_rules_change_only_genres_and_uncertain_years() -> None:

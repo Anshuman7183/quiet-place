@@ -39,7 +39,6 @@ export async function searchCatalogue(
   }
   if (search.summary) params.with_summary = 'true'
   if (search.famous) params.famous = 'true'
-  if (search.adult) params.adult = 'true'
   const answers = await Promise.all(
     databasePages(search).map((page) =>
       readDatabase('rpc/search_books', { ...params, page: String(page) }),
@@ -61,7 +60,7 @@ export async function suggestBooks(words: string): Promise<SuggestedBook[]> {
   const books = suggestedBooksSchema.parse(rows ?? [])
   if (books.length > 0) return books
   const answer = await searchCatalogue(parseSearch({ q: words }))
-  return (answer?.books ?? []).filter((book) => !book.is_adult).slice(0, 6)
+  return (answer?.books ?? []).slice(0, 6)
 }
 
 type Row = {
@@ -69,11 +68,12 @@ type Row = {
   language?: string
   famous?: true
   oldest?: true // and not the most read ones
+  withoutAdult?: true
 }
 
 /** Up to 100 books for a row or a shelf. Unlike a search, it counts nothing. */
 export async function readTopBooks(
-  { genre, language, famous, oldest }: Row,
+  { genre, language, famous, oldest, withoutAdult }: Row,
   howMany: number,
 ): Promise<ListedBooks> {
   const rows = await readDatabase('rpc/top_books', {
@@ -81,6 +81,7 @@ export async function readTopBooks(
     ...(language && { language }),
     ...(famous && { famous: 'true' }),
     ...(oldest && { oldest: 'true' }),
+    ...(withoutAdult && { without_adult: 'true' }),
     how_many: String(howMany),
   })
   return listedBooksSchema.parse(rows ?? [])

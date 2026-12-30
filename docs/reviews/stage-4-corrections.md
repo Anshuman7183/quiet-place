@@ -68,8 +68,8 @@ Not on the site, and never allowed in:
 
 ## Adult books (44)
 
-They stay in the catalogue. Only a search for the title or the writer finds them, or the
-option "Show adult books".
+They stay in the catalogue. Until 30 December 2026 only a search for the title or the
+writer found them. Now they have a genre of their own, "Adult".
 
 | Id         | Book                                                                                                                                                                                                                                 | Writer                                       | How we know                                  |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- | -------------------------------------------- |

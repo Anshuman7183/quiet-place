@@ -2,7 +2,7 @@
 -- suggestions and a book page make of them, with invented numbers.
 -- Any failed assert stops psql with an error.
 begin;
-insert into public.genres values ('novels', 'Novels', 1), ('drama', 'Drama', 2);
+insert into public.genres values ('novels', 'Novels', 1), ('drama', 'Drama', 2), ('adult', 'Adult', 3);
 insert into public.people (id, name, original_name, birth_year, death_year) overriding system value values
   (1, 'Mary Shelley', '1', 1797, 1851),
   (2, 'Mary Wollstonecraft Shelley', '2', 1797, 1851), -- the same person in the other source
@@ -20,7 +20,7 @@ create temporary table sample as select * from (values
   (4, 'Frankenstein', 1, 'fr', 2, 100, false),
   (5, 'Frankenstein, volume 1', 1, 'en', 2, 90, false),
   (6, 'Frankenstein', 6, 'en', 2, 80, false),
-  (7, 'Frankenstein', 1, 'en', 2, 999, true),
+  (7, 'Frankenstein', 1, 'en', 8, 999, true),
   -- The writer has no years once, and the play is another book.
   (11, 'Daddy-Long-Legs', 3, 'en', 2, 400, false),
   (12, 'Daddy Long Legs', 4, 'en', 2, 300, false),
@@ -69,7 +69,7 @@ begin
     = '{{1,1},{1,3},{1,2},{11,11},{11,12}}', 'the editions are wrong: '
     || (select string_agg(work || ' ' || book_id, ', ' order by work, place) from public.editions);
 
-  -- The adult book 7 has these words in its title, so a search finds it. It stays alone.
+  -- A search finds the adult book 7 too. It stays alone.
   assert (select array_agg(x order by x) from unnest(pg_temp.ids(found -> 'books')) x) = '{1,4,5,6,7}',
     'a search shows an edition twice';
   assert found @> '{"total": 7, "spare": 2}', 'the counts of a search are wrong';
@@ -77,27 +77,29 @@ begin
     'a card does not know its editions';
   assert pg_temp.ids(plays -> 'books') = '{3}' and plays @> '{"spare": 0}',
     'a filter hides the only edition that passes it';
-  assert everything @> '{"total": 22, "spare": 3}' and jsonb_array_length(everything -> 'books') = 19,
+  assert everything @> '{"total": 23, "spare": 3}' and jsonb_array_length(everything -> 'books') = 20,
     'the list of all books is wrong';
-  -- Without the spare ones it is the same search as before.
-  assert found -> 'counts' = public.search_catalogue('frankenstein') -> 'counts'
-    and everything -> 'counts' = public.search_catalogue() -> 'counts', 'the filters count otherwise';
+  assert found -> 'counts' -> 'genres' = '{"novels": 5, "drama": 1, "adult": 1}', 'the filters count otherwise';
+  assert pg_temp.ids(public.search_books(genres => '{adult}') -> 'books') = '{7}'
+    and pg_temp.ids(public.top_books('adult')) = '{7}', 'the genre of adult books is wrong';
 
-  assert pg_temp.ids(public.suggest_books('franken')) = '{1,4,5,6}', 'an edition is suggested twice';
+  assert pg_temp.ids(public.suggest_books('franken')) = '{7,1,4,5,6}', 'an edition is suggested twice';
   assert pg_temp.ids(book -> 'other_editions') = '{3,2}', 'the page does not list the other editions';
   assert book -> 'other_editions' -> 1 = '{"id": 2, "title": "Frankenstein", "print_year": null,
     "source": "gutenberg", "helpers": ["A Translator (translator)"]}', 'an edition has another form';
   assert public.open_book(4) -> 'other_editions' = '[]' and public.open_book(7) -> 'other_editions' = '[]',
     'a book has editions that it does not have';
-  assert pg_temp.ids(public.more_by(1, 2)) = '{4,5,28,29}', 'more by Mary Shelley shows this book again';
+  assert pg_temp.ids(public.more_by(1, 2)) = '{7,4,5,28,29}', 'more by Mary Shelley shows this book again';
   assert (pg_temp.ids(public.more_by(3, 21)))[:2] = '{11,13}', 'more by Jean Webster is wrong';
   assert (pg_temp.ids(public.most_read_of_kind('novels', 'en')))[:3] = '{1,11,5}', 'a row shows an edition twice';
   assert pg_temp.ids(public.top_books('novels', how_many => 20))
     = pg_temp.ids(public.search_books(genres => '{novels}', sort => 'most-read') -> 'books'),
     'a row of a genre is not the same as in the search';
   assert pg_temp.ids(public.top_books('drama', how_many => 100)) @> '{3}'
-    and not pg_temp.ids(public.top_books(how_many => 100)) && '{2,3,7,12}',
-    'a row shows a spare edition or an adult book, or hides the only edition that fits';
+    and not pg_temp.ids(public.top_books(how_many => 100)) && '{2,3,12}',
+    'a row shows a spare edition, or hides the only edition that fits';
+  assert pg_temp.ids(public.top_books()) @> '{7}'
+    and not pg_temp.ids(public.top_books(without_adult => true)) @> '{7}', 'the home page shows an adult book';
   assert public.list_books('{2}') -> 0 ->> 'editions' = '3', 'a chosen edition does not know the others';
 
   for i in 1..60 loop

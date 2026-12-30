@@ -27,18 +27,22 @@ export async function readHome() {
 
   const everything = await searchCatalogue(parseSearch({}))
   if (!everything) return null
-  const row = (genre: string) => readTopBooks({ genre }, IN_A_ROW)
+  const readRow = (
+    filter: Parameters<typeof readTopBooks>[0],
+    howMany: number,
+  ) => readTopBooks({ ...filter, withoutAdult: true }, howMany)
+  const row = (genre: string) => readRow({ genre }, IN_A_ROW)
   const [genres, wall, shelf, writers, asia, comics, rare, inspiring, famous] =
     await Promise.all([
       readGenres(),
       readBooks(WALL),
-      readTopBooks({}, ON_THE_SHELF),
+      readRow({}, ON_THE_SHELF),
       readWriters(),
       row('india-and-asia'),
       row('comics-and-cartoons'),
       row('rare-and-early-books'),
       row('inspiration-and-self-improvement'),
-      readTopBooks({ famous: true }, ON_THE_SHELF + IN_A_ROW),
+      readRow({ famous: true }, ON_THE_SHELF + IN_A_ROW),
     ])
   const onShelf = new Set(shelf.map(({ id }) => id))
   return {

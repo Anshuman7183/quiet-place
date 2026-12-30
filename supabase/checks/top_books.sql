@@ -15,6 +15,7 @@ begin
     ('genre => ''poetry''', 'genres => ''{poetry}'''),
     ('genre => ''comics-and-cartoons''', 'genres => ''{comics-and-cartoons}'''),
     ('genre => ''poetry'', oldest => true', 'genres => ''{poetry}'', sort => ''oldest'''),
+    ('genre => ''adult''', 'genres => ''{adult}'''),
     ('genre => ''drama'', famous => true', 'genres => ''{drama}'', famous => true'),
     ('language => ''fr''', 'languages => ''{fr}'''),
     ('language => ''en'', oldest => true', 'languages => ''{en}'', sort => ''oldest'''),
@@ -29,6 +30,10 @@ begin
       = (select coalesce(jsonb_agg(b -> 'id'), '[]') from jsonb_array_elements(expected) b),
       'a row differs from the search: ' || row_call;
   end loop;
+  assert not exists (
+    select from jsonb_array_elements(public.top_books(how_many => 100, without_adult => true)) b
+    join public.book_filters f on f.book_id = (b ->> 'id')::integer where f.is_adult
+  ), 'the home page shows an adult book';
 end $$;
 select 'top book checks passed' as result;
 

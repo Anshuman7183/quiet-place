@@ -543,6 +543,8 @@ GENRES: tuple[Genre, ...] = (
         also_called="old antique",
         is_wide=True,
     ),
+    # Never from a clue here. "is_adult" in corrections.py decides, and then it is the only one.
+    Genre(37, "adult", "Adult", "any", also_called="erotic erotica"),
 )
 
 # Assamese, Bengali, Gujarati, Hindi, Kannada, Kashmiri, Malayalam, Marathi, Nepali,
@@ -557,6 +559,7 @@ ESSAYS = BY_ID["essays-and-magazines"]
 NOVELS = BY_ID["novels-and-stories"]
 INDIA = BY_ID["india-and-asia"]
 RARE = BY_ID["rare-and-early-books"]
+ADULT = BY_ID["adult"]
 # Magazines, and the collected works of an essayist, which touch every topic.
 MAGAZINE = words("periodicals|newspapers|(?:english|american) prose literature")
 

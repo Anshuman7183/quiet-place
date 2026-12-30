@@ -215,7 +215,7 @@ test('robots may open famous books and no others', async ({ request }) => {
   expect(list).not.toContain('/book/90001</loc>')
 })
 
-test('an adult book is only in the answer to a direct search', async ({
+test('adult books have a genre of their own, and the home page has none', async ({
   page,
 }) => {
   const book = page.getByRole('link', { name: /An invented book for adults/ })
@@ -224,14 +224,20 @@ test('an adult book is only in the answer to a direct search', async ({
     page.getByRole('link', { name: /Invented/ }).first(),
   ).toBeVisible()
   await expect(book).toHaveCount(0)
-  await page.goto('/browse?genre=poetry&adult=yes&sort=title')
-  await expect(book.first()).toBeVisible()
+  for (const path of ['/browse', '/browse?genre=adult', '/genre/adult']) {
+    await page.goto(path)
+    await expect(book.first()).toBeVisible()
+  }
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Adult')
   await page.goto('/browse?q=book+for+adults')
   await expect(book.first()).toBeVisible()
   await page.goto('/')
+  await expect(
+    page.getByRole('link', { name: /^Adult, \d+ book/ }),
+  ).toBeVisible()
+  await expect(book).toHaveCount(0)
   await page.getByRole('combobox').first().fill('book for adults')
-  await page.waitForTimeout(900)
-  await expect(page.getByRole('option', { name: /for adults/ })).toHaveCount(0)
+  await expect(page.getByRole('option', { name: /for adults/ })).toBeVisible()
 })
 
 test('the rows below a book come after it', async ({ page }) => {

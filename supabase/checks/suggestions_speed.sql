@@ -1,5 +1,5 @@
 -- What comes while somebody types, and how fast, as a visitor. The first of three is
--- the slow one. Adult books must never be there.
+-- the slow one.
 select pg_size_pretty(pg_total_relation_size('public.most_read_books')) as most_read_books,
   (select count(*) from public.most_read_books) as books;
 set role anon;
@@ -24,10 +24,6 @@ begin
     raise notice '% | first % ms | then % ms | % | %', rpad(words, 14), lpad(times[1]::text, 7),
       lpad(least(times[2], times[3])::text, 6), jsonb_array_length(answer),
       (select string_agg(left(b ->> 'title', 28), ' / ') from jsonb_array_elements(answer) b);
-    assert not exists (
-      select from jsonb_array_elements(answer) b
-      join public.book_filters f on f.book_id = (b ->> 'id')::integer where f.is_adult
-    ), 'an adult book is suggested';
   end loop;
 end $$;
 reset role;

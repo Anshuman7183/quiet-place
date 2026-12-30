@@ -1,4 +1,4 @@
--- Rehearsal only: proves that open-library-new-rules changed genres and the mark for
+-- Rehearsal only: proves that new-rules changed genres and the mark for
 -- uncertain years, and nothing else. It runs after catalogue-corrections, so the books in
 -- corrections.csv are left out.
 \set ON_ERROR_STOP on
@@ -11,6 +11,10 @@ create temporary table written (like corrected);
 \echo === What changed
 select what, count(*), count(*) filter (where old <> new) as another_main_genre from written group by 1;
 select old, new, count(*) from written where old <> new group by 1, 2 order by 3 desc limit 30;
+\echo === Adult books
+select b.id, w.old as genre_before, b.primary_genre as genre_now, left(b.title, 60) as title
+from public.books b join public.book_filters f on f.book_id = b.id left join written w on w.id = b.id and w.what = 'genre'
+where f.is_adult order by 1;
 \echo === Writers for the line of years, from both sources
 select count(*) as writers,
   count(*) filter (where birth_year is null or death_year is null) as a_year_is_missing,
@@ -46,6 +50,13 @@ begin
   wrong := wrong + (select count(*)
     from before.book_filters old join public.book_filters new on new.book_id = old.book_id
     where old.genres <> new.genres and old.book_id not in (select id from written));
+  wrong := wrong + (select count(*)
+    from before.book_search old join public.book_search new on new.book_id = old.book_id
+    where old.search_words <> new.search_words and old.book_id not in (select id from written));
+  wrong := wrong + (select count(*)
+    from public.book_filters f join public.books b on b.id = f.book_id
+    where f.is_adult <> (b.primary_genre = 'adult')
+      or f.is_adult <> (f.genres = (select 1::bigint << number from public.genres where id = 'adult')));
   if wrong > 0 then
     raise exception '% other rows changed', wrong;
   end if;

@@ -182,7 +182,7 @@ The 50 thousandths are an estimate. The real use is in Vercel's own statistics.
 ## Lists that people have read decide about adult books
 
 Subjects alone are not enough: Venus in Furs has the same ones as pornography. So `adult_books.csv`, `not_adult_books.csv` and `removed_books.csv` were read by hand, and subjects only decide about new books. Every load uses these files, so the weekly job cannot bring a book back.
-An adult book has a mark in the database. Lists, suggestions and similar books leave it out. A direct search and "Show adult books" in Browse find it. Erotic books about children are not on the site at all.
+An adult book has a mark in the database, and "Adult" is its only genre, whatever its subjects say. So all of them are in one place, and lists, searches and suggestions show them like other books. Only the rows of the home page, "Surprise me" and "Books like it" of other books leave them out. Erotic books about children are not on the site at all.
 
 ## Suggestions treat the last word as unfinished
 

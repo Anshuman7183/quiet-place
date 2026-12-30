@@ -35,7 +35,7 @@ create function pg_temp.check_suggestions() returns void language plpgsql as $$
 declare
   words text;
 begin
-  assert pg_temp.typed('sherl') = '{5,4}', 'sherl does not find Sherlock Holmes, the most read first';
+  assert pg_temp.typed('sherl') = '{10,5,4}', 'sherl does not find Sherlock Holmes, the most read first';
   assert pg_temp.typed('frankens') = '{2}', 'frankens does not find only Frankenstein';
   assert pg_temp.typed('dracu') = '{3}', 'dracu does not find only Dracula';
   assert pg_temp.typed('tago') = '{6}', 'tago does not find only Tagore';
@@ -45,7 +45,7 @@ begin
   assert pg_temp.typed('alice''s adv') = '{9}', 'signs inside a word are a problem';
   assert pg_temp.typed('sør') = '{11}', 'letters with a stroke are not found';
   assert pg_temp.typed('sherb') = '{}', 'a subject counts as a title';
-  assert pg_temp.typed('adults') = '{}', 'an adult book is suggested';
+  assert pg_temp.typed('adults') = '{10}', 'an adult book is not suggested';
   foreach words in array array['', '!!!', ''';--', ':*', 'qqq', '\', '& | !'] loop
     assert pg_temp.typed(words) = '{}', words || ' finds books';
   end loop;

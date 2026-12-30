@@ -31,7 +31,7 @@ def removed_books() -> dict[int, tuple[str, str]]:
 
 @cache
 def adult_books() -> frozenset[int]:
-    """Books that are mainly erotic. Only a search for the title or the writer finds them."""
+    """Books that are mainly erotic. Their only genre is "Adult"."""
     return frozenset(int(row["id"]) for row in _rows("adult_books.csv"))
 
 

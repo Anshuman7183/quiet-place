@@ -201,14 +201,6 @@ export function Browse(props: Props) {
                 onChange={(famous) => change({ famous })}
               />
             </Group>
-            <Group title="Usually hidden">
-              <Tick
-                label="Show adult books"
-                books={counts.extras?.adult}
-                isOn={shown.adult}
-                onChange={(adult) => change({ adult })}
-              />
-            </Group>
           </div>
         </details>
       </form>
@@ -427,17 +419,15 @@ function filtersOf(props: ChosenProps) {
       ])
   if (shown.summary) on.push(['Books with a summary', { summary: false }])
   if (shown.famous) on.push(['Famous books', { famous: false }])
-  if (shown.adult) on.push(['Adult books too', { adult: false }])
   return on
 }
 
 function Chosen({ shown }: { shown: Search }) {
-  const { lived, printed, places, ease, summary, famous, adult } = shown
+  const { lived, printed, places, ease, summary, famous } = shown
   const chosen =
     [lived, printed, places, ease].flat().length +
     Number(summary) +
-    Number(famous) +
-    Number(adult)
+    Number(famous)
   return chosen > 0 ? <span className="ml-2">({chosen})</span> : null
 }
 

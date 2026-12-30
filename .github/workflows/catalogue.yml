@@ -25,7 +25,7 @@ on:
           - repair
           # Only after a change in the lists of corrections.py: takes books away, marks
           # adult books and corrects languages. Then it brings new rules for genres and
-          # uncertain years to the books of Open Library. It has the same kind of rehearsal.
+          # uncertain years to the books of both sources. It has the same kind of rehearsal.
           - corrections
       size:
         description: How many books to take from Open Library at most
@@ -254,7 +254,7 @@ jobs:
           cd ..
           psql --quiet --file supabase/checks/corrections.sql
           cd pipeline
-          time uv run --locked quiet-place-pipeline open-library-new-rules --data ../data
+          time uv run --locked quiet-place-pipeline new-rules --data ../data
           mv new-rules.csv ..
           cd ..
           psql --quiet --file supabase/checks/new_rules.sql
@@ -269,7 +269,7 @@ jobs:
           cd pipeline
           # A second time there is nothing left to do.
           uv run --locked quiet-place-pipeline catalogue-corrections
-          uv run --locked quiet-place-pipeline open-library-new-rules --data ../data
+          uv run --locked quiet-place-pipeline new-rules --data ../data
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: env.LIVE == 'false' && env.CORRECTIONS == 'true'
         with:
@@ -296,7 +296,7 @@ jobs:
             uv run --locked quiet-place-pipeline open-library-repair --data ../data
           elif [ "$CORRECTIONS" = true ]; then
             uv run --locked quiet-place-pipeline catalogue-corrections
-            uv run --locked quiet-place-pipeline open-library-new-rules --data ../data
+            uv run --locked quiet-place-pipeline new-rules --data ../data
           elif [ "$SUMMARIES" = true ]; then
             uv run --locked quiet-place-pipeline open-library-summaries --data ../data
           else

@@ -138,6 +138,8 @@ def correct(
 ) -> list[Change]:
     """Bring the lists in corrections.py to the database, and touch nothing else.
 
+    A new adult book gets its mark here, and its genre from "new-rules" right after it.
+
     It never makes an adult book a normal one again, because a load also finds adult books by
     their subjects. Returns what changed. A second time that is nothing.
     """
@@ -205,6 +207,7 @@ def sort_again(database_url: str, catalogue: Catalogue) -> list[Change]:
                 [[b.id for b in catalogue.books]],
             )
         }
+        save_genres(db)
         moved = [
             b
             for b in catalogue.books
@@ -333,8 +336,7 @@ def write(db: Connection, catalogue: Catalogue) -> None:
 def add(db: Connection, catalogue: Catalogue) -> None:
     """Add new books and update changed ones, with all that belongs to them."""
     books = catalogue.books
-    genres = (*GENRES, OTHER)
-    upsert(db, "genres", ["id", "name", "number"], [(g.id, g.name, g.number) for g in genres])
+    save_genres(db)
     upsert(
         db,
         "people",
@@ -348,6 +350,11 @@ def add(db: Connection, catalogue: Catalogue) -> None:
     upsert(db, "book_filters", FILTER_COLUMNS, map(filter_row, books))
     save_search_words(db, books)
     replace_credits(db, catalogue)
+
+
+def save_genres(db: Connection) -> None:
+    genres = (*GENRES, OTHER)
+    upsert(db, "genres", ["id", "name", "number"], [(g.id, g.name, g.number) for g in genres])
 
 
 def refresh(db: Connection) -> None:
@@ -425,7 +432,7 @@ def save_search_words(db: Connection, books: Iterable[Book]) -> None:
 
 # The totals the website shows, for both sources together.
 SAVE_COUNTS = """
-    with counts as (select public.search_catalogue() -> 'counts' as by_option)
+    with counts as (select public.search_books() -> 'counts' as by_option)
     insert into public.catalogue_stats (counts)
     select jsonb_build_object(
       'books', (select count(*) from public.books),

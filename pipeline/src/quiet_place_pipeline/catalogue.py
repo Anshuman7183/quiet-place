@@ -6,7 +6,7 @@ from importlib.resources import files
 
 from quiet_place_pipeline import clean
 from quiet_place_pipeline.corrections import OTHER_CODES, is_adult, removed_books
-from quiet_place_pipeline.genres import Genre, genres_of
+from quiet_place_pipeline.genres import ADULT, Genre, genres_of
 from quiet_place_pipeline.gutenberg import RawBook
 from quiet_place_pipeline.rights import MAIN_ROLES, decide
 
@@ -67,7 +67,7 @@ class Book:
     writer_year: int | None = None
     author_key: str = ""  # for sorting: "austen, jane"
     is_famous: bool = False
-    is_adult: bool = False  # only a search for the title or the writer finds it
+    is_adult: bool = False  # its only genre is Adult
     host_status: str = "link_only"
     # Only Gutenberg's books have these.
     original_title: str | None = None
@@ -184,6 +184,7 @@ def _book(
         shelves=record.bookshelves,
         language=language,
     )
+    adult = is_adult(record.id, record.subjects, record.bookshelves)
     first = min(credits, key=lambda c: (*MAIN_ROLES, c.role).index(c.role), default=None)
     return Book(
         id=record.id,
@@ -197,13 +198,13 @@ def _book(
         subjects=tuple(record.subjects),
         reading_ease=clean.reading_ease_score(record.reading_ease),
         popularity=record.downloads,
-        genres=tuple(genres),
+        genres=(ADULT,) if adult else tuple(genres),
         host_status=decision.status,
         host_reason=decision.reason,
         writers=" ".join(people[c.person_id].name for c in credits if c.role in MAIN_ROLES),
         writer_year=writer_year(credits),
         author_key=next((p.name for p in record.people if first and p.id == first.person_id), ""),
         is_famous=record.id in famous,
-        is_adult=is_adult(record.id, record.subjects, record.bookshelves),
+        is_adult=adult,
         credits=credits,
     )

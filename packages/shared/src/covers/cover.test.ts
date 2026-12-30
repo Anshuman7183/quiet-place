@@ -29,8 +29,8 @@ const titled = (title: string, genre = 'history') =>
   describeCover({ id: 7, title, author: 'Jane Austen', genre })
 
 describe('the look of a genre', () => {
-  it('exists for all 36 genres and for books without one', () => {
-    expect(genres).toHaveLength(37)
+  it('exists for all 37 genres and for books without one', () => {
+    expect(genres).toHaveLength(38)
     expect(titled('Emma', 'no-such-genre').shapes.length).toBeGreaterThan(0)
     expect(
       describeCover({ id: 1, title: 'Emma', author: null, genre: null }).author,

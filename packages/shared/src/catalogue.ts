@@ -75,7 +75,6 @@ export const searchResultSchema = bookSchema
     authors: z.array(z.string()),
     popularity: z.int().nonnegative(),
     is_similar: z.boolean(),
-    is_adult: z.boolean(), // only a search for its title or writer finds it
     editions: z.int().positive(), // of this book, with this one
   })
 export type SearchResult = z.infer<typeof searchResultSchema>
@@ -140,7 +139,7 @@ export const openBookSchema = bookPageSchema.extend({
       .extend({ role: personRoleSchema, years_are_guess: z.boolean() }),
   ),
   genre_names: z.record(z.string(), z.string()),
-  is_adult: z.boolean(),
+  is_adult: z.boolean(), // the rows for other books leave it out
   other_editions: z.array(
     bookSchema
       .pick({ id: true, title: true, print_year: true, source: true })

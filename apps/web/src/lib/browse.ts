@@ -43,7 +43,6 @@ export type Search = {
   ease: string[]
   summary: boolean
   famous: boolean
-  adult: boolean // also show books for adults
   view: 'covers' | 'shelf'
   sort: keyof typeof SORTS
   page: number
@@ -75,7 +74,6 @@ export function parseSearch(params: RawParams): Search {
     ease: known('ease', EASE),
     summary: one('summary') === 'yes',
     famous: one('famous') === 'yes',
-    adult: one('adult') === 'yes',
     view: one('view') === 'shelf' ? 'shelf' : 'covers',
     sort: Object.hasOwn(SORTS, sort) ? (sort as Search['sort']) : 'best',
     page: Number.isInteger(page) && page >= 1 && page <= LAST_PAGE ? page : 1,
@@ -100,7 +98,6 @@ export function browseLink(search: Search, changes: Partial<Search> = {}) {
   add('ease', wanted.ease)
   if (wanted.summary) params.set('summary', 'yes')
   if (wanted.famous) params.set('famous', 'yes')
-  if (wanted.adult) params.set('adult', 'yes')
   if (wanted.view === 'shelf') params.set('view', 'shelf')
   if (wanted.sort !== 'best') params.set('sort', wanted.sort)
   if (wanted.page > 1) params.set('page', String(wanted.page))
