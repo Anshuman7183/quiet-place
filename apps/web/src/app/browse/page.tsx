@@ -76,7 +76,9 @@ async function Books(props: { search: Search; answer: SearchAnswer }) {
         {exactTotal > 0
           ? `${count(exactTotal)} ${exactTotal === 1 ? 'book' : 'books'}`
           : 'No exact match. Did you mean:'}
-        {spare > 0 && ' Editions of the same book share one card.'}
+        {exactTotal > 0 &&
+          spare > 0 &&
+          '. Editions of the same book share one card.'}
       </p>
       <BookList search={search} books={exact} />
       {exactTotal > 0 && nearly.length > 0 && (

@@ -42,7 +42,13 @@ as $$
     select p.id, w.words[cardinality(w.words)] as last_name,
       array_to_string(array(select word from unnest(w.words) word order by word), ' ') as name,
       case when not p.years_are_guess then p.birth_year || ' to ' || p.death_year end as years
-    from public.people p cross join lateral (select public.words_of(p.name) as words) w
+    from public.people p
+    cross join lateral (
+      -- As in "words_of", but calling a function for each name takes much longer.
+      select array_remove(
+        regexp_split_to_array(lower(extensions.unaccent(p.name)), '[^[:alnum:]]+'), ''
+      ) as words
+    ) w
   ),
   -- Only one source may know the years.
   years_by_name as (
@@ -63,7 +69,7 @@ as $$
   titles as (
     select f.book_id, f.popularity, f.genres, f.traits, f.language, a.names, t.*,
       t.whole <> t.main as has_subtitle,
-      t.subtitle[1] = any (array[
+      t.next_word = any (array[
         'or', 'being', 'a', 'an', 'with', 'wherein', 'rendered', 'translated', 'ou', 'oder', 'un',
         'une', 'ein', 'eine', 'een', 'una', 'um', 'uma', 'roman', 'novela', 'novelle', 'romaani'
       ]) as describes,
@@ -85,13 +91,22 @@ as $$
     join authors a on a.book_id = f.book_id
     join public.books b on b.id = f.book_id
     cross join lateral (
-      select array_to_string(array_remove(array_remove(array_remove(array_remove(
-          public.words_of(b.title), 'a'), 'an'), 'the'), 'or'), ' ') as whole,
-        array_to_string(array_remove(array_remove(array_remove(array_remove(
-          public.words_of(split_part(translate(b.title, ';', ':'), ':', 1)),
-          'a'), 'an'), 'the'), 'or'), ' ') as main,
-        public.words_of(substr(b.title, strpos(translate(b.title, ';', ':'), ':') + 1)) as subtitle
-    ) t
+      select lower(extensions.unaccent(translate(b.title, ';', ':'))) as title
+    ) l
+    cross join lateral (select nullif(strpos(l.title, ':'), 0) as cut) c
+    cross join lateral (
+      select
+        btrim(regexp_replace(
+          ' ' || regexp_replace(l.title, '[^[:alnum:]]+', ' ', 'g') || ' ',
+          ' (a|an|the|or)(?= )', '', 'g'
+        )) as whole,
+        btrim(regexp_replace(
+          ' ' || regexp_replace(left(l.title, c.cut - 1), '[^[:alnum:]]+', ' ', 'g') || ' ',
+          ' (a|an|the|or)(?= )', '', 'g'
+        )) as before_cut,
+        substring(substr(l.title, c.cut + 1) from '[[:alnum:]]+') as next_word
+    ) w
+    cross join lateral (select w.whole, coalesce(w.before_cut, w.whole) as main, w.next_word) t
     where not f.is_adult and t.main <> all (array[
       '', 'poems', 'poetry', 'poetical works', 'complete poems', 'selected poems', 'works',
       'complete works', 'selected works', 'plays', 'dramatic works', 'letters', 'essays',

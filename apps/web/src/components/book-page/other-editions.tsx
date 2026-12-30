@@ -26,7 +26,7 @@ export function OtherEditions({ book }: { book: WholeBook }) {
             ...edition.helpers,
             edition.print_year && `printed in ${edition.print_year}`,
             edition.source === 'gutenberg'
-              ? PLACES.gutenberg
+              ? `${PLACES.gutenberg}, number ${edition.id}`
               : `scan at the ${PLACES.archive}`,
           ]
             .filter(Boolean)
