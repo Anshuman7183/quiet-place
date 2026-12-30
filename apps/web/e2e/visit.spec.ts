@@ -240,8 +240,12 @@ test('the rows below a book come after it', async ({ page }) => {
     page.getByRole('heading', { name: 'More by H. G. Wells' }),
   ).toBeVisible()
   await expect(page.getByRole('link', { name: /Time Machine/ })).toBeVisible()
+  await page.goto('/book/5200') // Metamorphosis, the only one by Kafka here
   await expect(
-    page.getByRole('heading', { name: 'Books like it by other writers' }),
+    page.getByRole('heading', { name: 'Books like this one' }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: /Crime and Punishment/ }),
   ).toBeVisible()
   await expect(page.getByText(/^Also /).first()).toBeVisible()
   await expect(page.getByText('An invented book for adults')).toHaveCount(0)
