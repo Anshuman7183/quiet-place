@@ -139,6 +139,25 @@ test('the page of all writers follows the year', async ({ page }) => {
   ).toBeVisible()
 })
 
+test('uncertain years have "about" before them', async ({ page }) => {
+  await page.goto('/time?year=1830')
+  await expect(page.getByText('Turned about 30')).toBeVisible()
+  await expect(page.getByText('about 1800 to 1870')).toBeVisible()
+  await page.goto('/author/1001')
+  await expect(page.getByText('about 1800 to 1870. 1 book here.')).toBeVisible()
+})
+
+test('robots may open famous books and no others', async ({ request }) => {
+  const rules = await (await request.get('/robots.txt')).text()
+  expect(rules).toContain('Allow: /book/1342$')
+  expect(rules).toContain('Disallow: /book/')
+  const list = await (await request.get('/sitemap.xml')).text()
+  expect(list).toContain('/genre/poetry</loc>')
+  expect(list).toContain('/language/french</loc>')
+  expect(list).toContain('/book/1342</loc>')
+  expect(list).not.toContain('/book/90001</loc>')
+})
+
 test('an adult book is only in the answer to a direct search', async ({
   page,
 }) => {

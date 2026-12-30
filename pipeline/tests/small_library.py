@@ -69,9 +69,10 @@ def gutenberg() -> Catalogue:
         )
     for number in range(1, FILLERS + 1):
         genre = GENRES[number % len(GENRES)]
-        writer = people.setdefault(
-            f"Writer {number}", Person(1000 + number, f"Writer {number}", None, 1800, 1870)
-        )
+        name = f"Writer {number}"
+        # The years of the first one are uncertain, as if a catalogue had "1800?".
+        writer = Person(1000 + number, name, None, 1800, 1870, years_are_guess=number == 1)
+        people[name] = writer
         books.append(
             Book(
                 id=90_000 + number,
