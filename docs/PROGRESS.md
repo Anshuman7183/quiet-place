@@ -22,7 +22,9 @@ Then:
 - [x] Adult books (44), books that leave (40) and wrong languages (603): two rehearsals with the same result, then the live change on 30 December 2026. What an undo needs is kept with run 52713496149 until 30 March 2027
 - [x] Writers with uncertain years are on the line of years with "about". A small table answers it fast. Plato comes with the first Gutenberg run after the merge, because his year of death was left out before
 - [x] Genre, language, author and time pages
-- [ ] Space in the database, wrong main genres, caching and robots, Lighthouse, search times
+- [x] Space in the database (about 370 MB of the 390 we allow), wrong main genres, caching and robots, search times
+- [x] Pictures of every page in the three lights, on desktop and phone, in [design](design/)
+- [ ] Lighthouse on the preview. On a local build: home 96, Browse 99, book 93, and 100 for accessibility
 - [ ] Report to the owner
 
 ## Stage 4, part 1: foundation and drawn covers
