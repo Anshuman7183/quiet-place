@@ -1,8 +1,20 @@
 # Progress
 
-**Now: nothing is open.** The next step is the new design.
+**Now: Stage 4, part 1** on the branch `stage-4-design`. The order changed: the design comes before the book files (Stage 3).
 
 Stages 1, 2 and 2B, the clean-up of summaries and the repair of wrong scans are finished and on `main` (pull requests [1](https://github.com/Anshuman7183/quiet-place/pull/1), [2](https://github.com/Anshuman7183/quiet-place/pull/2), [3](https://github.com/Anshuman7183/quiet-place/pull/3), [4](https://github.com/Anshuman7183/quiet-place/pull/4) and [5](https://github.com/Anshuman7183/quiet-place/pull/5)). The site is live at https://quiet-place-eight.vercel.app and the AI service at https://quiet-place-ai.onrender.com.
+
+## Stage 4, part 1: foundation and drawn covers
+
+The approved design is [quiet-place-design.html](design/quiet-place-design.html). It has sample books. The site shows only our own.
+
+- [x] Plan changed, design saved, draft pull request open
+- [ ] Colours, type sizes, spacing and motion as tokens, fonts through `next/font`
+- [ ] Three kinds of light, chosen before the first paint
+- [ ] `/status` page
+- [ ] Drawn covers for 37 genres
+- [ ] Preview page with 200 real covers
+- [ ] Report to the owner
 
 ## The live catalogue, 30 December 2026
 

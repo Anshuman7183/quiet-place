@@ -1,3 +1,4 @@
 pnpm-lock.yaml
 .next
 .venv
+docs/design/quiet-place-design.html

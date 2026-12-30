@@ -13,24 +13,29 @@ Quiet Place is a free e-library for web, Android and iOS. It uses only public-do
 
 ## Stages
 
-1. Foundation
-2. Catalogue of about 78,500 books
+- **Stage 1:** Foundation
+- **Stage 2:** Catalogue of about 78,500 books
 
-   **2B. A bigger library.** About 150,000 more books from Open Library, as links to scans at the Internet Archive. 37 genres, early comics, rare books, famous books, better filters, a plain page for each book, and fixes for the search and genre mistakes found on 28 December 2026.
+  **Stage 2B: a bigger library.** About 150,000 more books from Open Library, as links to scans at the Internet Archive. 37 genres, early comics, rare books, famous books, better filters, a plain page for each book, and fixes for the search and genre mistakes found on 28 December 2026.
 
-3. Book files, 200 books first
-4. Design system, covers, home, browse, book page, keyword search
+- **Stage 4, now, before Stage 3:** Design system, drawn covers, home, browse, book page. The approved design is [quiet-place-design.html](design/quiet-place-design.html). Three parts, with a stop after each:
+  - Part 1: colours, fonts, three kinds of light, and the drawn covers, with a preview page of 200 real books
+  - Part 2: home, walk through time, search suggestions, browse, genre, language, book and author pages, and speed. This is the first version that goes live
+  - Part 3: My shelf, Surprise me, several editions, Buy a copy
 
-   **4B. Openly licensed comics.** [Pepper&Carrot](https://www.peppercarrot.com) and the picture books of [StoryWeaver](https://storyweaver.org.in), with the credit line that their licences ask for.
+  **Stage 4B: openly licensed comics.** [Pepper&Carrot](https://www.peppercarrot.com) and the picture books of [StoryWeaver](https://storyweaver.org.in), with the credit line that their licences ask for.
 
-5. Reader
-6. Accounts, shelves, highlights, notes, stats
-7. Search by meaning, similar books, published scores
-8. Ask the book, with checked quotes and no spoilers
-9. Plain English and Hindi, LangGraph librarian, MCP server
-10. Grow to 10,000 books, speed, security, launch
-11. Mobile app
-12. Mobile offline, sync, Android release
-13. iOS build and tests on GitHub's Mac runners
+- **Stage 3:** Book files, 200 books first. "Choose a book by its first line" from the design comes after this stage, with lines from our own files.
+- **Stage 5:** Reader
+- **Stage 6:** Accounts, shelves, highlights, notes, stats
+- **Stage 7:** Search by meaning, similar books, published scores
+- **Stage 8:** Ask the book, with checked quotes and no spoilers
+- **Stage 9:** Plain English and Hindi, LangGraph librarian, MCP server
+- **Stage 10:** Grow to 10,000 books, speed, security, launch
+- **Stage 11:** Mobile app
+- **Stage 12:** Mobile offline, sync, Android release
+- **Stage 13:** iOS build and tests on GitHub's Mac runners
+
+Stage 4 comes before Stage 3 since 30 December 2026. The stages keep their numbers, so older notes still fit.
 
 One stage is built at a time. Each ends with tests passing, a short report, and a stop.
