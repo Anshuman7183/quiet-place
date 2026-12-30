@@ -2,13 +2,14 @@ import {
   bookSchema,
   catalogueStatsSchema,
   genreSchema,
+  listedBooksSchema,
   searchAnswerSchema,
   suggestedBooksSchema,
   type Book,
   type CatalogueStats,
   type Genre,
+  type ListedBooks,
   type SearchAnswer,
-  type SearchResult,
   type SuggestedBook,
 } from '@quiet-place/shared'
 import { cacheLife } from 'next/cache'
@@ -63,18 +64,26 @@ export async function suggestBooks(words: string): Promise<SuggestedBook[]> {
   return (answer?.books ?? []).filter((book) => !book.is_adult).slice(0, 6)
 }
 
-/** The most read books with these filters, for a row or a shelf. */
-export async function readMostRead(
-  filters: Partial<Search>,
-  pages = 1,
-): Promise<SearchResult[]> {
-  const search = { ...parseSearch({}), ...filters, sort: 'most-read' as const }
-  const answers = await Promise.all(
-    Array.from({ length: pages }, (_, index) =>
-      searchCatalogue({ ...search, page: index + 1 }),
-    ),
-  )
-  return answers.flatMap((answer) => answer?.books ?? [])
+type Row = {
+  genre?: string
+  language?: string
+  famous?: true
+  oldest?: true // and not the most read ones
+}
+
+/** Up to 100 books for a row or a shelf. Unlike a search, it counts nothing. */
+export async function readTopBooks(
+  { genre, language, famous, oldest }: Row,
+  howMany: number,
+): Promise<ListedBooks> {
+  const rows = await readDatabase('rpc/top_books', {
+    ...(genre && { genre }),
+    ...(language && { language }),
+    ...(famous && { famous: 'true' }),
+    ...(oldest && { oldest: 'true' }),
+    how_many: String(howMany),
+  })
+  return listedBooksSchema.parse(rows ?? [])
 }
 
 /** Null until the pipeline has filled the catalogue. */

@@ -26,6 +26,22 @@ it('tries again in a build when the database is busy', async () => {
   expect(await answer).toEqual([1])
 })
 
+it('asks one question at a time in a build', async () => {
+  vi.stubEnv('NEXT_PHASE', 'phase-production-build')
+  let finish: (answer: Response) => void = () => {}
+  fetched
+    .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+    .mockResolvedValueOnce(Response.json([2]))
+  const answers = Promise.all([
+    readDatabase('books', {}),
+    readDatabase('genres', {}),
+  ])
+  await vi.runAllTimersAsync()
+  expect(fetched).toHaveBeenCalledTimes(1)
+  finish(Response.json([1]))
+  expect(await answers).toEqual([[1], [2]])
+})
+
 it('does not let a visitor wait for a second try', async () => {
   fetched.mockResolvedValue(busy())
   await expect(readDatabase('books', {})).rejects.toThrow('answered 500')

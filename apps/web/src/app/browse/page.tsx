@@ -6,6 +6,8 @@ import { BookCard, type ListedBook } from '@/components/book-card'
 import { Browse } from '@/components/browse'
 import { BooksOnShelf } from '@/components/shelf'
 import { FindInShops } from '@/components/shops'
+import { StillLooking } from '@/components/still-looking'
+import { StillLookingInLink } from '@/components/still-looking/in-link'
 import { shelfBooks } from '@/components/shelf/shelf-books'
 import { browseLink, pageCount, parseSearch, type Search } from '@/lib/browse'
 import { readGenres, readSummaries, searchCatalogue } from '@/lib/catalogue'
@@ -126,6 +128,7 @@ function Pages({ search, total }: { search: Search; total: number }) {
   const link = (to: number, words: string) => (
     <Link href={browseLink(search, { page: to })} className="button">
       {words}
+      <StillLookingInLink />
     </Link>
   )
   return (
@@ -211,7 +214,7 @@ function Waiting() {
   return (
     <div role="status">
       <h1 className="text-title">Browse</h1>
-      <span className="sr-only">Looking for books</span>
+      <StillLooking />
       <div aria-hidden className="mt-6.5 h-12 rounded-xl bg-mist" />
       <div aria-hidden className="mt-4.5 h-11 rounded-full bg-mist" />
       <div aria-hidden className="mt-9 h-12 rounded-[14px] bg-mist" />

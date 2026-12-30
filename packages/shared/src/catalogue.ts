@@ -160,6 +160,7 @@ export const listedBooksSchema = z.array(
     editions: true,
   }),
 )
+export type ListedBooks = z.infer<typeof listedBooksSchema>
 
 /** The one row in catalogue_stats, written by the pipeline after each load. */
 export const catalogueStatsSchema = z.object({

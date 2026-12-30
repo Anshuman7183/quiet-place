@@ -15,7 +15,7 @@ export function SearchBox() {
   const field = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
   const [chosen, setChosen] = useState(-1)
-  const { suggestions, forget } = useSuggestions(text)
+  const { suggestions, isSlow, forget } = useSuggestions(text)
   const isOpen = suggestions !== null
   useSlashKey(field)
 
@@ -49,13 +49,17 @@ export function SearchBox() {
   return (
     <div data-searching={isOpen || undefined}>
       <div className="relative max-w-140">
-        {isOpen && (
+        {(isOpen || isSlow) && (
           <div className="absolute inset-x-0 bottom-[calc(100%+10px)] rounded-2xl bg-white p-2 text-[#0b2024] shadow-[0_24px_60px_-16px_#000b]">
-            {suggestions.length === 0 && (
-              <p className="px-3.5 py-3">No free book matches these words.</p>
+            {isSlow ? (
+              <p className="px-3.5 py-3">Looking for books…</p>
+            ) : (
+              suggestions?.length === 0 && (
+                <p className="px-3.5 py-3">No free book matches these words.</p>
+              )
             )}
             <ul id={list} role="listbox" aria-label="Books">
-              {suggestions.map((book, index) => (
+              {suggestions?.map((book, index) => (
                 // The keyboard stays in the field, see aria-activedescendant.
                 <li
                   key={book.id}
@@ -111,7 +115,9 @@ export function SearchBox() {
           </button>
         </form>
         <p role="status" className="sr-only">
-          {isOpen && `${suggestions.length} suggestions`}
+          {isSlow
+            ? 'Looking for books'
+            : isOpen && `${suggestions.length} suggestions`}
         </p>
       </div>
       <p className="mt-3.5 flex flex-wrap gap-x-4.5 gap-y-1 text-(--room-soft)">
@@ -143,6 +149,7 @@ export function SearchBox() {
 /** Null while there is nothing to show. */
 function useSuggestions(text: string) {
   const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null)
+  const [isSlow, setIsSlow] = useState(false)
   const words = text.trim()
   const [asked, setAsked] = useState(words)
   if (asked !== words) {
@@ -153,6 +160,7 @@ function useSuggestions(text: string) {
     if (words.length < 2) return
     // A new letter stops the timer, and the question that is still on its way.
     const stop = new AbortController()
+    const slow = setTimeout(() => setIsSlow(true), PAUSE + 1_000)
     const timer = setTimeout(async () => {
       try {
         const answer = await fetch(
@@ -163,13 +171,22 @@ function useSuggestions(text: string) {
       } catch {
         // Stopped, or no connection. The Search button still works.
       }
+      if (stop.signal.aborted) return
+      clearTimeout(slow)
+      setIsSlow(false)
     }, PAUSE)
     return () => {
       clearTimeout(timer)
+      clearTimeout(slow)
+      setIsSlow(false)
       stop.abort()
     }
   }, [words])
-  return { suggestions, forget: () => setSuggestions(null) }
+  function forget() {
+    setSuggestions(null)
+    setIsSlow(false)
+  }
+  return { suggestions, isSlow, forget }
 }
 
 /** "/" goes to the search field, unless somebody is writing. */

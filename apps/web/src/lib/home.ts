@@ -2,8 +2,8 @@ import { cacheLife } from 'next/cache'
 import { parseSearch } from './browse'
 import {
   readGenres,
-  readMostRead,
   readSummaries,
+  readTopBooks,
   searchCatalogue,
 } from './catalogue'
 import { readBooks } from './books'
@@ -27,30 +27,19 @@ export async function readHome() {
 
   const everything = await searchCatalogue(parseSearch({}))
   if (!everything) return null
-  const row = async (genre: string) =>
-    (await readMostRead({ genres: [genre] })).slice(0, IN_A_ROW)
-  const [
-    genres,
-    wall,
-    popular,
-    writers,
-    asia,
-    comics,
-    rare,
-    inspiring,
-    famous,
-  ] = await Promise.all([
-    readGenres(),
-    readBooks(WALL),
-    readMostRead({}, 2),
-    readWriters(),
-    row('india-and-asia'),
-    row('comics-and-cartoons'),
-    row('rare-and-early-books'),
-    row('inspiration-and-self-improvement'),
-    readMostRead({ famous: true, sort: 'most-read' }, 2),
-  ])
-  const shelf = popular.slice(0, ON_THE_SHELF)
+  const row = (genre: string) => readTopBooks({ genre }, IN_A_ROW)
+  const [genres, wall, shelf, writers, asia, comics, rare, inspiring, famous] =
+    await Promise.all([
+      readGenres(),
+      readBooks(WALL),
+      readTopBooks({}, ON_THE_SHELF),
+      readWriters(),
+      row('india-and-asia'),
+      row('comics-and-cartoons'),
+      row('rare-and-early-books'),
+      row('inspiration-and-self-improvement'),
+      readTopBooks({ famous: true }, ON_THE_SHELF + IN_A_ROW),
+    ])
   const onShelf = new Set(shelf.map(({ id }) => id))
   return {
     total: everything.total,

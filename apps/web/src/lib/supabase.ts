@@ -13,8 +13,19 @@ export async function readDatabase(
   const address = `${url}/rest/v1/${path}?${new URLSearchParams(params)}`
   // A visitor should not wait longer. But a build can, and must not fail only
   // because the small database is busy for a moment.
-  const isBuild = process.env.NEXT_PHASE === 'phase-production-build'
-  for (let triesLeft = isBuild ? 4 : 0; ; triesLeft--) {
+  if (process.env.NEXT_PHASE !== 'phase-production-build')
+    return ask(address, key)
+  // One question at a time. While a build asked everything at once, visitors had
+  // to wait up to 10 seconds for a search.
+  const answer = lastOfBuild.then(() => askPatiently(address, key))
+  lastOfBuild = answer.catch(() => null)
+  return answer
+}
+
+let lastOfBuild: Promise<unknown> = Promise.resolve()
+
+async function askPatiently(address: string, key: string): Promise<unknown> {
+  for (let triesLeft = 4; ; triesLeft--) {
     try {
       return await ask(address, key)
     } catch (error) {
