@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Cover } from '@/components/cover'
-import { languageName } from '@/lib/catalogue'
+import { languageName, languageTag } from '@/lib/catalogue'
 import type { PreviewBook } from './books'
 
 export function CoverGrid(props: { books: PreviewBook[]; areLive?: boolean }) {
@@ -11,7 +11,7 @@ export function CoverGrid(props: { books: PreviewBook[]; areLive?: boolean }) {
           <Link href={`/book/${book.id}`} prefetch={false} className="block">
             <Cover book={book} isLive={props.areLive} />
             <strong
-              lang={book.language}
+              lang={languageTag(book.language)}
               dir="auto"
               className="mt-3.5 line-clamp-3 font-read leading-tight font-medium wrap-anywhere"
             >

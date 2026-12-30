@@ -178,6 +178,15 @@ export function languageName(code: string): string {
   }
 }
 
+/** The code that browsers and screen readers know: "chu" becomes "cu". */
+export function languageTag(code: string): string | undefined {
+  try {
+    return Intl.getCanonicalLocales(code)[0]
+  } catch {
+    return undefined
+  }
+}
+
 /** Where a book can be read, for its link. */
 export function readingPlace(book: {
   id: number // Gutenberg's own number, for books from there

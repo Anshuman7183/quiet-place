@@ -14,7 +14,7 @@ The button remembers its choice on the device. Back at the light of the hour, th
 
 ## Covers only move when someone points at them
 
-An animation that waits still costs the browser memory. So a cover gets its animation only on hover or focus, or when it stands alone on a book page. Covers outside the window are not drawn at all (`content-visibility`).
+An animation that waits still costs the browser memory: a page with 60 covers had 53 layers instead of 7. So a cover gets its animation only on hover or focus, or when it stands alone on a book page. Covers outside the window are not drawn at all (`content-visibility`).
 The light on the wall of covers moves by itself, so it has a button that stops it. WCAG 2.2 asks for that. It also stops off screen, and with reduced motion nothing moves.
 
 ## TypeScript 6.0, not 7

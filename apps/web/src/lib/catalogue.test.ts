@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   hasNextPage,
   languageName,
+  languageTag,
   lifeYears,
   parseSearch,
   readBook,
@@ -179,5 +180,13 @@ describe('languageName', () => {
     expect(languageName('fr')).toBe('French')
     expect(languageName('pra')).toBe('Prakrit')
     expect(languageName('!!')).toBe('!!')
+  })
+})
+
+describe('languageTag', () => {
+  it('gives the code that browsers know', () => {
+    expect(languageTag('fr')).toBe('fr')
+    expect(languageTag('chu')).toBe('cu')
+    expect(languageTag('!!')).toBeUndefined()
   })
 })
