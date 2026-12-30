@@ -288,6 +288,12 @@ def test_new_rules_change_only_genres_and_uncertain_years() -> None:
     assert ask("select book_id from book_search where search_words @@ 'drama'") == [(first + 1,)]
     assert ask("select id from people where years_are_guess") == [(first + 2,)]
 
+    adult = replace(old.books[2], genres=(BY_ID["adult"],), is_adult=True)
+    assert [change.id for change in sort_again(URL, Catalogue([adult], []))] == [first + 3]
+    assert ask("select book_id from book_filters where is_adult") == [(first + 3,)]
+    assert ask("select id from books where primary_genre = 'adult'") == [(first + 3,)]
+    assert ask("select book_id from book_search where search_words @@ 'erotica'") == [(first + 3,)]
+
 
 def test_corrections_touch_only_the_books_on_the_lists() -> None:
     first = FIRST_OPEN_LIBRARY_ID

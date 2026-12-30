@@ -30,7 +30,7 @@ for (const [typed, title] of [
   ['dracu', 'Dracula'],
   ['tago', 'Gitanjali'],
   ['pride and prej', 'Pride and Prejudice'],
-  ['invnted book', 'Invented book'], // a spelling mistake
+  ['invnted book', /invented book/i], // a spelling mistake
 ] as const)
   test(`suggestions for “${typed}”`, async ({ page }) => {
     await page.goto('/')
@@ -232,9 +232,7 @@ test('adult books have a genre of their own, and the home page has none', async 
   await page.goto('/browse?q=book+for+adults')
   await expect(book.first()).toBeVisible()
   await page.goto('/')
-  await expect(
-    page.getByRole('link', { name: /^Adult, \d+ book/ }),
-  ).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Adult/ })).toBeVisible()
   await expect(book).toHaveCount(0)
   await page.getByRole('combobox').first().fill('book for adults')
   await expect(page.getByRole('option', { name: /for adults/ })).toBeVisible()

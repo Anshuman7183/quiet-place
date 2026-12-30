@@ -138,7 +138,7 @@ def correct(
 ) -> list[Change]:
     """Bring the lists in corrections.py to the database, and touch nothing else.
 
-    A new adult book gets its mark here, and its genre from "new-rules" right after it.
+    A new adult book gets its mark here, and its genre from "adult-genre" right after it.
 
     It never makes an adult book a normal one again, because a load also finds adult books by
     their subjects. Returns what changed. A second time that is nothing.
@@ -223,9 +223,10 @@ def sort_again(database_url: str, catalogue: Catalogue) -> list[Change]:
             [[b.id for b in moved], [b.genres[0].id for b in moved]],
         )
         db.execute(
-            "update public.book_filters f set genres = new.genres"
-            " from unnest(%s::integer[], %s::bigint[]) as new(id, genres) where f.book_id = new.id",
-            [[b.id for b in moved], [genre_bits(b) for b in moved]],
+            "update public.book_filters f set genres = new.genres, is_adult = new.is_adult"
+            " from unnest(%s::integer[], %s::bigint[], %s::boolean[]) as new(id, genres, is_adult)"
+            " where f.book_id = new.id",
+            [[b.id for b in moved], [genre_bits(b) for b in moved], [b.is_adult for b in moved]],
         )
         save_search_words(db, moved)
 

@@ -11,9 +11,10 @@ quiet-place-pipeline open-library-summaries    only after a change in summaries.
                                                summaries away without loading the books again
 quiet-place-pipeline catalogue-corrections     only after a change in the lists of corrections.py:
                                                bring them to the books of both sources
-quiet-place-pipeline new-rules                 after that, or after a change in the rules for
-                                               genres or uncertain years: bring it to the books
-                                               of both sources
+quiet-place-pipeline adult-genre               after that, if adult_books.csv changed: bring
+                                               the genre "Adult" to these books and no others
+quiet-place-pipeline open-library-new-rules    only after a change in the rules for genres or
+                                               uncertain years: bring it to these books
 quiet-place-pipeline open-library-repair       only after a change in the rules for scans or
                                                years: change or remove just the wrong books
 """
@@ -70,8 +71,9 @@ def main() -> None:
     books.add_argument("--size", type=int, required=True, help="how many books at most")
     summaries = commands.add_parser("open-library-summaries")
     repairs = commands.add_parser("open-library-repair")
-    rules = commands.add_parser("new-rules")
-    for command in (catalogue, dump, scans, books, summaries, repairs, rules):
+    rules = commands.add_parser("open-library-new-rules")
+    adult = commands.add_parser("adult-genre")
+    for command in (catalogue, dump, scans, books, summaries, repairs, rules, adult):
         command.add_argument("--data", type=Path, help="folder for the files")
     commands.add_parser("catalogue-corrections")
     links = commands.add_parser("check-links")
@@ -92,8 +94,10 @@ def main() -> None:
             print(f"{remove_summaries(os.environ['PIPELINE_DB_URL'], books)} summaries removed")
         case "open-library-repair":
             run_repair(options.data)
-        case "new-rules":
+        case "open-library-new-rules":
             run_new_rules(options.data, Path("new-rules.csv"))
+        case "adult-genre":
+            run_adult_genre(options.data, Path("new-rules.csv"))
         case "catalogue-corrections":
             run_corrections(Path("corrections.csv"))
         case "check-links":
@@ -156,18 +160,31 @@ def run_corrections(report_file: Path) -> None:
 def run_new_rules(data: Path, report_file: Path) -> None:
     """Work out the genres and years of the books we show again, and save what differs."""
     database_url = os.environ["PIPELINE_DB_URL"]
+    changes = sort_again(database_url, open_library_again(data, database_url))
+    tidy(database_url)
+    write_changes(changes, report_file)
+
+
+def run_adult_genre(data: Path, report_file: Path) -> None:
+    """Give the books of adult_books.csv their genre, and touch no others."""
+    database_url = os.environ["PIPELINE_DB_URL"]
+    books = [*read_gutenberg(data).books, *open_library_again(data, database_url).books]
+    for book in books:
+        if book.is_adult and book.id not in adult_books():
+            print(f"Only its subjects say that it is adult: {book.id} {book.title}")
+    changes = sort_again(database_url, Catalogue([b for b in books if b.id in adult_books()], []))
+    tidy(database_url)
+    write_changes(changes, report_file)
+
+
+def open_library_again(data: Path, database_url: str) -> Catalogue:
+    """The books of Open Library that we show, worked out again from its files."""
     shown = scans_we_open(database_url)
-    works = (
+    return open_library_books.to_catalogue(
         open_library_books.with_genres(work)
         for work in open_library_books.candidates(open_files(data))
         if shown.get(FIRST_OPEN_LIBRARY_ID + work.number) == work.scan_id
     )
-    old = open_library_books.to_catalogue(works)
-    new = read_gutenberg(data)
-    both = Catalogue([*old.books, *new.books], [*old.people, *new.people])
-    changes = sort_again(database_url, both)
-    tidy(database_url)
-    write_changes(changes, report_file)
 
 
 def write_changes(changes: list[Change], report_file: Path) -> None:

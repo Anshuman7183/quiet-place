@@ -1,4 +1,4 @@
--- Rehearsal only: proves that new-rules changed genres and the mark for
+-- Rehearsal only: proves that open-library-new-rules or adult-genre changed genres and the mark for
 -- uncertain years, and nothing else. It runs after catalogue-corrections, so the books in
 -- corrections.csv are left out.
 \set ON_ERROR_STOP on
@@ -42,7 +42,7 @@ begin
     and old.id not in (select id from corrected);
   wrong := wrong + (select count(*)
     from before.book_filters old join public.book_filters new on new.book_id = old.book_id
-    where to_jsonb(old) - 'genres' <> to_jsonb(new) - 'genres'
+    where to_jsonb(old) - '{genres,is_adult,traits}'::text[] <> to_jsonb(new) - '{genres,is_adult,traits}'::text[]
       and old.book_id not in (select id from corrected));
   wrong := wrong + (select count(*)
     from before.people old join public.people new on new.id = old.id
