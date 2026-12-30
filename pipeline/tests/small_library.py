@@ -61,6 +61,7 @@ def gutenberg() -> Catalogue:
                 author_key=name,
                 is_famous=True,
                 rights="Public domain in the USA.",
+                host_reason="Invented for a test.",
                 release_date="2000-01-01",
                 reading_ease=65.0,
             )
@@ -82,6 +83,9 @@ def gutenberg() -> Catalogue:
                 subjects=("Ships", "Test books"),
                 writer_year=1840,
                 author_key=writer.name,
+                rights="Public domain in the USA.",
+                host_reason="Invented for a test.",
+                release_date="2000-01-01",
                 reading_ease=float(number),
             )
         )

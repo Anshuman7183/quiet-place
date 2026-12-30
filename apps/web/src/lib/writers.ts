@@ -1,3 +1,4 @@
+import { cacheLife } from 'next/cache'
 import { z } from 'zod'
 import { forEveryone } from './adult-books'
 import { readDatabase } from './supabase'
@@ -39,6 +40,8 @@ const rowsSchema = z.array(
  * come from the 1,000 most read books, the most that one question may ask for.
  */
 export async function readWriters(): Promise<Writer[]> {
+  'use cache' // the home page and all book pages share one answer
+  cacheLife('days')
   const rows = await readDatabase('book_filters', {
     select:
       'books(id,title,primary_genre,book_people(role,people(id,name,birth_year,death_year)))',

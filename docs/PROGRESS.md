@@ -1,8 +1,28 @@
 # Progress
 
-**Now: Stage 4, part 1** on the branch `stage-4-design`. The order changed: the design comes before the book files (Stage 3).
+**Now: Stage 4, part 2** on the branch `stage-4-design`. The order changed: the design comes before the book files (Stage 3).
 
 Stages 1, 2 and 2B, the clean-up of summaries and the repair of wrong scans are finished and on `main` (pull requests [1](https://github.com/Anshuman7183/quiet-place/pull/1), [2](https://github.com/Anshuman7183/quiet-place/pull/2), [3](https://github.com/Anshuman7183/quiet-place/pull/3), [4](https://github.com/Anshuman7183/quiet-place/pull/4) and [5](https://github.com/Anshuman7183/quiet-place/pull/5)). The site is live at https://quiet-place-eight.vercel.app and the AI service at https://quiet-place-ai.onrender.com.
+
+## Stage 4, part 2: the pages
+
+First the three most important pages, so they can be reviewed early:
+
+- [x] Home page, with search suggestions, the shelf, the walk through time and the genre spines
+- [x] Browse at `/browse`, with covers or a shelf, all filters and their numbers. `/catalogue` leads there
+- [x] Book page with a cover that opens. The writers of the same time and similar books are simple for now
+- [x] The headline is easy to read over every cover: at least 10:1 in the three lights and at five widths
+- [x] More drawings for the 10 biggest genres. A test checks the 60 most read books of each: the same look at most 3 times
+- [x] Own drawings for the 24 books on the wall of the home page, in all their editions
+- [x] Playwright and axe test the pages in a real browser, against a real database with invented books
+- [ ] The preview checked with the live database
+
+Then:
+
+- [ ] Adult books, books that leave, and wrong languages: rehearsal, lists for the owner, answer, live change
+- [ ] Genre, language, author and time pages
+- [ ] Space in the database, wrong main genres, caching and robots, Lighthouse, search times
+- [ ] Report to the owner
 
 ## Stage 4, part 1: foundation and drawn covers
 
@@ -13,13 +33,12 @@ The approved design is [quiet-place-design.html](design/quiet-place-design.html)
 - [x] Three kinds of light, chosen before the first paint
 - [x] `/status` page
 - [x] Drawn covers for 37 genres
-- [x] Preview page with 200 real covers: `/covers`, and `/covers/poetry` and so on for 60 covers of one genre. It goes away before the new design is live
+- [x] Preview pages with real covers. Only `/covers/poetry` and so on are left, with 60 covers of one genre. They go away before the new design is live
 - [x] All 229,748 titles measured in Chrome with the real fonts. No line leaves its cover. 4,910 very long titles (2.1%) end with "…"
 - [x] The page with 60 covers scrolls without a late frame on a simulated phone, 4 times slower than this PC
 - [x] axe finds no WCAG 2.2 AA violation in the three lights, on phone and desktop
 - [x] [Screenshots](design/) in the three lights
-- [ ] The preview checked with the live database
-- [ ] Report to the owner
+- [x] Report to the owner. Part 1 is approved
 
 ## The live catalogue, 30 December 2026
 

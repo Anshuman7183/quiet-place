@@ -134,6 +134,21 @@ No rule finds them all: Open Library sometimes mixes two books in one record, an
 A text with an e-mail address is a message from a reader and is never shown.
 Together this removes 1,349 of 6,717 summaries. By a sample, two thirds of the ones the rule removes were right. An empty place is better than a wrong summary. The rule does not change which books are listed.
 
+## Similar books, until Stage 7
+
+`similar.ts` takes the most read books of the same genre and language, first the ones by a writer of the same time. Each book says why it is there, and no writer appears more than twice.
+Stage 7 brings real recommendations. Then only this one file changes.
+
+## Covers that rarely look the same
+
+A cover follows from the id of its book, so by chance two popular novels could get the same drawing and colours. The biggest genres have a number called `shuffle`, which a script chose so that this rarely happens among their 60 most read books.
+It works for the numbers of December 2026. When readers change their habits, a few looks can repeat more often. The number must stay as it is, because another one would change every cover of the genre.
+The 24 books on the home page have drawings of their own, chosen by the ids of all their editions.
+
+## Browser tests use an invented library
+
+The tests start an empty Postgres with all migrations, fill it with the pipeline, and serve it with PostgREST, the program behind Supabase's Data API. So they also check our access rules and queries, and never touch the live database.
+
 ## A scan must show its book
 
 Open Library sometimes links a book to the scan of another one. So `right_scan.py` compares title and writer at the Internet Archive with ours. One shared title word or a similar surname is enough, because titles are translated and names have many spellings.

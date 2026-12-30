@@ -11,6 +11,7 @@ import {
   type SearchAnswer,
   type SearchResult,
 } from '@quiet-place/shared'
+import { cacheLife } from 'next/cache'
 import { z } from 'zod'
 import { forEveryone, isLeaving, withoutLeaving } from './adult-books'
 import { databasePages, parseSearch, type Search } from './browse'
@@ -87,6 +88,8 @@ export async function readStats(): Promise<CatalogueStats | null> {
 }
 
 export async function readGenres(): Promise<Genre[]> {
+  'use cache'
+  cacheLife('days')
   const rows = await readDatabase('genres', {
     select: 'id,name',
     order: 'name',
