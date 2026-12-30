@@ -91,7 +91,7 @@ export async function readWholeBook(id: string): Promise<WholeBook | null> {
 /** The most read books by somebody, without this one. */
 async function readWorks(person: number, without: number) {
   const rows = await readDatabase('book_people', {
-    select: `books(${LISTED},book_filters!inner(popularity))`,
+    select: `books!inner(${LISTED},book_filters!inner(popularity))`,
     person_id: `eq.${person}`,
     role: 'eq.author',
     'books.book_filters.is_adult': 'is.false',

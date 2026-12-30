@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import robots from './robots'
 
-vi.mock('@/lib/famous', () => ({ readFamousIds: () => [1342] }))
+vi.mock('../lib/famous', () => ({ readFamousIds: () => [1342] }))
 
 let allow: string[]
 let disallow: string[]

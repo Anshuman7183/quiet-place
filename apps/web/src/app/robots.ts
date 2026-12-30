@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
-import { readFamousIds } from '@/lib/famous'
-import { siteAddress } from '@/lib/site-address'
+import { readFamousIds } from '../lib/famous'
+import { siteAddress } from '../lib/site-address'
 
 /**
  * What robots may open. There are about 230,000 book pages and endless mixes of

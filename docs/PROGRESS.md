@@ -19,8 +19,9 @@ First the three most important pages, so they can be reviewed early:
 
 Then:
 
-- [ ] Adult books, books that leave, and wrong languages: rehearsal, lists for the owner, answer, live change
-- [ ] Genre, language, author and time pages
+- [x] Adult books (44), books that leave (40) and wrong languages (603): two rehearsals with the same result, then the live change on 30 December 2026. What an undo needs is kept with run 52713496149 until 30 March 2027
+- [x] Writers with uncertain years, such as Plato and Chaucer, are on the line of years with "about"
+- [x] Genre, language, author and time pages
 - [ ] Space in the database, wrong main genres, caching and robots, Lighthouse, search times
 - [ ] Report to the owner
 
@@ -42,7 +43,7 @@ The approved design is [quiet-place-design.html](design/quiet-place-design.html)
 
 ## The live catalogue, 30 December 2026
 
-- 229,748 books: 78,576 from Project Gutenberg and 151,172 from Open Library, as links to scans at the Internet Archive
+- 229,708 books: 78,543 from Project Gutenberg and 151,165 from Open Library, as links to scans at the Internet Archive
 - 55,455 may be hosted later, 174,293 are link-only, 0 can be read here yet
 - 82,522 books have a summary: 77,177 from Project Gutenberg and 5,345 from Open Library
 - The whole database takes about 380 MB of the free 500 MB. It was 249.6 MB before Stage 2B
