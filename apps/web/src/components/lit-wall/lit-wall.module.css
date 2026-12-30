@@ -1,0 +1,203 @@
+/* A wall of books in the dark, and a light that moves over it. */
+.room {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  min-height: min(860px, 100svh);
+  margin-top: calc(-1 * var(--spacing-header) - 1px); /* up behind the header */
+  overflow: hidden;
+  background: var(--room);
+  color: var(--room-ink);
+  --accent: var(--room-accent);
+}
+
+.wall {
+  position: absolute;
+  inset: -6% -14% -6% 24%;
+  z-index: -3;
+  display: grid;
+  align-content: center;
+  gap: 30px;
+  transform: perspective(1500px) rotateY(-17deg) rotateZ(1.5deg);
+  transform-origin: 60% 50%;
+}
+.shelf {
+  display: flex;
+  gap: 16px;
+  padding-bottom: 11px;
+  border-bottom: 7px solid var(--room-shelf);
+  box-shadow: 0 12px 18px -8px #0007;
+}
+.shelf > * {
+  flex: 0 0 max(112px, 12.4vw); /* 8 on a shelf reach across every window */
+}
+.shelf:nth-child(2) {
+  margin-left: -90px;
+}
+.shelf:nth-child(3) {
+  margin-left: -36px;
+}
+
+/*
+ * The middle of the light. It has no size of its own, and everything inside is
+ * centred on it. So one transform moves the light, and nothing is painted again.
+ */
+.light {
+  position: absolute;
+  top: 42%;
+  left: 72%;
+  z-index: -2;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.lamp,
+.window {
+  position: absolute;
+  translate: -50% -50%;
+}
+.lamp {
+  width: 230vw;
+  height: max(230svh, 1980px);
+  background: radial-gradient(
+    circle,
+    #ffdf9e1f 0,
+    color-mix(in srgb, var(--room) 15%, #0000) 13vmax,
+    color-mix(in srgb, var(--room) 85%, #0000) 34vmax,
+    color-mix(in srgb, var(--room) 95%, #0000) 52vmax
+  );
+}
+.window {
+  display: none;
+  width: max(230vw, 2970px, 345svh);
+  max-width: none;
+  aspect-ratio: 3 / 2;
+  fill: var(--room);
+  fill-opacity: 0.84;
+  filter: blur(3px);
+}
+:global([data-light='day']) .window {
+  display: block;
+}
+:global([data-light='day']) .lamp {
+  display: none;
+}
+
+/* Keeps the words readable, wherever the light is. */
+.shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--room) 98%, #0000) 0,
+    color-mix(in srgb, var(--room) 88%, #0000) 42%,
+    color-mix(in srgb, var(--room) 0%, #0000) 68%
+  );
+  pointer-events: none;
+}
+
+.words {
+  padding: 130px var(--spacing-gutter) clamp(40px, 8vh, 96px);
+  pointer-events: none;
+}
+/* The covers behind the words are dimmed as far as the words reach, on every
+   screen. The edge is so soft that it doesn't look like a box. */
+.words > div {
+  position: relative;
+  width: fit-content;
+}
+.words > div::before {
+  content: '';
+  position: absolute;
+  inset: -70px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--room) 84%, #0000);
+  filter: blur(40px);
+}
+.words > div > * {
+  pointer-events: auto;
+}
+/* While the suggestions are open, the headline behind them steps back. */
+.words h1,
+.words h1 + p {
+  transition: opacity 0.25s;
+}
+.words:has([data-searching]) h1,
+.words:has([data-searching]) h1 + p {
+  opacity: 0.12;
+}
+
+.hold {
+  position: absolute;
+  right: var(--spacing-gutter);
+  bottom: 16px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--room) 80%, #0000);
+}
+.hold svg {
+  width: 16px;
+  fill: currentColor;
+}
+
+@media (max-width: 800px) {
+  .room {
+    min-height: calc(100svh - 10px);
+  }
+  .wall {
+    inset: -8% -60% 34% -22%;
+    gap: 20px;
+  }
+  .light {
+    top: 26%;
+    left: 60%;
+  }
+  .lamp {
+    background: radial-gradient(
+      circle,
+      #ffdf9e1f 0,
+      color-mix(in srgb, var(--room) 10%, #0000) 24vmax,
+      color-mix(in srgb, var(--room) 80%, #0000) 46vmax,
+      var(--room) 70vmax
+    );
+  }
+  .shade {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--room) 20%, #0000) 0,
+      color-mix(in srgb, var(--room) 87%, #0000) 52%,
+      var(--room) 74%
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hold {
+    display: none; /* nothing moves */
+  }
+}
+
+/* The header is clear until the wall has been scrolled away. */
+:global(body):has(.room:not([data-passed])) :global([data-header]) {
+  border-color: transparent;
+  background: none;
+  color: var(--room-ink);
+  --accent: var(--room-accent);
+}
+:global(body):has(.room:not([data-passed])) :global([data-header])::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -44px;
+  z-index: -1;
+  background: linear-gradient(
+    color-mix(in srgb, var(--room) 95%, #0000) 30%,
+    color-mix(in srgb, var(--room) 0%, #0000)
+  );
+  pointer-events: none;
+}

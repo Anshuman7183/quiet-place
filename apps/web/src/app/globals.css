@@ -1,22 +1,240 @@
 @import 'tailwindcss';
 
+/*
+ * Colours, from docs/design/quiet-place-design.html.
+ *
+ * "page" is the paper that text stands on. "room" is the wall behind the books.
+ * The accent marks where you are or what you focus on, and nothing else.
+ *
+ * There are three kinds of light. Without any script it is evening. The light is
+ * set on <html> before the first paint, see lib/light.ts.
+ */
 :root {
-  color-scheme: light dark;
-  --paper: light-dark(#e8eee8, #0f1915);
-  --ink: light-dark(#14231d, #e2ebe4);
-  --muted: light-dark(#52635a, #93a69b);
-  --leaf: light-dark(#2c6b4d, #8cc8a6);
+  color-scheme: light;
+  --page: #fdfefd;
+  --mist: #e9f0ef;
+  --ink: #0b2024;
+  --soft: #4b6166;
+  --line: #cfdcda;
+  --edge: #708b89; /* borders of fields and buttons */
+  --accent: #0b6a6f;
+  --shelf: #0e363b;
+
+  --night: #08272b;
+  --lamp: #ffdf9e;
+
+  --room: #08272b;
+  --room-ink: #ffffff;
+  --room-soft: #d3e3e1;
+  --room-shelf: #1c4d50;
+  --room-accent: #ffdf9e;
 }
 
+:root[data-light='day'] {
+  --room: #dcebe9;
+  --room-ink: #0b2024;
+  --room-soft: #2c4448;
+  --room-shelf: #a9c6c3;
+  --room-accent: #0b6a6f;
+}
+
+:root[data-light='night'] {
+  color-scheme: dark;
+  --page: #06191c;
+  --mist: #0b2529;
+  --ink: #e6f1ef;
+  --soft: #a3bab8;
+  --line: #21454a;
+  --edge: #6d8b8a;
+  --accent: #86d3cd;
+  --shelf: #1b4a4f;
+  --room: #051619;
+  --room-shelf: #143b3e;
+}
+
+/* A part of the page that is dark in every light, such as the footer. */
+.on-night {
+  --page: var(--night);
+  --ink: #eef6f4;
+  --soft: #a9c3c1;
+  --line: #ffffff2e;
+  --accent: var(--lamp);
+}
+
+/* "inline" lets a part of the page have its own colours, as above. */
 @theme inline {
-  --color-paper: var(--paper);
+  --color-*: initial;
+  --color-white: #fff;
+  --color-page: var(--page);
+  --color-mist: var(--mist);
   --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-leaf: var(--leaf);
-  --font-serif: var(--font-literata), Georgia, serif;
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-accent: var(--accent);
+  --color-shelf: var(--shelf);
+
+  --font-read: var(--font-literata), Georgia, serif;
+  --font-ui: var(--font-instrument), system-ui, sans-serif;
 }
 
-body {
-  background: var(--paper);
-  color: var(--ink);
+@theme {
+  /* Titles grow with the window. The smallest size is at least 40% of the
+     largest, so zooming in always makes them bigger. */
+  --text-hero: clamp(2.625rem, 6.4vw, 5.75rem);
+  --text-hero--line-height: 1.05;
+  --text-hero--letter-spacing: -0.04em;
+  --text-hero--font-weight: 300;
+  --text-title: clamp(2.25rem, 5vw, 3.75rem);
+  --text-title--line-height: 1.05;
+  --text-title--letter-spacing: -0.025em;
+  --text-title--font-weight: 300;
+  --text-part: clamp(1.875rem, 4vw, 3rem);
+  --text-part--line-height: 1.05;
+  --text-part--letter-spacing: -0.025em;
+  --text-part--font-weight: 300;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.55;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.45;
+
+  /* The empty room around each part of a page. */
+  --spacing-gutter: max(5vw, 18px);
+  --spacing-band: clamp(48px, 7vw, 104px);
+  --spacing-header: 68px;
+
+  --ease-quiet: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    /* A target on the page must not end up below the header. */
+    scroll-padding-top: 80px;
+  }
+
+  body {
+    display: flex;
+    min-height: 100dvh;
+    flex-direction: column;
+    overflow-x: clip;
+    background: var(--page);
+    color: var(--ink);
+    font: 1rem / 1.55 var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-read);
+    text-wrap: balance;
+  }
+
+  button,
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+}
+
+/* The middle of a page, with empty room at both sides. */
+@utility frame {
+  width: 100%;
+  max-width: calc(77.5rem + 2 * var(--spacing-gutter));
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
+/* The browser draws this part only when it comes near the screen. */
+@utility later {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 44rem;
+}
+
+@utility button {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 20px;
+  font-weight: 500;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+
+  @variant hover {
+    background: var(--ink);
+    color: var(--page);
+  }
+}
+
+/* The main button of a page. */
+@utility button-full {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--page);
+
+  @variant hover {
+    background: var(--soft);
+  }
+}
+
+@utility link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--edge);
+  text-underline-offset: 4px;
+
+  @variant hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Shown in one kind of light only. Screen readers skip the others too. */
+.in-day,
+.in-night,
+:root[data-light='day'] .in-evening,
+:root[data-light='night'] .in-evening {
+  display: none;
+}
+:root[data-light='day'] .in-day,
+:root[data-light='night'] .in-night {
+  display: revert;
+}
+
+/* A cover grows from a shelf into the page of its book. */
+::view-transition {
+  pointer-events: none; /* the new page can be used at once */
+}
+::view-transition-group(.grow) {
+  animation-duration: 0.55s;
+  animation-timing-function: var(--ease-quiet);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

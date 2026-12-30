@@ -5,9 +5,10 @@ may only add, change and delete rows with its own ids.
 """
 
 import math
-from collections.abc import Iterable
+from collections import Counter
+from collections.abc import Collection, Iterable, Mapping
 from itertools import batched
-from typing import Any, LiteralString
+from typing import Any, LiteralString, NamedTuple
 
 import psycopg
 from psycopg import sql
@@ -15,6 +16,7 @@ from psycopg.types.json import Jsonb
 
 from quiet_place_pipeline.catalogue import Book, Catalogue
 from quiet_place_pipeline.clean import sort_key
+from quiet_place_pipeline.corrections import OTHER_CODES, Language
 from quiet_place_pipeline.genres import GENRES, OTHER
 
 BATCH = 5_000
@@ -119,6 +121,151 @@ def repair(database_url: str, changed: Catalogue, gone: Iterable[int]) -> None:
         check_megabytes(db)
 
 
+class Change(NamedTuple):
+    what: str
+    id: int
+    title: str
+    writers: str
+    old: str
+    new: str
+
+
+def correct(
+    database_url: str,
+    gone: Collection[int],
+    adult: Collection[int],
+    languages: Mapping[int, Language],
+) -> list[Change]:
+    """Bring the lists in corrections.py to the database, and touch nothing else.
+
+    It never makes an adult book a normal one again, because a load also finds adult books by
+    their subjects. Returns what changed. A second time that is nothing.
+    """
+    with psycopg.connect(database_url) as db:
+        rows = db.execute(
+            "select b.id, b.title, coalesce(string_agg(p.name, '; ' order by p.name), ''),"
+            " b.language, b.scan_id, f.is_adult"
+            " from public.books b join public.book_filters f on f.book_id = b.id"
+            " left join public.book_people bp on bp.book_id = b.id and bp.role = 'author'"
+            " left join public.people p on p.id = bp.person_id"
+            " where b.id = any(%s) or b.language = any(%s)"
+            " group by b.id, f.is_adult order by b.id",
+            [[*gone, *adult, *languages], list(OTHER_CODES)],
+        ).fetchall()
+        changes: list[Change] = []
+        for book_id, title, writers, language, scan_id, is_adult in rows:
+            book = (book_id, title, writers)
+            if book_id in gone:
+                changes.append(Change("removed", *book, "", ""))
+                continue
+            if book_id in adult and not is_adult:
+                changes.append(Change("adult", *book, "no", "yes"))
+            if language in OTHER_CODES:
+                changes.append(Change("language code", *book, language, OTHER_CODES[language]))
+            by_hand = languages.get(book_id)
+            if by_hand and (by_hand.scan, by_hand.wrong) == (scan_id, language):
+                changes.append(Change("language", *book, language, by_hand.right))
+
+        delete_books(db, [c.id for c in changes if c.what == "removed"])
+        db.execute(
+            "update public.book_filters set is_adult = true where book_id = any(%s)",
+            [[c.id for c in changes if c.what == "adult"]],
+        )
+        new_languages = [(c.id, c.new) for c in changes if c.what.startswith("language")]
+        for table, key in (("books", "id"), ("book_filters", "book_id")):
+            db.execute(
+                sql.SQL(
+                    "update {} set language = new.language"
+                    " from unnest(%s::integer[], %s::text[]) as new(id, language) where {} = new.id"
+                ).format(sql.Identifier("public", table), sql.Identifier(table, key)),
+                [[book_id for book_id, _ in new_languages], [code for _, code in new_languages]],
+            )
+        refresh(db)
+        db.execute(
+            "insert into public.pipeline_runs (name, status, counts, finished_at)"
+            " values ('corrections', 'succeeded', %s, now())",
+            [Jsonb(Counter(change.what for change in changes))],
+        )
+        check_megabytes(db)
+    return changes
+
+
+def sort_again(database_url: str, catalogue: Catalogue) -> list[Change]:
+    """Bring new rules for genres and uncertain years to these books, and touch nothing else.
+
+    Returns what changed. A second time that is nothing.
+    """
+    with psycopg.connect(database_url) as db:
+        books = {
+            row[0]: row[1:]
+            for row in db.execute(
+                "select b.id, b.primary_genre, f.genres"
+                " from public.books b join public.book_filters f on f.book_id = b.id"
+                " where b.id = any(%s)",
+                [[b.id for b in catalogue.books]],
+            )
+        }
+        moved = [
+            b
+            for b in catalogue.books
+            if b.id in books and books[b.id] != (b.genres[0].id, genre_bits(b))
+        ]
+        changes = [
+            Change("genre", b.id, b.title, b.writers, books[b.id][0], b.genres[0].id) for b in moved
+        ]
+        db.execute(
+            "update public.books b set primary_genre = new.genre"
+            " from unnest(%s::integer[], %s::text[]) as new(id, genre)"
+            " where b.id = new.id and b.primary_genre is distinct from new.genre",
+            [[b.id for b in moved], [b.genres[0].id for b in moved]],
+        )
+        db.execute(
+            "update public.book_filters f set genres = new.genres"
+            " from unnest(%s::integer[], %s::bigint[]) as new(id, genres) where f.book_id = new.id",
+            [[b.id for b in moved], [genre_bits(b) for b in moved]],
+        )
+        save_search_words(db, moved)
+
+        guesses = [p.id for p in catalogue.people if p.years_are_guess]
+        changed = db.execute(
+            "update public.people set years_are_guess = id = any(%s)"
+            " where id = any(%s) and years_are_guess <> (id = any(%s)) returning id, name",
+            [guesses, [p.id for p in catalogue.people], guesses],
+        ).fetchall()
+        changes += [Change("uncertain years", id_, name, "", "", "") for id_, name in changed]
+        refresh(db)
+        db.execute(
+            "insert into public.pipeline_runs (name, status, counts, finished_at)"
+            " values ('new rules', 'succeeded', %s, now())",
+            [Jsonb(Counter(change.what for change in changes))],
+        )
+        check_megabytes(db)
+    return changes
+
+
+def tidy(database_url: str) -> None:
+    """Four small tables are filled anew by each load, and Postgres keeps room for the old
+    rows. This gives about 20 MB back. A search waits for it, but only for about a second."""
+    with psycopg.connect(database_url, autocommit=True) as db:
+        db.execute(
+            "vacuum (full, analyze) public.common_words, public.book_kinds, public.writers,"
+            " public.most_read_books"
+        )
+
+
+def delete_books(db: Connection, gone: list[int]) -> None:
+    """Delete these books, and the people who have no other book."""
+    people = db.execute(
+        "select distinct person_id from public.book_people where book_id = any(%s)", [gone]
+    ).fetchall()
+    db.execute("delete from public.books where id = any(%s)", [gone])
+    db.execute(
+        "delete from public.people p where id = any(%s)"
+        " and not exists (select from public.book_people where person_id = p.id)",
+        [[row[0] for row in people]],
+    )
+
+
 def gutenberg_titles(database_url: str) -> list[tuple[str, list[str]]]:
     """Every title from Gutenberg with its writers, to find books we already have."""
     with psycopg.connect(database_url) as db:
@@ -191,8 +338,11 @@ def add(db: Connection, catalogue: Catalogue) -> None:
     upsert(
         db,
         "people",
-        ["id", "name", "original_name", "birth_year", "death_year"],
-        [(p.id, p.name, p.original_name, p.birth_year, p.death_year) for p in catalogue.people],
+        ["id", "name", "original_name", "birth_year", "death_year", "years_are_guess"],
+        [
+            (p.id, p.name, p.original_name, p.birth_year, p.death_year, p.years_are_guess)
+            for p in catalogue.people
+        ],
     )
     upsert(db, "books", BOOK_COLUMNS, map(book_row, books))
     upsert(db, "book_filters", FILTER_COLUMNS, map(filter_row, books))
@@ -204,6 +354,8 @@ def refresh(db: Connection) -> None:
     """What is worked out from the books: small search tables, common words and totals."""
     db.execute("select public.refresh_search_tables()")
     db.execute("select public.refresh_common_words()")
+    db.execute("select public.refresh_writers()")
+    db.execute("select public.refresh_most_read_books()")
     db.execute(SAVE_COUNTS)
 
 
@@ -214,7 +366,7 @@ BOOK_COLUMNS = [
 ]
 FILTER_COLUMNS = [
     *("book_id", "genres", "popularity", "writer_year", "print_year", "reading_ease"),
-    *("has_summary", "is_famous", "language", "title_key", "author_key"),
+    *("has_summary", "is_famous", "is_adult", "language", "title_key", "author_key"),
 ]
 
 
@@ -228,11 +380,15 @@ def book_row(b: Book) -> tuple[Any, ...]:
     )
 
 
+def genre_bits(b: Book) -> int:
+    return sum(1 << g.number for g in b.genres)
+
+
 def filter_row(b: Book) -> tuple[Any, ...]:
     ease = None if b.reading_ease is None else math.floor(b.reading_ease)
     return (
-        *(b.id, sum(1 << g.number for g in b.genres), b.popularity, b.writer_year, b.print_year),
-        *(ease, b.summary is not None, b.is_famous, b.language),
+        *(b.id, genre_bits(b), b.popularity, b.writer_year, b.print_year),
+        *(ease, b.summary is not None, b.is_famous, b.is_adult, b.language),
         *(sort_key(b.title, 20), sort_key(b.author_key, 12)),
     )
 

@@ -1,12 +1,11 @@
-import Link from 'next/link'
+import { Notice } from '@/components/notice'
 
 export default function BookNotFound() {
   return (
-    <p className="mx-auto max-w-3xl px-6 py-12 sm:px-10">
-      We don’t have this book.{' '}
-      <Link href="/catalogue" className="underline underline-offset-4">
-        Search the catalogue
-      </Link>
-    </p>
+    <Notice
+      title="This book is not on our shelves"
+      text="The address may have a mistake in it, or the book has left the library."
+      links={[['/browse', 'Look for another book']]}
+    />
   )
 }

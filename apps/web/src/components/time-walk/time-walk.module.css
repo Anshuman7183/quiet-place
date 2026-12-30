@@ -1,0 +1,71 @@
+.lives {
+  position: relative;
+  height: 150px;
+}
+.lives svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.life {
+  stroke: #fff;
+  stroke-opacity: 0.3;
+  stroke-width: 2.5;
+  transition: stroke-opacity 0.2s;
+}
+.alive {
+  stroke: var(--lamp);
+  stroke-opacity: 1;
+}
+
+/* The slider lies over the lines. Its handle is a line with a dot at the end. */
+.slider {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  --handle:
+    linear-gradient(var(--lamp), var(--lamp)) 50% / 3px 100% no-repeat,
+    radial-gradient(
+      circle at 50% calc(100% - 14px),
+      var(--lamp) 13px,
+      #0000 14px
+    );
+}
+.slider::-webkit-slider-runnable-track {
+  height: 150px;
+}
+.slider::-webkit-slider-thumb {
+  width: 28px;
+  height: 150px;
+  appearance: none;
+  background: var(--handle);
+}
+.slider::-moz-range-thumb {
+  width: 28px;
+  height: 150px;
+  border: 0;
+  border-radius: 0;
+  background: var(--handle);
+}
+
+.writer {
+  animation: arrive 0.5s var(--ease-quiet);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.empty {
+  aspect-ratio: 2 / 3;
+  border-radius: 2px 5px 5px 2px;
+  background: #ffffff1f;
+}

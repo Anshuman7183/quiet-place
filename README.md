@@ -6,7 +6,7 @@
 
 A free library of public-domain books for the web, and later for Android and iOS.
 
-**Status: in progress.** The foundation is being built. There is a placeholder home page, and a catalogue with keyword search, filters and a page for each book. Its books come from Project Gutenberg and, as links to scans, from the Internet Archive. No book can be read here yet. See [the plan](docs/PLAN.md) and [the progress](docs/PROGRESS.md).
+**Status: in progress.** You can search and browse about 230,000 books, walk through time with their writers, and see a page for each book, author, genre and language. The books come from Project Gutenberg and, as links to scans, from the Internet Archive. No book can be read here yet. See [the plan](docs/PLAN.md) and [the progress](docs/PROGRESS.md).
 
 ## How it fits together
 

@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 from importlib.resources import files
 
 from quiet_place_pipeline import clean
+from quiet_place_pipeline.corrections import OTHER_CODES, is_adult, removed_books
 from quiet_place_pipeline.genres import Genre, genres_of
 from quiet_place_pipeline.gutenberg import RawBook
 from quiet_place_pipeline.rights import MAIN_ROLES, decide
@@ -34,6 +35,7 @@ class Person:
     original_name: str | None  # only if it is written differently
     birth_year: int | None
     death_year: int | None
+    years_are_guess: bool = False  # such as "1661?" or "ca. 1850"
 
 
 @dataclass(frozen=True)
@@ -65,6 +67,7 @@ class Book:
     writer_year: int | None = None
     author_key: str = ""  # for sorting: "austen, jane"
     is_famous: bool = False
+    is_adult: bool = False  # only a search for the title or the writer finds it
     host_status: str = "link_only"
     # Only Gutenberg's books have these.
     original_title: str | None = None
@@ -118,8 +121,12 @@ def build(
     records: Iterable[RawBook], csv_rows: Iterable[dict[str, str]], current_year: int
 ) -> Catalogue:
     # A few records are empty placeholders without a title.
-    texts = [record for record in records if record.type == "Text" and record.title.strip()]
-    death_years = clean.certain_death_years(texts, csv_rows)
+    texts = [
+        record
+        for record in records
+        if record.type == "Text" and record.title.strip() and record.id not in removed_books()
+    ]
+    certain = clean.certain_years(texts, csv_rows)
 
     people = {
         person.id: Person(
@@ -127,7 +134,9 @@ def build(
             name=clean.display_name(person.name),
             original_name=person.name if clean.display_name(person.name) != person.name else None,
             birth_year=person.birth_year,
-            death_year=death_years.get(person.id),
+            death_year=person.death_year,
+            years_are_guess=(person.birth_year is not None and person.id not in certain.births)
+            or (person.death_year is not None and person.id not in certain.deaths),
         )
         for record in texts
         for person in record.people
@@ -136,7 +145,7 @@ def build(
     # A count made by robots says nothing about readers, so it counts as none.
     robots = clean.downloaded_by_robots({record.id: record.downloads for record in texts})
     texts = [replace(r, downloads=0) if r.id in robots else r for r in texts]
-    books = [_book(record, people, famous, current_year) for record in texts]
+    books = [_book(record, people, certain.deaths, famous, current_year) for record in texts]
     return Catalogue(books, list(people.values()))
 
 
@@ -147,7 +156,11 @@ def famous_ids() -> frozenset[int]:
 
 
 def _book(
-    record: RawBook, people: dict[int, Person], famous: frozenset[int], current_year: int
+    record: RawBook,
+    people: dict[int, Person],
+    certain_deaths: dict[int, int],
+    famous: frozenset[int],
+    current_year: int,
 ) -> Book:
     credits = tuple(
         dict.fromkeys(  # a person can be listed twice in the same role
@@ -155,7 +168,7 @@ def _book(
                 p.id,
                 ROLES.get(p.role, ANY_OTHER_ROLE),
                 people[p.id].birth_year,
-                people[p.id].death_year,
+                certain_deaths.get(p.id),  # a guess is not enough for copyright
             )
             for p in record.people
         )
@@ -164,6 +177,7 @@ def _book(
     title = clean.clean_title(record.title)
     summary, summary_source = clean.clean_summary(record.summary)
     language = record.languages[0] if record.languages else "und"
+    language = OTHER_CODES.get(language, language)
     genres = genres_of(
         record.subjects,
         book_classes=record.library_classes,
@@ -190,5 +204,6 @@ def _book(
         writer_year=writer_year(credits),
         author_key=next((p.name for p in record.people if first and p.id == first.person_id), ""),
         is_famous=record.id in famous,
+        is_adult=is_adult(record.id, record.subjects, record.bookshelves),
         credits=credits,
     )

@@ -37,6 +37,7 @@ begin
   perform pg_temp.measure('no words, no filters', '');
   perform pg_temp.measure('no words, sorted by title', 'sort => ''title''');
   perform pg_temp.measure('no words, page 100', 'page => 100');
+  perform pg_temp.measure('no words, with adult books', 'adult => true');
   perform pg_temp.measure('poetry', 'genres => ''{poetry}''');
   perform pg_temp.measure('French', 'languages => ''{fr}''');
   perform pg_temp.measure('printed before 1600', 'printed => ''{before-1600}''');

@@ -1,12 +1,51 @@
 # Progress
 
-**Now: nothing is open.** The next step is the new design.
+**Now: Stage 4, part 2** on the branch `stage-4-design`. The order changed: the design comes before the book files (Stage 3).
 
 Stages 1, 2 and 2B, the clean-up of summaries and the repair of wrong scans are finished and on `main` (pull requests [1](https://github.com/Anshuman7183/quiet-place/pull/1), [2](https://github.com/Anshuman7183/quiet-place/pull/2), [3](https://github.com/Anshuman7183/quiet-place/pull/3), [4](https://github.com/Anshuman7183/quiet-place/pull/4) and [5](https://github.com/Anshuman7183/quiet-place/pull/5)). The site is live at https://quiet-place-eight.vercel.app and the AI service at https://quiet-place-ai.onrender.com.
 
+## Stage 4, part 2: the pages
+
+First the three most important pages, so they can be reviewed early:
+
+- [x] Home page, with search suggestions, the shelf, the walk through time and the genre spines
+- [x] Browse at `/browse`, with covers or a shelf, all filters and their numbers. `/catalogue` leads there
+- [x] Book page with a cover that opens. The writers of the same time and similar books are simple for now
+- [x] The headline is easy to read over every cover: at least 10:1 in the three lights and at five widths
+- [x] More drawings for the 10 biggest genres. A test checks the 60 most read books of each: the same look at most 3 times
+- [x] Own drawings for the 24 books on the wall of the home page, in all their editions
+- [x] Playwright and axe test the pages in a real browser, against a real database with invented books
+- [ ] The preview checked with the live database
+
+Then:
+
+- [x] Adult books (44), books that leave (40) and wrong languages (603): two rehearsals with the same result, then the live change on 30 December 2026. What an undo needs is kept with run 52713496149 until 30 March 2027
+- [x] Writers with uncertain years are on the line of years with "about". A small table answers it fast. Plato comes with the first Gutenberg run after the merge, because his year of death was left out before
+- [x] Genre, language, author and time pages
+- [x] Space in the database (about 370 MB of the 390 we allow), wrong main genres, caching and robots, search times
+- [x] Pictures of every page in the three lights, on desktop and phone, in [design](design/)
+- [ ] Lighthouse on the preview. On a local build: home 96, Browse 99, book 93, and 100 for accessibility
+- [ ] Report to the owner
+
+## Stage 4, part 1: foundation and drawn covers
+
+The approved design is [quiet-place-design.html](design/quiet-place-design.html). It has sample books. The site shows only our own.
+
+- [x] Plan changed, design saved, draft pull request open
+- [x] Colours, type sizes, spacing and motion as tokens, fonts through `next/font`
+- [x] Three kinds of light, chosen before the first paint
+- [x] `/status` page
+- [x] Drawn covers for 37 genres
+- [x] Preview pages with real covers. Only `/covers/poetry` and so on are left, with 60 covers of one genre. They go away before the new design is live
+- [x] All 229,748 titles measured in Chrome with the real fonts. No line leaves its cover. 4,910 very long titles (2.1%) end with "…"
+- [x] The page with 60 covers scrolls without a late frame on a simulated phone, 4 times slower than this PC
+- [x] axe finds no WCAG 2.2 AA violation in the three lights, on phone and desktop
+- [x] [Screenshots](design/) in the three lights
+- [x] Report to the owner. Part 1 is approved
+
 ## The live catalogue, 30 December 2026
 
-- 229,748 books: 78,576 from Project Gutenberg and 151,172 from Open Library, as links to scans at the Internet Archive
+- 229,708 books: 78,543 from Project Gutenberg and 151,165 from Open Library, as links to scans at the Internet Archive
 - 55,455 may be hosted later, 174,293 are link-only, 0 can be read here yet
 - 82,522 books have a summary: 77,177 from Project Gutenberg and 5,345 from Open Library
 - The whole database takes about 380 MB of the free 500 MB. It was 249.6 MB before Stage 2B
@@ -68,7 +107,6 @@ The new catalogue is in the live database and the new website is live since 29 D
 ## For later stages
 
 - Embeddings for all 230,326 books would take about 175 MB and don't fit next to this catalogue. Stage 7 has to choose which books get one.
-- `search_books` only exists for the website from before Stage 2B. Remove it with a new migration.
 
 ## For Stage 3
 

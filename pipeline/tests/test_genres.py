@@ -77,6 +77,52 @@ def ids(
             "biography",  # was Children, because of the shelf "Children's History"
             id="Personal Memoirs of U. S. Grant",
         ),
+        # Mistakes in the list of 100 random books of Stage 2B. Real subjects and classes.
+        pytest.param((), ("Fungi",), (), "science-and-nature", id="British fungus-flora"),
+        pytest.param(
+            (),
+            ("Stories, plots", "Chronology"),
+            ("PR1924",),
+            "essays-and-magazines",
+            id="a study of Chaucer",
+        ),
+        pytest.param(
+            (),
+            ("Operas", "Stories, plots"),
+            ("MT95",),
+            "arts-and-music",
+            id="First aid to the opera-goer",
+        ),
+        pytest.param((), ("Ballets", "Stories, plots"), (), "drama", id="the text of an opera"),
+        pytest.param(
+            (),
+            ("Adaptations", "Stories, plots"),
+            ("PR2877",),
+            "novels-and-stories",
+            id="Tales from Shakespeare",
+        ),
+        pytest.param(
+            (),
+            ("Medicine", "Religion", "Physicians", "English prose literature", "Christian ethics"),
+            (),
+            "essays-and-magazines",
+            id="the works of Sir Thomas Browne",
+        ),
+        pytest.param(
+            (),
+            ("Stroke", "Cerebrovascular disease", "Prayers", "Catholicism", "Prevention"),
+            (),
+            "religion",
+            id="a prayer to Saint Andrew Avellino",
+        ),
+        pytest.param(
+            (),
+            ("Epitaphs", "Epitaphs -- Great Britain"),
+            ("PN6291",),
+            "history",
+            id="a collection of epitaphs",
+        ),
+        pytest.param((), ("Anecdotes",), ("PN6261",), "humour", id="a book of anecdotes"),
     ],
 )
 def test_main_genre(

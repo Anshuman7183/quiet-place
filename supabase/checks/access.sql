@@ -37,6 +37,7 @@ insert into public.book_filters (genres, book_id, popularity, has_summary, langu
 insert into public.book_search
   select id, setweight(to_tsvector('english', 'frankenstein test person'), 'A') from public.books;
 select public.refresh_search_tables();
+select public.refresh_most_read_books();
 insert into public.pipeline_runs (name) values ('test');
 do $$
 begin
@@ -53,6 +54,10 @@ begin
   assert (select count(*) from public.book_people) = 3, 'anon cannot read book_people';
   assert public.search_catalogue('frankenstien') -> 'books' -> 0 -> 'authors' = '["Test Person"]',
     'anon cannot search, or a spelling mistake finds nothing';
+  assert public.search_catalogue('frankenstein', adult => true) ->> 'total' = '3',
+    'anon cannot ask for adult books';
+  assert public.suggest_books('franken') -> 0 ->> 'title' = 'Frankenstein',
+    'anon gets no suggestions';
   assert public.read_book(1) ->> 'title' = 'Frankenstein', 'anon cannot read the page of a book';
   begin
     perform 1 from public.pipeline_runs;
@@ -67,6 +72,16 @@ begin
   begin
     perform public.refresh_common_words();
     raise exception 'anon can change the common words';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.refresh_writers();
+    raise exception 'anon can change the writers';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.refresh_most_read_books();
+    raise exception 'anon can change the most read books';
   exception when insufficient_privilege then null;
   end;
   begin

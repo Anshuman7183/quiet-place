@@ -1,0 +1,70 @@
+/* A book that lies on the page a little turned. Its cover opens to the left. */
+.stage {
+  display: grid;
+  min-height: 560px;
+  place-items: center;
+  perspective: 2000px;
+}
+.volume {
+  position: relative;
+  width: min(300px, 62vw);
+  aspect-ratio: 2 / 3;
+  transform: rotateY(18deg) rotateX(3deg);
+  transform-style: preserve-3d;
+  transition: transform 1.1s var(--ease-quiet);
+}
+.open {
+  transform: translateX(45%) rotateY(0) scale(0.9);
+}
+
+.page {
+  position: absolute;
+  inset: 3px 0 3px 3px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 12% 11%;
+  border-radius: 2px 4px 4px 2px;
+  background: #fbfcf9;
+  box-shadow:
+    3px 3px 0 #dfe5df,
+    6px 6px 0 #c9d2cb,
+    24px 34px 50px -18px #000a;
+  color: #0b2024;
+  font-family: var(--font-read);
+  text-align: center;
+}
+
+.lid {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  transform-style: preserve-3d;
+  transition: transform 1.1s var(--ease-quiet);
+}
+.open .lid {
+  transform: rotateY(-158deg);
+}
+.lid > * {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+.inside {
+  display: grid;
+  place-items: center;
+  border-radius: 5px 2px 2px 5px;
+  background: #dbe5e2;
+  color: #2c5257;
+  font: italic 300 21px / 1.3 var(--font-read);
+  transform: rotateY(180deg);
+}
+
+@media (max-width: 800px) {
+  .stage {
+    min-height: 430px;
+  }
+  .open {
+    transform: translateX(34%) scale(0.68);
+  }
+}

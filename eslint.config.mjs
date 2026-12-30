@@ -12,5 +12,10 @@ export default defineConfig([
       react: { version: '19.3' },
     },
   },
-  globalIgnores(['**/.next/**', '**/next-env.d.ts', '**/.venv/**']),
+  globalIgnores([
+    '**/.next/**',
+    '**/next-env.d.ts',
+    '**/.venv/**',
+    '**/playwright-report/**',
+  ]),
 ])

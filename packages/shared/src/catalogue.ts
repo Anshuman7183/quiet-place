@@ -75,6 +75,7 @@ export const searchResultSchema = bookSchema
     authors: z.array(z.string()),
     popularity: z.int().nonnegative(),
     is_similar: z.boolean(),
+    is_adult: z.boolean(), // only a search for its title or writer finds it
   })
 export type SearchResult = z.infer<typeof searchResultSchema>
 
@@ -99,6 +100,17 @@ export const searchAnswerSchema = z.object({
   books: z.array(searchResultSchema),
 })
 export type SearchAnswer = z.infer<typeof searchAnswerSchema>
+
+/** The answer of suggest_books: a few books for words that are still being typed. */
+export const suggestedBooksSchema = z.array(
+  searchResultSchema.pick({
+    id: true,
+    title: true,
+    authors: true,
+    primary_genre: true,
+  }),
+)
+export type SuggestedBook = z.infer<typeof suggestedBooksSchema>[number]
 
 /** The answer of the read_book function: one book with its people and genres. */
 export const bookPageSchema = bookSchema.extend({

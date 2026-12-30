@@ -23,6 +23,10 @@ on:
           # books and loads no others. The rehearsal works on a copy of the live
           # database, which it only reads.
           - repair
+          # Only after a change in the lists of corrections.py: takes books away, marks
+          # adult books and corrects languages. Then it brings new rules for genres and
+          # uncertain years to the books of Open Library. It has the same kind of rehearsal.
+          - corrections
       size:
         description: How many books to take from Open Library at most
         default: '151750'
@@ -40,6 +44,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # the files of earlier runs
 
 # Only one load at a time.
 concurrency: ${{ startsWith(inputs.source, 'open-library-') && inputs.source || 'catalogue' }}
@@ -48,8 +53,9 @@ env:
   OPEN_LIBRARY: ${{ inputs.source == 'open-library' }}
   SUMMARIES: ${{ inputs.source == 'summaries' }}
   REPAIR: ${{ inputs.source == 'repair' }}
-  # The last three all need the files from Open Library.
-  NEEDS_FILES: ${{ contains(fromJSON('["open-library", "summaries", "repair"]'), inputs.source) }}
+  CORRECTIONS: ${{ inputs.source == 'corrections' }}
+  # These four all need the files from Open Library.
+  NEEDS_FILES: ${{ contains(fromJSON('["open-library", "summaries", "repair", "corrections"]'), inputs.source) }}
   SIZE: ${{ inputs.size }}
   LIVE: ${{ github.event_name == 'schedule' || inputs.target == 'live' || github.event.label.name == 'load catalogue' }}
 
@@ -122,9 +128,24 @@ jobs:
           path: data
           key: open-library-scans-none
           restore-keys: open-library-scans-
+      # A saved copy belongs to one branch. For three days the same files are also
+      # with the runs that made them, for every branch.
+      - name: Take the files from the last run that made them, if there is no copy
+        if: env.NEEDS_FILES == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for name in open-library-dump open-library-scans; do
+            if [ "$name" = open-library-dump ]; then file=data/editions.parquet; else file=data/scans.csv; fi
+            [ -f "$file" ] && continue
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name" \
+              --jq '[.artifacts[] | select(.expired | not)] | max_by(.created_at) | .workflow_run.id')
+            gh run download "$run" --name "$name" --dir data
+          done
+          ls -lh data
 
       - name: Rehearse on the throwaway database
-        if: env.LIVE == 'false' && env.SUMMARIES == 'false' && env.REPAIR == 'false'
+        if: env.LIVE == 'false' && env.SUMMARIES == 'false' && env.REPAIR == 'false' && env.CORRECTIONS == 'false'
         env:
           PGHOST: localhost
           PGUSER: postgres
@@ -215,6 +236,49 @@ jobs:
           path: repaired-books.csv
           retention-days: 7
 
+      - name: Rehearse corrections on a copy of the live database
+        if: env.LIVE == 'false' && env.CORRECTIONS == 'true'
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          LIVE_DB_URL: ${{ secrets.PIPELINE_DB_URL }}
+          PIPELINE_DB_URL: postgresql://pipeline@localhost/postgres
+        run: |
+          bash supabase/checks/prepare.sh
+          time bash supabase/checks/copy_live.sh
+          LIVE_DB_URL=postgresql://postgres@localhost/postgres bash supabase/checks/save_for_undo.sh
+          psql --quiet --file supabase/checks/sizes.sql
+          cd pipeline
+          time uv run --locked quiet-place-pipeline catalogue-corrections
+          mv corrections.csv ..
+          cd ..
+          psql --quiet --file supabase/checks/corrections.sql
+          cd pipeline
+          time uv run --locked quiet-place-pipeline open-library-new-rules --data ../data
+          mv new-rules.csv ..
+          cd ..
+          psql --quiet --file supabase/checks/new_rules.sql
+          psql --quiet --command "vacuum analyze" --file supabase/checks/sizes.sql
+          psql --quiet --file supabase/checks/search.sql
+          psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/suggestions_speed.sql
+          cd pipeline
+          # A second time there is nothing left to do.
+          uv run --locked quiet-place-pipeline catalogue-corrections
+          uv run --locked quiet-place-pipeline open-library-new-rules --data ../data
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.LIVE == 'false' && env.CORRECTIONS == 'true'
+        with:
+          name: corrections
+          path: |
+            corrections.csv
+            new-rules.csv
+          retention-days: 7
+
+      - name: Save what an undo would need
+        if: env.LIVE == 'true' && env.CORRECTIONS == 'true'
+        env:
+          LIVE_DB_URL: ${{ secrets.PIPELINE_DB_URL }}
+        run: bash supabase/checks/save_for_undo.sh
       - name: Load the live database
         if: env.LIVE == 'true'
         working-directory: pipeline
@@ -225,11 +289,24 @@ jobs:
             uv run --locked quiet-place-pipeline open-library --data ../data --size "$SIZE"
           elif [ "$REPAIR" = true ]; then
             uv run --locked quiet-place-pipeline open-library-repair --data ../data
+          elif [ "$CORRECTIONS" = true ]; then
+            uv run --locked quiet-place-pipeline catalogue-corrections
+            uv run --locked quiet-place-pipeline open-library-new-rules --data ../data
           elif [ "$SUMMARIES" = true ]; then
             uv run --locked quiet-place-pipeline open-library-summaries --data ../data
           else
             uv run --locked quiet-place-pipeline catalogue --data ../data
           fi
+      # Also if the load failed half-way.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && env.LIVE == 'true' && env.CORRECTIONS == 'true'
+        with:
+          name: live-corrections
+          path: |
+            undo
+            pipeline/corrections.csv
+            pipeline/new-rules.csv
+          retention-days: 90
       - name: Show the size of the live database
         if: env.LIVE == 'true'
         env:

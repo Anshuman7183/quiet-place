@@ -10,8 +10,22 @@ export async function readDatabase(
   const key = process.env.SUPABASE_PUBLISHABLE_KEY
   if (!url || !key) return null
 
-  const query = new URLSearchParams(params)
-  const response = await fetch(`${url}/rest/v1/${path}?${query}`, {
+  const address = `${url}/rest/v1/${path}?${new URLSearchParams(params)}`
+  // A visitor should not wait longer. But a build can, and must not fail only
+  // because the small database is busy for a moment.
+  const isBuild = process.env.NEXT_PHASE === 'phase-production-build'
+  for (let triesLeft = isBuild ? 4 : 0; ; triesLeft--) {
+    try {
+      return await ask(address, key)
+    } catch (error) {
+      if (triesLeft === 0) throw error
+      await new Promise((resolve) => setTimeout(resolve, 3_000))
+    }
+  }
+}
+
+async function ask(address: string, key: string): Promise<unknown> {
+  const response = await fetch(address, {
     headers: { apikey: key },
     // The search may take 8 seconds, everything else 3.
     signal: AbortSignal.timeout(9_000),

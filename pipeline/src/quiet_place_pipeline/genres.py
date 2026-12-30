@@ -85,7 +85,9 @@ GENRES: tuple[Genre, ...] = (
         "drama",
         "Drama",
         "any",
-        words("drama|dramas|plays|tragedies|comedies|librettos|comedy plays|farces|pantomimes"),
+        words(
+            "drama|dramas|plays|tragedies|comedies|librettos|comedy plays|farces|pantomimes|ballets"
+        ),
         shelves=frozenset({"Plays/Films/Dramas"}),
         also_called="plays theatre",
         is_form=True,
@@ -183,7 +185,8 @@ GENRES: tuple[Genre, ...] = (
         "Humour",
         "any",
         words("humou?r|humorous \\w+|parodies|jokes|satire|anecdotes|american wit|english wit"),
-        classes(r"PN61[4-9]\d|PN62\d\d"),
+        # The numbers between these are for epigrams, epitaphs, maxims and proverbs.
+        classes(r"PN61[4-9]\d|PN62[0-3]\d|PN62(?:59|6[0-8])"),
         also_called="humor funny jokes",
     ),
     # Books of fact. The narrow ones come first.
@@ -384,7 +387,8 @@ GENRES: tuple[Genre, ...] = (
         "fact",
         words(
             "bible|sermons|theology|christian\\w*|church\\w*|missions|missionaries|prayers?"
-            "|prayer-books|devotional \\w+|jesus christ|god|catholic|saints|hymns|spiritual life"
+            "|prayer-books|devotional \\w+|jesus christ|god|catholic(?:ism)?|saints|hymns"
+            "|spiritual life"
             "|judaism|jews|islam|muslims|qur'?an|koran|mormon\\w*|latter day saints|monastic\\w*"
             "|religio\\w+|spiritualism|theosophy|reformation|popes|clergy|baptism|faith|apologetics"
             "|salvation|devil|atonement|sabbath|puritans|quakers|jesuits|methodis\\w+|baptists"
@@ -438,7 +442,8 @@ GENRES: tuple[Genre, ...] = (
             "|trees|flowers|wild flowers|weather|meteorology|earth\\w*|ocean|shells|paleontology"
             "|fossils|mineral\\w+|microscop\\w+|heredity|anthropology|scientists|naturalists|stars"
             "|comets|light|heat|sound|magnetism|physical geography|volcanoes|glaciers|ecology"
-            "|dogs|cats|horses|ants|seashore \\w+|ferns|mushrooms|eugenics|ornithology"
+            "|dogs|cats|horses|ants|seashore \\w+|ferns|mushrooms|fung(?:i|us)"
+            "|mycology|algae|mosses|lichens|eugenics|ornithology"
         ),
         classes("Q[ABCDEHKLR]?|G[BCEF]|TD"),
         frozenset(
@@ -468,7 +473,7 @@ GENRES: tuple[Genre, ...] = (
         "History",
         "fact",
         words(
-            "history(?! and criticism)|antiquities|civilization|archaeology"
+            "history(?! and criticism)|antiquities|civilization|archaeology|epitaphs"
             "|kings and rulers|genealogy|court and"
         ),
         classes(r"C[A-S]?|D[A-HJ-U]?|E|F|D\d+|E\d+|F\d+"),
@@ -552,12 +557,14 @@ ESSAYS = BY_ID["essays-and-magazines"]
 NOVELS = BY_ID["novels-and-stories"]
 INDIA = BY_ID["india-and-asia"]
 RARE = BY_ID["rare-and-early-books"]
-MAGAZINE = words("periodicals|newspapers")
+# Magazines, and the collected works of an essayist, which touch every topic.
+MAGAZINE = words("periodicals|newspapers|(?:english|american) prose literature")
 
 FICTION_SHELVES = frozenset(
     {"Novels", "Short Stories", "Historical Novels", "Science-Fiction & Fantasy", "Romance"}
 )
-FICTION_SUBJECTS = words("fiction|stories|novels|romances")
+# "Operas -- Stories, plots, etc." is a guide to operas.
+FICTION_SUBJECTS = words("fiction|stories(?!, plots)|novels|romances|adaptations")
 FICTION_CLASSES = classes(r"PZ[1-4](?!\d)")
 # Books about writing are not that writing: "English drama -- History and criticism".
 ABOUT_WRITING = words(

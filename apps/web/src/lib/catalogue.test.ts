@@ -1,14 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { parseSearch } from './browse'
 import {
-  hasNextPage,
-  languageName,
-  lifeYears,
-  parseSearch,
   readBook,
   readStats,
-  readingPlace,
+  readSummaries,
   searchCatalogue,
-  searchLink,
+  suggestBooks,
 } from './catalogue'
 
 const fetchMock = vi.fn<typeof fetch>()
@@ -25,63 +22,6 @@ afterEach(() => {
   fetchMock.mockReset()
 })
 
-describe('parseSearch', () => {
-  it('reads every part of the address', () => {
-    expect(
-      parseSearch({
-        q: ' tagore ',
-        genre: ['poetry', 'drama'],
-        language: 'en',
-        lived: '1800s',
-        printed: ['1700s', '1700s'],
-        place: 'archive',
-        ease: 'easy',
-        summary: 'yes',
-        famous: 'yes',
-        sort: 'oldest',
-        page: '3',
-      }),
-    ).toEqual({
-      query: 'tagore',
-      genres: ['poetry', 'drama'],
-      languages: ['en'],
-      lived: ['1800s'],
-      printed: ['1700s'],
-      places: ['archive'],
-      ease: ['easy'],
-      summary: true,
-      famous: true,
-      sort: 'oldest',
-      page: 3,
-    })
-  })
-
-  it('ignores options that do not exist', () => {
-    const search = parseSearch({
-      genre: ['poetry},{', 'x'.repeat(50)],
-      lived: '2500s',
-      place: 'constructor',
-      sort: 'random',
-    })
-    expect(searchLink(search, 1)).toBe('/catalogue?')
-  })
-
-  it('still understands old links', () => {
-    expect(parseSearch({ readable: 'yes' }).places).toEqual(['quiet-place'])
-  })
-
-  it.each(['0', '-1', '1.5', 'x', '501', undefined])(
-    'treats page %s as page 1',
-    (page) => {
-      expect(parseSearch({ page }).page).toBe(1)
-    },
-  )
-
-  it('shortens a very long search', () => {
-    expect(parseSearch({ q: 'a'.repeat(5000) }).query).toHaveLength(100)
-  })
-})
-
 const answer = { total: 0, similar: 0, counts: {}, books: [] }
 
 describe('searchCatalogue', () => {
@@ -90,7 +30,7 @@ describe('searchCatalogue', () => {
     const search = parseSearch({ q: 'jane & co', genre: ['romance', 'drama'] })
     expect(await searchCatalogue(search)).toEqual(answer)
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      'https://db.test/rest/v1/rpc/search_catalogue?query=jane+%26+co&sort=best&page=1&genres=%7Bromance%2Cdrama%7D',
+      'https://db.test/rest/v1/rpc/search_catalogue?query=jane+%26+co&sort=best&genres=%7Bromance%2Cdrama%7D&page=1',
     )
   })
 
@@ -102,11 +42,69 @@ describe('searchCatalogue', () => {
     expect(fetchMock.mock.calls[0]?.[0]).toContain('languages=%7Bfr%7D')
   })
 
+  it('shows the most read books if there are no words', async () => {
+    fetchMock.mockResolvedValue(Response.json(answer))
+    await searchCatalogue(parseSearch({}))
+    expect(fetchMock.mock.calls[0]?.[0]).toContain('sort=most-read')
+  })
+
+  it('fills a shelf with two pages', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(Response.json(answer)))
+    await searchCatalogue(parseSearch({ view: 'shelf', page: '2' }))
+    expect(
+      fetchMock.mock.calls.map(
+        ([address]) => /&page=\d+/.exec(String(address))?.[0],
+      ),
+    ).toEqual(['&page=3', '&page=4'])
+  })
+
+  it('asks for books for adults only if somebody wants them', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(Response.json(answer)))
+    await searchCatalogue(parseSearch({}))
+    await searchCatalogue(parseSearch({ adult: 'yes' }))
+    const [first, second] = fetchMock.mock.calls.map(([url]) => String(url))
+    expect(first).not.toContain('adult')
+    expect(second).toContain('adult=true')
+  })
+
   it('fails loudly when the database refuses', async () => {
     fetchMock.mockResolvedValue(Response.json({}, { status: 500 }))
     await expect(searchCatalogue(parseSearch({}))).rejects.toThrow(
       'Database answered 500',
     )
+  })
+})
+
+describe('suggestBooks', () => {
+  const book = { id: 345, title: 'Dracula', authors: [], primary_genre: null }
+
+  it('asks for books that begin that way, and nothing else', async () => {
+    fetchMock.mockResolvedValue(Response.json([book]))
+    expect(await suggestBooks('dracu')).toEqual([book])
+    expect(fetchMock.mock.calls.map(([address]) => address)).toEqual([
+      'https://db.test/rest/v1/rpc/suggest_books?query=dracu',
+    ])
+  })
+
+  it('searches only if nothing begins that way, without adult books', async () => {
+    const found = {
+      ...book,
+      language: 'en',
+      host_status: 'link_only',
+      source: 'gutenberg',
+      scan_id: null,
+      print_year: null,
+      popularity: 1,
+      is_similar: true,
+      is_adult: false,
+    }
+    fetchMock.mockResolvedValueOnce(Response.json([])).mockResolvedValueOnce(
+      Response.json({
+        ...answer,
+        books: [{ ...found, id: 1, is_adult: true }, found],
+      }),
+    )
+    expect((await suggestBooks('dracual')).map(({ id }) => id)).toEqual([345])
   })
 })
 
@@ -132,52 +130,16 @@ describe('readStats', () => {
   })
 })
 
-describe('searchLink', () => {
-  it('keeps the filters', () => {
-    const search = parseSearch({
-      q: 'sea',
-      language: ['fr', 'de'],
-      sort: 'title',
-    })
-    expect(searchLink(search, 2)).toBe(
-      '/catalogue?q=sea&language=fr&language=de&sort=title&page=2',
+describe('readSummaries', () => {
+  it('leaves out books without one', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([
+        { id: 1, summary: 'A whale.', summary_source: 'open_library' },
+        { id: 2, summary: null, summary_source: null },
+      ]),
     )
-  })
-})
-
-describe('hasNextPage', () => {
-  it('stops after the last book', () => {
-    const search = parseSearch({ page: '2' })
-    expect(hasNextPage(search, 41)).toBe(true)
-    expect(hasNextPage(search, 40)).toBe(false)
-  })
-})
-
-describe('readingPlace', () => {
-  it('links to the place that has the book', () => {
-    expect(readingPlace({ id: 1342, scan_id: null }).address).toBe(
-      'https://www.gutenberg.org/ebooks/1342',
+    expect(await readSummaries([1, 2])).toEqual(
+      new Map([[1, { text: 'A whale.', source: 'open_library' }]]),
     )
-    expect(readingPlace({ id: 1000000007, scan_id: 'moon00grey' })).toEqual({
-      name: 'Internet Archive',
-      address: 'https://archive.org/details/moon00grey',
-    })
-  })
-})
-
-describe('lifeYears', () => {
-  it('says only what is known', () => {
-    expect(lifeYears(1775, 1817)).toBe('1775 to 1817')
-    expect(lifeYears(-70, -19)).toBe('70 BC to 19 BC')
-    expect(lifeYears(1850, null)).toBe('born 1850')
-    expect(lifeYears(null, null)).toBe('')
-  })
-})
-
-describe('languageName', () => {
-  it('names known codes and keeps the rest', () => {
-    expect(languageName('fr')).toBe('French')
-    expect(languageName('pra')).toBe('Prakrit')
-    expect(languageName('!!')).toBe('!!')
   })
 })

@@ -1,5 +1,22 @@
 # Decisions
 
+## Covers are drawn from data, not stored
+
+`describeCover` in `packages/shared` turns id, title, author and genre into plain data: colours, font, lines of text and shapes. Every choice comes from the id, so a book always has the same cover, and nothing is stored.
+The website draws this data as SVG and text, and the mobile app can do the same later. There are no image files for 229,748 books and no image service.
+The function breaks the title into lines itself, with the measured width of each letter in each font. So a unit test can prove that a title fits, without a browser.
+Chinese and Japanese titles use the font of the visitor's own system, because a web font with all their letters is several megabytes.
+
+## The visitor's clock chooses the light
+
+The server doesn't know the visitor's hour. A small script in the `<head>` sets the light on `<html>` before the first paint, so nobody sees the wrong colours first. The page holds the icon and text for all three lights, and the stylesheet shows one. So React never has to know the light, and nothing differs between server and browser.
+The button remembers its choice on the device. Back at the light of the hour, the clock takes over again.
+
+## Covers only move when someone points at them
+
+An animation that waits still costs the browser memory: a page with 60 covers had 53 layers instead of 7. So a cover gets its animation only on hover or focus, or when it stands alone on a book page. Covers outside the window are not drawn at all (`content-visibility`).
+The light on the wall of covers moves by itself, so it has a button that stops it. WCAG 2.2 asks for that. It also stops off screen, and with reduced motion nothing moves.
+
 ## TypeScript 6.0, not 7
 
 TypeScript 7.1 is out, but `typescript-eslint` 8.77 and `eslint-config-next` 16.5 accept only versions below 6.1. The Next.js docs also say that ESLint fails to load when TypeScript 7 is installed directly.
@@ -117,6 +134,21 @@ No rule finds them all: Open Library sometimes mixes two books in one record, an
 A text with an e-mail address is a message from a reader and is never shown.
 Together this removes 1,349 of 6,717 summaries. By a sample, two thirds of the ones the rule removes were right. An empty place is better than a wrong summary. The rule does not change which books are listed.
 
+## Similar books, until Stage 7
+
+`similar.ts` takes the most read books of the same genre and language, first the ones by a writer of the same time. Each book says why it is there, and no writer appears more than twice.
+Stage 7 brings real recommendations. Then only this one file changes.
+
+## Covers that rarely look the same
+
+A cover follows from the id of its book, so by chance two popular novels could get the same drawing and colours. The biggest genres have a number called `shuffle`, which a script chose so that this rarely happens among their 60 most read books.
+It works for the numbers of December 2026. When readers change their habits, a few looks can repeat more often. The number must stay as it is, because another one would change every cover of the genre.
+The 24 books on the home page have drawings of their own, chosen by the ids of all their editions.
+
+## Browser tests use an invented library
+
+The tests start an empty Postgres with all migrations, fill it with the pipeline, and serve it with PostgREST, the program behind Supabase's Data API. So they also check our access rules and queries, and never touch the live database.
+
 ## A scan must show its book
 
 Open Library sometimes links a book to the scan of another one. So `right_scan.py` compares title and writer at the Internet Archive with ours. One shared title word or a similar surname is enough, because titles are translated and names have many spellings.
@@ -141,10 +173,34 @@ The check asks every 15 seconds and fails only if there is no good answer after 
 The other 13, such as Gitanjali and Othello, were added by hand. Everyone knows them, but one month of downloads left them out.
 It is a file and not a weekly calculation, so the list does not jump around and a person has looked at it.
 
-## Robots stay out of filters and book pages
+## Robots open the pages that are few
 
-`robots.ts` asks robots not to open catalogue addresses with search words or filters, and no book page. There are 230,326 book pages and endless mixes of filters, and each opening costs a database query and some of Vercel's free limits.
-The plain catalogue page stays open to them. Book pages open again in Stage 4, when they are cached. It is a request, so only polite robots follow it.
+Pages stay ready for days (home, genres, languages) or weeks (authors, books). But Vercel's free plan gives 4 hours of computing a month, and there are about 230,000 book pages. At 50 thousandths of a second each, one robot that opens them all would need 3 of those hours.
+So `robots.ts` opens the home page, Browse without filters, genres, languages, authors and the Famous Books. Everything else, such as searches, filters, years and the other books, stays closed. `sitemap.xml` lists the open pages, and robots find the authors through them. It is a request, so only polite robots follow it.
+The 50 thousandths are an estimate. The real use is in Vercel's own statistics.
+
+## Lists that people have read decide about adult books
+
+Subjects alone are not enough: Venus in Furs has the same ones as pornography. So `adult_books.csv`, `not_adult_books.csv` and `removed_books.csv` were read by hand, and subjects only decide about new books. Every load uses these files, so the weekly job cannot bring a book back.
+An adult book has a mark in the database. Lists, suggestions and similar books leave it out. A direct search and "Show adult books" in Browse find it. Erotic books about children are not on the site at all.
+
+## Suggestions treat the last word as unfinished
+
+The search corrects spelling, so it turned "sherl" into something else. The suggestions now have their own function, `suggest_books`: every word must be in the title or a writer's name, and the last one only has to begin that way. The most read books come first. The search with its similar spellings is asked only if nothing begins that way.
+Short beginnings such as "an" fit thousands of books, so the 20,000 most read ones have a small table of their own, `most_read_books`. Only if it gives fewer than 6 books, all books are searched.
+
+## A language is changed only when the scan contradicts it
+
+The letters of a title decide when they belong to one language, such as Hangul or Georgian. The other wrong ones are in a list that was read by hand, with the id of the scan. If a book gets another scan, its line no longer counts.
+The title of the work does not decide. "Братья Карамазовы" can open a French translation, and then French is right.
+
+## Uncertain years are shown with "about"
+
+The catalogues write "1661?" or "ca. 1340". `years_are_guess` keeps that. These writers are on the line of years too, with "about" before their years. Only people with a missing or impossible year are left out.
+
+## Four small tables are packed after each load
+
+`common_words`, `book_kinds`, `writers` and `most_read_books` are filled anew every week, and Postgres keeps the room of the old rows. The pipeline runs `vacuum full` on them after each load, which gives about 12 MB back. The free database has 500 MB, and we stop at 400.
 
 ## When the writer lived
 
