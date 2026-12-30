@@ -115,8 +115,10 @@ jobs:
         run: |
           bash supabase/checks/prepare.sh
           psql --no-psqlrc --set ON_ERROR_STOP=1 --quiet --file supabase/checks/access.sql
-      - name: Check what a search finds
-        run: psql --no-psqlrc --set ON_ERROR_STOP=1 --quiet --file supabase/checks/search_rules.sql
+      - name: Check what a search finds and who was alive in a year
+        run: |
+          psql --no-psqlrc --set ON_ERROR_STOP=1 --quiet --file supabase/checks/search_rules.sql
+          psql --no-psqlrc --set ON_ERROR_STOP=1 --quiet --file supabase/checks/writers.sql
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: 0.14.0

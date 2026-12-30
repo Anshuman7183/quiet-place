@@ -1,7 +1,7 @@
 import pytest
 
 from quiet_place_pipeline.clean import (
-    certain_death_years,
+    certain_years,
     clean_summary,
     clean_title,
     display_name,
@@ -57,7 +57,7 @@ def death_year_kept(rdf_year: int | None, csv_entry: str, name: str = "Poe, Edga
     book = RawBook(
         1, "Text", "T", None, "", 0, ["en"], [RawPerson(7, name, "creator", 1, rdf_year)]
     )
-    return certain_death_years([book], [{"Text#": "1", "Authors": csv_entry}]).get(7)
+    return certain_years([book], [{"Text#": "1", "Authors": csv_entry}]).deaths.get(7)
 
 
 def test_a_year_both_files_agree_on_is_certain() -> None:
@@ -85,6 +85,26 @@ def test_any_doubt_means_unknown(csv_entry: str) -> None:
 def test_bce_years() -> None:
     assert death_year_kept(-19, "Virgil, 71 BCE-20 BCE", "Virgil") == -19
     assert death_year_kept(-287, "Theophrastus, 372? BCE-286? BCE", "Theophrastus") is None
+
+
+@pytest.mark.parametrize(
+    ("rdf_year", "csv_entry", "is_certain"),
+    [
+        (1809, "Poe, Edgar, 1809-1849", True),
+        (1809, "Poe, Edgar, 1809-1849?", True),
+        (1809, "Poe, Edgar, 1809-", True),
+        (1809, "Poe, Edgar, 1809?-1849", False),
+        (1809, "Poe, Edgar, 1810-1849", False),
+        (1809, "Poe, Edgar, -1849", False),
+        (-70, "Poe, Edgar, 71 BCE-20 BCE", True),
+        (-620, "Poe, Edgar, 621? BCE-565? BCE", False),
+    ],
+)
+def test_birth_years(rdf_year: int, csv_entry: str, is_certain: bool) -> None:
+    person = RawPerson(7, "Poe, Edgar", "creator", rdf_year, None)
+    book = RawBook(1, "Text", "T", None, "", 0, ["en"], [person])
+    births = certain_years([book], [{"Text#": "1", "Authors": csv_entry}]).births
+    assert (7 in births) is is_certain
 
 
 def test_no_death_year_stays_unknown() -> None:

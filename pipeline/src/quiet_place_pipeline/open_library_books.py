@@ -60,6 +60,7 @@ class Author:
     name: str
     birth_year: int | None
     death_year: int | None
+    years_are_guess: bool = False
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,11 @@ _YEAR = r"""
       nullif(regexp_extract({0}, '\d{{4}}'), ''), nullif(regexp_extract({0}, '\d{{3}}'), '')
     ) as int)
 """
+# "1850?", "ca. 1850", "1713 or 14" and "1718/19".
+_GUESS = (
+    r"\?|\bca\b|\bc\. ?\d|\b(?:circa|about|approx\w*|or|before|after|between|fl|active|century)\b"
+    r"|\d{4}/\d"
+)
 # Scans of a set have the volume in their name: historyofengland02maca. The first
 # volume, or a book in one volume, is the best one to open.
 _LATER_VOLUME = r"regexp_matches(e.ocaid, '^[a-z]{5,}(0[2-9]|[1-9]\d)[a-z]{4}')"
@@ -156,13 +162,15 @@ chosen as (
 ),
 writers as (
   select key, name, {_YEAR.format("birth_date")} as birth_year,
-    {_YEAR.format("death_date")} as death_year
+    {_YEAR.format("death_date")} as death_year,
+    regexp_matches(concat_ws(' ', birth_date, death_date), '{_GUESS}', 'i') as years_are_guess
   from authors
 ),
 credits as (
   select l.work_key, list(struct_pack(
       number := cast(regexp_extract(a.key, '\\d+') as int), name := a.name,
-      birth_year := a.birth_year, death_year := a.death_year
+      birth_year := a.birth_year, death_year := a.death_year,
+      years_are_guess := a.years_are_guess
     ) order by l.place) as authors
   from (
     select work_key, unnest(keys) as key, generate_subscripts(keys, 1) as place
@@ -577,6 +585,17 @@ def always_in(work: Work) -> bool:
     )
 
 
+def with_genres(work: Work) -> Work:
+    genres = genres_of(
+        work.subjects,
+        # Without a subject the language is the only sure clue, so guess no more.
+        book_classes=work.classes if work.subjects else (),
+        print_year=work.print_year,
+        language=work.language,
+    )
+    return replace(work, genres=tuple(genres))
+
+
 def choose(works: Iterable[Work], ours: Shelf, size: int, reasons: Counter[str]) -> list[Work]:
     """The best works, without the ones we already have. "reasons" counts what is left out."""
     good: list[Work] = []
@@ -585,14 +604,7 @@ def choose(works: Iterable[Work], ours: Shelf, size: int, reasons: Counter[str])
         if reason is None and ours.has(work.title, [author.name for author in work.authors]):
             reason = "we have it from Gutenberg, or it may never be on the site"
         if reason is None:
-            genres = genres_of(
-                work.subjects,
-                # Without a subject the language is the only sure clue, so guess no more.
-                book_classes=work.classes if work.subjects else (),
-                print_year=work.print_year,
-                language=work.language,
-            )
-            good.append(replace(work, genres=tuple(genres)))
+            good.append(with_genres(work))
         else:
             reasons[reason] += 1
 
@@ -626,7 +638,9 @@ def to_catalogue(works: Iterable[Work]) -> Catalogue:
         credits: list[Credit] = []
         for a in work.authors:
             person_id = FIRST_OPEN_LIBRARY_ID + a.number
-            people[person_id] = Person(person_id, a.name, None, a.birth_year, a.death_year)
+            people[person_id] = Person(
+                person_id, a.name, None, a.birth_year, a.death_year, a.years_are_guess
+            )
             credits.append(Credit(person_id, "author", a.birth_year, a.death_year))
         first = work.authors[0].name
         text = summary(work)

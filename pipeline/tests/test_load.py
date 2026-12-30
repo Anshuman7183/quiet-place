@@ -32,6 +32,8 @@ from quiet_place_pipeline.load import (
     save,
     scan_ids,
     scans_we_open,
+    sort_again,
+    tidy,
 )
 
 URL = os.environ.get("TEST_DB_URL", "")
@@ -265,6 +267,27 @@ def test_an_adult_book_is_saved_as_one() -> None:
     assert ask("select search_catalogue() ->> 'total', search_catalogue('w1') ->> 'total'") == [
         ("2", "1")
     ]
+
+
+def test_new_rules_change_only_genres_and_uncertain_years() -> None:
+    first = FIRST_OPEN_LIBRARY_ID
+    old = scans(3)
+    load(old)
+    tidy(URL)
+    new = Catalogue(
+        [replace(old.books[0], genres=(BY_ID["drama"],)), *old.books[1:]],
+        [old.people[0], replace(old.people[1], years_are_guess=True), old.people[2]],
+        first,
+    )
+    changes = sort_again(URL, new)
+    assert changes == [
+        Change("genre", first + 1, "Old book 1", "Poète 1", "poetry", "drama"),
+        Change("uncertain years", first + 2, "Poète 2", "", "", ""),
+    ]
+    assert sort_again(URL, new) == []
+    assert ask("select id from books where primary_genre = 'drama'") == [(first + 1,)]
+    assert ask("select book_id from book_search where search_words @@ 'drama'") == [(first + 1,)]
+    assert ask("select id from people where years_are_guess") == [(first + 2,)]
 
 
 def test_corrections_touch_only_the_books_on_the_lists() -> None:

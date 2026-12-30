@@ -190,6 +190,66 @@ def correct(
     return changes
 
 
+def sort_again(database_url: str, catalogue: Catalogue) -> list[Change]:
+    """Bring new rules for genres and uncertain years to these books, and touch nothing else.
+
+    Returns what changed. A second time that is nothing.
+    """
+    with psycopg.connect(database_url) as db:
+        books = {
+            row[0]: row[1:]
+            for row in db.execute(
+                "select b.id, b.primary_genre, f.genres"
+                " from public.books b join public.book_filters f on f.book_id = b.id"
+                " where b.id = any(%s)",
+                [[b.id for b in catalogue.books]],
+            )
+        }
+        moved = [
+            b
+            for b in catalogue.books
+            if b.id in books and books[b.id] != (b.genres[0].id, genre_bits(b))
+        ]
+        changes = [
+            Change("genre", b.id, b.title, b.writers, books[b.id][0], b.genres[0].id) for b in moved
+        ]
+        db.execute(
+            "update public.books b set primary_genre = new.genre"
+            " from unnest(%s::integer[], %s::text[]) as new(id, genre)"
+            " where b.id = new.id and b.primary_genre is distinct from new.genre",
+            [[b.id for b in moved], [b.genres[0].id for b in moved]],
+        )
+        db.execute(
+            "update public.book_filters f set genres = new.genres"
+            " from unnest(%s::integer[], %s::bigint[]) as new(id, genres) where f.book_id = new.id",
+            [[b.id for b in moved], [genre_bits(b) for b in moved]],
+        )
+        save_search_words(db, moved)
+
+        guesses = [p.id for p in catalogue.people if p.years_are_guess]
+        changed = db.execute(
+            "update public.people set years_are_guess = id = any(%s)"
+            " where id = any(%s) and years_are_guess <> (id = any(%s)) returning id, name",
+            [guesses, [p.id for p in catalogue.people], guesses],
+        ).fetchall()
+        changes += [Change("uncertain years", *person, "", "", "") for person in changed]
+        refresh(db)
+        db.execute(
+            "insert into public.pipeline_runs (name, status, counts, finished_at)"
+            " values ('new rules', 'succeeded', %s, now())",
+            [Jsonb(Counter(change.what for change in changes))],
+        )
+        check_megabytes(db)
+    return changes
+
+
+def tidy(database_url: str) -> None:
+    """Two small tables are filled anew by each load, and Postgres keeps room for the old
+    rows. This gives 12 MB back. A search waits for it, but only for about a second."""
+    with psycopg.connect(database_url, autocommit=True) as db:
+        db.execute("vacuum (full, analyze) public.common_words, public.book_kinds")
+
+
 def delete_books(db: Connection, gone: list[int]) -> None:
     """Delete these books, and the people who have no other book."""
     people = db.execute(
@@ -275,8 +335,11 @@ def add(db: Connection, catalogue: Catalogue) -> None:
     upsert(
         db,
         "people",
-        ["id", "name", "original_name", "birth_year", "death_year"],
-        [(p.id, p.name, p.original_name, p.birth_year, p.death_year) for p in catalogue.people],
+        ["id", "name", "original_name", "birth_year", "death_year", "years_are_guess"],
+        [
+            (p.id, p.name, p.original_name, p.birth_year, p.death_year, p.years_are_guess)
+            for p in catalogue.people
+        ],
     )
     upsert(db, "books", BOOK_COLUMNS, map(book_row, books))
     upsert(db, "book_filters", FILTER_COLUMNS, map(filter_row, books))
@@ -312,10 +375,14 @@ def book_row(b: Book) -> tuple[Any, ...]:
     )
 
 
+def genre_bits(b: Book) -> int:
+    return sum(1 << g.number for g in b.genres)
+
+
 def filter_row(b: Book) -> tuple[Any, ...]:
     ease = None if b.reading_ease is None else math.floor(b.reading_ease)
     return (
-        *(b.id, sum(1 << g.number for g in b.genres), b.popularity, b.writer_year, b.print_year),
+        *(b.id, genre_bits(b), b.popularity, b.writer_year, b.print_year),
         *(ease, b.summary is not None, b.is_famous, b.is_adult, b.language),
         *(sort_key(b.title, 20), sort_key(b.author_key, 12)),
     )

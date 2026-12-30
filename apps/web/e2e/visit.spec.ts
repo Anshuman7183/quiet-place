@@ -124,3 +124,17 @@ test('genres, languages and authors have their own pages', async ({ page }) => {
   )
   await expect(page.getByText('1564 to 1616. 1 book here.')).toBeVisible()
 })
+
+test('the page of all writers follows the year', async ({ page }) => {
+  await page.goto('/time?year=1800')
+  const slider = page.getByRole('slider', { name: 'Year' })
+  await expect(slider).toHaveAttribute('aria-valuetext', /^1800, \d+ writers/)
+  await expect(page.getByRole('link', { name: /Jane Austen/ })).toContainText(
+    'Turned 25',
+  )
+  await slider.press('Home')
+  await expect(page).toHaveURL('/time?year=-600')
+  await expect(
+    page.getByText('We know nobody who was alive in 600 BC.'),
+  ).toBeVisible()
+})

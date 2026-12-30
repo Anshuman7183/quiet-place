@@ -16,6 +16,7 @@ const PAGES = {
   'missing genre': '/genre/nothing',
   'missing language': '/language/nothing',
   'unknown address': '/nothing-here',
+  time: '/time',
   comics: '/free-comics',
   status: '/status',
 }

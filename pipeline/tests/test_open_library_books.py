@@ -260,7 +260,7 @@ def test_reads_the_best_open_scan_of_each_work(tmp_path: Path) -> None:
         Work(
             number=7,
             title="The Moon: a story",
-            authors=(Author(2, "Mary Grey", 1850, 1910), Author(3, "Cicero", -106, None)),
+            authors=(Author(2, "Mary Grey", 1850, 1910, True), Author(3, "Cicero", -106, None)),
             language="en",
             print_year=1891,
             scan_id="moonbook01grey",

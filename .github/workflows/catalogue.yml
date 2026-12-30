@@ -24,7 +24,8 @@ on:
           # database, which it only reads.
           - repair
           # Only after a change in the lists of corrections.py: takes books away, marks
-          # adult books and corrects languages. It has the same kind of rehearsal.
+          # adult books and corrects languages. Then it brings new rules for genres and
+          # uncertain years to the books of Open Library. It has the same kind of rehearsal.
           - corrections
       size:
         description: How many books to take from Open Library at most
@@ -52,8 +53,8 @@ env:
   SUMMARIES: ${{ inputs.source == 'summaries' }}
   REPAIR: ${{ inputs.source == 'repair' }}
   CORRECTIONS: ${{ inputs.source == 'corrections' }}
-  # These three all need the files from Open Library.
-  NEEDS_FILES: ${{ contains(fromJSON('["open-library", "summaries", "repair"]'), inputs.source) }}
+  # These four all need the files from Open Library.
+  NEEDS_FILES: ${{ contains(fromJSON('["open-library", "summaries", "repair", "corrections"]'), inputs.source) }}
   SIZE: ${{ inputs.size }}
   LIVE: ${{ github.event_name == 'schedule' || inputs.target == 'live' || github.event.label.name == 'load catalogue' }}
 
@@ -235,16 +236,24 @@ jobs:
           mv corrections.csv ..
           cd ..
           psql --quiet --file supabase/checks/corrections.sql
+          cd pipeline
+          time uv run --locked quiet-place-pipeline open-library-new-rules --data ../data
+          mv new-rules.csv ..
+          cd ..
+          psql --quiet --file supabase/checks/new_rules.sql
           psql --quiet --command "vacuum analyze" --file supabase/checks/sizes.sql
           psql --quiet --file supabase/checks/search.sql
           cd pipeline
           # A second time there is nothing left to do.
           uv run --locked quiet-place-pipeline catalogue-corrections
+          uv run --locked quiet-place-pipeline open-library-new-rules --data ../data
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: env.LIVE == 'false' && env.CORRECTIONS == 'true'
         with:
           name: corrections
-          path: corrections.csv
+          path: |
+            corrections.csv
+            new-rules.csv
           retention-days: 7
 
       - name: Load the live database
@@ -259,6 +268,7 @@ jobs:
             uv run --locked quiet-place-pipeline open-library-repair --data ../data
           elif [ "$CORRECTIONS" = true ]; then
             uv run --locked quiet-place-pipeline catalogue-corrections
+            uv run --locked quiet-place-pipeline open-library-new-rules --data ../data
           elif [ "$SUMMARIES" = true ]; then
             uv run --locked quiet-place-pipeline open-library-summaries --data ../data
           else

@@ -7,6 +7,8 @@ const STOPS = [
   1875, 1900, 1925, 1950,
 ]
 const PARTS = STOPS.length - 1
+export const FIRST_YEAR = -600
+export const LAST_YEAR = 1950
 export const LINE = 1000 // the length of the whole line
 
 /** Where a year is on the line. */
@@ -34,6 +36,9 @@ export const wasAlive = ({ birth, death }: Lifetime, year: number) =>
 /** The age that somebody turned in a year. From 1 BC to AD 1 is one year. */
 export const ageIn = ({ birth }: Lifetime, year: number) =>
   year - birth - (birth < 0 && year > 0 ? 1 : 0)
+
+export const turned = (age: number) =>
+  age === 0 ? 'Born this year' : `Turned ${age}`
 
 /** Puts each life on the first row where it does not touch another one. */
 export function rowsOf(lives: Lifetime[]): number[] {

@@ -2,8 +2,8 @@
 
 import re
 import unicodedata
-from collections import defaultdict
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from statistics import median
 
 from quiet_place_pipeline.gutenberg import RawBook
@@ -81,40 +81,50 @@ def clean_title(title: str) -> str:
 
 _CSV_PERSON = re.compile(
     r"^(?P<name>.*?)"
-    r"(?:, (?:\d+\??(?: BCE)?)?-(?P<death>\d+)(?P<doubt>\?)?(?P<bce> BCE)?)?"
+    r"(?:, (?P<birth>\d+\??(?: BCE)?)?-(?P<death>\d+\??(?: BCE)?)?)?"
     r"(?: \[[^\]]+\])?$"
 )
 
 
-def certain_death_years(
-    books: Iterable[RawBook], csv_rows: Iterable[dict[str, str]]
-) -> dict[int, int]:
-    """Death years that both catalogue files agree on, by person number.
+@dataclass(frozen=True)
+class CertainYears:
+    """The years that both catalogue files agree on, by person number."""
 
-    The RDF file writes "1931?" as a plain 1930 or 1931, so on its own it makes
+    births: dict[int, int]
+    deaths: dict[int, int]
+
+
+def certain_years(books: Iterable[RawBook], csv_rows: Iterable[dict[str, str]]) -> CertainYears:
+    """The RDF file writes "1931?" as a plain 1930 or 1931, so on its own it makes
     a guess look like a fact. The CSV file keeps the question mark. A year
     counts only if the CSV shows the same year without one.
     """
-    in_csv: dict[int, dict[str, set[int]]] = {}
-    for row in csv_rows:
-        people: dict[str, set[int]] = defaultdict(set)
-        for entry in row["Authors"].split("; "):
-            match = _CSV_PERSON.match(entry)
-            if match and match["death"] and not match["doubt"]:
-                people[match["name"]].add(int(match["death"]) * (-1 if match["bce"] else 1))
-        in_csv[int(row["Text#"])] = people
-
-    certain: dict[int, int] = {}
+    in_csv = {
+        int(row["Text#"]): [
+            match for entry in row["Authors"].split("; ") if (match := _CSV_PERSON.match(entry))
+        ]
+        for row in csv_rows
+    }
+    certain = CertainYears({}, {})
     for book in books:
         for person in book.people:
-            if person.death_year is None:
-                continue
-            years = in_csv.get(book.id, {}).get(person.name, set())
-            # The two files count BCE years one apart.
-            slack = 1 if person.death_year < 0 else 0
-            if any(abs(year - person.death_year) <= slack for year in years):
-                certain[person.id] = person.death_year
+            entries = [m for m in in_csv.get(book.id, []) if m["name"] == person.name]
+            for part, year, found in (
+                ("birth", person.birth_year, certain.births),
+                ("death", person.death_year, certain.deaths),
+            ):
+                if year is not None and any(_is_year(entry[part], year) for entry in entries):
+                    found[person.id] = year
     return certain
+
+
+def _is_year(text: str | None, year: int) -> bool:
+    """Whether the CSV says the same year, and says it without a question mark."""
+    if not text or "?" in text:
+        return False
+    if text.endswith("BCE"):  # the two files count these years one apart
+        return abs(-int(text.split()[0]) - year) <= 1
+    return int(text) == year
 
 
 # ---------------------------------------------------------------- downloads

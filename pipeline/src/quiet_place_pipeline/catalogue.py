@@ -35,6 +35,7 @@ class Person:
     original_name: str | None  # only if it is written differently
     birth_year: int | None
     death_year: int | None
+    years_are_guess: bool = False  # such as "1661?" or "ca. 1850"
 
 
 @dataclass(frozen=True)
@@ -125,7 +126,7 @@ def build(
         for record in records
         if record.type == "Text" and record.title.strip() and record.id not in removed_books()
     ]
-    death_years = clean.certain_death_years(texts, csv_rows)
+    certain = clean.certain_years(texts, csv_rows)
 
     people = {
         person.id: Person(
@@ -133,7 +134,8 @@ def build(
             name=clean.display_name(person.name),
             original_name=person.name if clean.display_name(person.name) != person.name else None,
             birth_year=person.birth_year,
-            death_year=death_years.get(person.id),
+            death_year=certain.deaths.get(person.id),
+            years_are_guess=person.birth_year is not None and person.id not in certain.births,
         )
         for record in texts
         for person in record.people

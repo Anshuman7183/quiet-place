@@ -104,7 +104,6 @@ The new catalogue is in the live database and the new website is live since 29 D
 ## For later stages
 
 - Embeddings for all 230,326 books would take about 175 MB and don't fit next to this catalogue. Stage 7 has to choose which books get one.
-- `search_books` only exists for the website from before Stage 2B. Remove it with a new migration.
 
 ## For Stage 3
 

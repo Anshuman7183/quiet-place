@@ -11,6 +11,8 @@ quiet-place-pipeline open-library-summaries    only after a change in summaries.
                                                summaries away without loading the books again
 quiet-place-pipeline catalogue-corrections     only after a change in the lists of corrections.py:
                                                bring them to the books of both sources
+quiet-place-pipeline open-library-new-rules    only after a change in the rules for genres or
+                                               uncertain years: bring it to these books
 quiet-place-pipeline open-library-repair       only after a change in the rules for scans or
                                                years: change or remove just the wrong books
 """
@@ -43,6 +45,8 @@ from quiet_place_pipeline.load import (
     save,
     scan_ids,
     scans_we_open,
+    sort_again,
+    tidy,
 )
 from quiet_place_pipeline.open_library_books import Work
 from quiet_place_pipeline.open_links import check_links
@@ -65,7 +69,8 @@ def main() -> None:
     books.add_argument("--size", type=int, required=True, help="how many books at most")
     summaries = commands.add_parser("open-library-summaries")
     repairs = commands.add_parser("open-library-repair")
-    for command in (catalogue, dump, scans, books, summaries, repairs):
+    rules = commands.add_parser("open-library-new-rules")
+    for command in (catalogue, dump, scans, books, summaries, repairs, rules):
         command.add_argument("--data", type=Path, help="folder for the files")
     commands.add_parser("catalogue-corrections")
     links = commands.add_parser("check-links")
@@ -86,6 +91,8 @@ def main() -> None:
             print(f"{remove_summaries(os.environ['PIPELINE_DB_URL'], books)} summaries removed")
         case "open-library-repair":
             run_repair(options.data)
+        case "open-library-new-rules":
+            run_new_rules(options.data, Path("new-rules.csv"))
         case "catalogue-corrections":
             run_corrections(Path("corrections.csv"))
         case "check-links":
@@ -142,6 +149,24 @@ def run_corrections(report_file: Path) -> None:
         adult_books(),
         languages_read_by_hand(),
     )
+    write_changes(changes, report_file)
+
+
+def run_new_rules(data: Path, report_file: Path) -> None:
+    """Work out the genres and years of the books we show again, and save what differs."""
+    database_url = os.environ["PIPELINE_DB_URL"]
+    shown = scans_we_open(database_url)
+    works = (
+        open_library_books.with_genres(work)
+        for work in open_library_books.candidates(open_files(data))
+        if shown.get(FIRST_OPEN_LIBRARY_ID + work.number) == work.scan_id
+    )
+    changes = sort_again(database_url, open_library_books.to_catalogue(works))
+    tidy(database_url)
+    write_changes(changes, report_file)
+
+
+def write_changes(changes: list[Change], report_file: Path) -> None:
     with report_file.open("w", encoding="utf-8", newline="") as file:
         csv.writer(file).writerows([Change._fields, *changes])
     counts = Counter(change.what for change in changes)
@@ -162,6 +187,7 @@ def load(database_url: str, catalogue: Catalogue) -> int:
     except (CatalogueShrankError, DatabaseTooBigError) as error:
         print(f"\nStopped: {error}", file=sys.stderr)
         return 1
+    tidy(database_url)
     print("\nSaved to the database.")
     return 0
 

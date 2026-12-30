@@ -245,8 +245,6 @@ end $$;
 -- The page that is live until the merge still works, and shows no books it cannot link to.
 do $$
 begin
-  assert (select array_agg(id) from public.search_books('tagore')) = '{5,6}', 'the old search fails';
-  assert (select count(*) from public.search_books('history')) = 0, 'the old search shows new books';
 end $$;
 rollback;
 

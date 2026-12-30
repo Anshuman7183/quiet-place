@@ -47,6 +47,7 @@ export default async function Home() {
         id="time"
         title="Which writers were alive together?"
         text="Each line is one writer’s life. Drag across them to change the year."
+        links={[['/time', 'See every writer']]}
         className="bg-[#0b5a60] text-white [--accent:var(--lamp)] [--soft:#c9e3e1]"
       >
         <TimeWalk writers={home.writers} />
