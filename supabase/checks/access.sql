@@ -38,6 +38,7 @@ insert into public.book_search
   select id, setweight(to_tsvector('english', 'frankenstein test person'), 'A') from public.books;
 select public.refresh_search_tables();
 select public.refresh_most_read_books();
+select public.refresh_most_read_by_kind();
 insert into public.pipeline_runs (name) values ('test');
 do $$
 begin
@@ -58,6 +59,7 @@ begin
     'anon cannot ask for adult books';
   assert public.suggest_books('franken') -> 0 ->> 'title' = 'Frankenstein',
     'anon gets no suggestions';
+  assert public.open_book(1) ->> 'title' = 'Frankenstein', 'anon cannot open a book';
   assert public.read_book(1) ->> 'title' = 'Frankenstein', 'anon cannot read the page of a book';
   begin
     perform 1 from public.pipeline_runs;
@@ -82,6 +84,11 @@ begin
   begin
     perform public.refresh_most_read_books();
     raise exception 'anon can change the most read books';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.refresh_most_read_by_kind();
+    raise exception 'anon can change the most read books of a kind';
   exception when insufficient_privilege then null;
   end;
   begin

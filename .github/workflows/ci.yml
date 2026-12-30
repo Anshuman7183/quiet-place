@@ -115,11 +115,12 @@ jobs:
         run: |
           bash supabase/checks/prepare.sh
           psql --no-psqlrc --set ON_ERROR_STOP=1 --quiet --file supabase/checks/access.sql
-      - name: Check what a search finds, what is suggested and who was alive in a year
+      - name: Check what a search finds, what is suggested, who was alive in a year, and what a book page gets
         run: |
           psql --no-psqlrc --set ON_ERROR_STOP=1 --quiet --file supabase/checks/search_rules.sql
           psql --no-psqlrc --set ON_ERROR_STOP=1 --quiet --file supabase/checks/writers.sql
           psql --no-psqlrc --set ON_ERROR_STOP=1 --quiet --file supabase/checks/suggestions.sql
+          psql --no-psqlrc --set ON_ERROR_STOP=1 --quiet --file supabase/checks/book_page.sql
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: 0.14.0
