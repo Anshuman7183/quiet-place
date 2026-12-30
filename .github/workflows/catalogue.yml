@@ -265,6 +265,7 @@ jobs:
           time psql --quiet --command "select public.refresh_editions()"
           psql --quiet --command "select public.refresh_most_read_by_kind()" --command "vacuum analyze"
           psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/editions_speed.sql
+          psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/top_books.sql
           cd pipeline
           # A second time there is nothing left to do.
           uv run --locked quiet-place-pipeline catalogue-corrections

@@ -63,6 +63,7 @@ begin
     'anon gets no suggestions';
   assert public.search_books('frankenstein') -> 'books' -> 0 ->> 'editions' = '3',
     'anon cannot search with editions';
+  assert jsonb_array_length(public.top_books()) > 0, 'anon gets no rows of books';
   assert public.surprise() between 1 and 3, 'anon gets no surprise';
   assert public.may_ask_google(), 'anon cannot count a question for Google';
   assert public.open_book(1) ->> 'title' = 'Frankenstein', 'anon cannot open a book';

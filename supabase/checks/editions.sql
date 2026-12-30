@@ -92,6 +92,12 @@ begin
   assert pg_temp.ids(public.more_by(1, 2)) = '{4,5,28,29}', 'more by Mary Shelley shows this book again';
   assert (pg_temp.ids(public.more_by(3, 21)))[:2] = '{11,13}', 'more by Jean Webster is wrong';
   assert (pg_temp.ids(public.most_read_of_kind('novels', 'en')))[:3] = '{1,11,5}', 'a row shows an edition twice';
+  assert pg_temp.ids(public.top_books('novels', how_many => 20))
+    = pg_temp.ids(public.search_books(genres => '{novels}', sort => 'most-read') -> 'books'),
+    'a row of a genre is not the same as in the search';
+  assert pg_temp.ids(public.top_books('drama', how_many => 100)) @> '{3}'
+    and not pg_temp.ids(public.top_books(how_many => 100)) && '{2,3,7,12}',
+    'a row shows a spare edition or an adult book, or hides the only edition that fits';
   assert public.list_books('{2}') -> 0 ->> 'editions' = '3', 'a chosen edition does not know the others';
 
   for i in 1..60 loop
