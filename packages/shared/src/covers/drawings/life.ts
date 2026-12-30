@@ -10,6 +10,7 @@ import {
   oval,
   repeat,
 } from '../shapes'
+import { below, bird, moon, star } from './details'
 import type { Colours, Drawing, Style } from './style'
 
 // --------------------------------------- inspiration and self-improvement
@@ -577,27 +578,46 @@ const medal: Drawing = {
 /** A road into the mountains. */
 const mountainRoad: Drawing = {
   top: 140,
-  draw: ([, ink, road, mountain]) => [
-    moving(
-      { seconds: 7, to: { x: 84, y: -4 } },
-      fill(road, circle(56, 172, 24)),
-    ),
-    fill(mountain, 'M0 226L52 168L96 214L142 158L200 222V310H0Z'),
-    fill(road, 'M80 310Q190 276 118 254T122 214Q104 236 88 250T28 310Z'),
-    moving(
-      { seconds: 4, to: { x: 44, y: -32 } },
-      fill(ink, circle(62, 288, 5)),
-    ),
-  ],
+  draw: ([, ink, road, mountain], random) => {
+    const birds = 1 + below(random, 3)
+    const trees = 1 + below(random, 3)
+    return [
+      moving(
+        { seconds: 7, to: { x: 84, y: -4 } },
+        fill(road, circle(56, 172, 24)),
+      ),
+      fill(mountain, 'M0 226L52 168L96 214L142 158L200 222V310H0Z'),
+      line(
+        ink,
+        2.4,
+        repeat(birds, (index) =>
+          bird(88 + index * 15, 162 + (index % 2) * 13, 7),
+        ),
+      ),
+      fill(road, 'M80 310Q190 276 118 254T122 214Q104 236 88 250T28 310Z'),
+      fill(
+        ink,
+        repeat(trees, (index) => {
+          const [x, y] = [176 - index * 15, 256 - (index % 2) * 12]
+          return `M${x} ${y - 26}l9 24h-7v8h-4v-8h-7Z`
+        }),
+      ),
+      moving(
+        { seconds: 4, to: { x: 44, y: -32 } },
+        fill(ink, circle(62, 288, 5)),
+      ),
+    ]
+  },
 }
 
 /** A train on a high bridge. */
 const viaduct: Drawing = {
   top: 140,
   draw: ([back, ink, light, bridge], random) => {
-    const moon = 40 + random() * 110
+    const skyX = 40 + random() * 110
+    const sky = random() < 0.5 ? circle(skyX, 174, 22) : moon(skyX, 172, 21)
     return [
-      fill(light, circle(moon, 174, 22)),
+      fill(light, sky),
       moving(
         { seconds: 3.6, from: { x: -34 }, to: { x: 30 } },
         fill(
@@ -648,7 +668,18 @@ const globe: Drawing = {
   top: 152,
   draw: ([back, ink, light, land], random) => {
     const tilt = -30 + random() * 20
+    const stars = 3 + below(random, 4)
     return [
+      line(
+        light,
+        4,
+        repeat(stars, (index) =>
+          dot(
+            (index % 2 ? 156 : 14) + random() * 30,
+            (index % 2 ? 250 : 162) + random() * 36,
+          ),
+        ),
+      ),
       fill(light, circle(100, 216, 58)),
       moving(
         { seconds: 5, from: { x: -7 }, to: { x: 8 } },
@@ -669,6 +700,142 @@ const globe: Drawing = {
       moving(
         { seconds: 2.6, from: { x: -8, y: 5 }, to: { x: 8, y: -5 } },
         fill(ink, 'M150 178l22 -12q6 -2 7 3l-24 14l-4 12l-5 -8l-11 -2Z'),
+      ),
+    ]
+  },
+}
+
+/** A suitcase that has seen the world. */
+const suitcase: Drawing = {
+  top: 144,
+  draw: ([, ink, light, land], random) => {
+    const isLeft = random() < 0.5
+    const isSunny = random() < 0.5
+    const turn = below(random, 25) - 12
+    const [round, flat] = isLeft ? [74, 126] : [126, 74]
+    const tag = isLeft ? 114 : 86
+    return [
+      moving(
+        {
+          seconds: 1.8,
+          from: { turn: -3 },
+          to: { turn: 3 },
+          around: [100, 288],
+        },
+        line(ink, 7, 'M76 178V164Q76 154 86 154H114Q124 154 124 164V178'),
+        fill(
+          land,
+          'M18 188Q18 176 30 176H170Q182 176 182 188V276Q182 288 170 288H30Q18 288 18 276Z',
+        ),
+        { ...line(ink, 8, 'M36 176V288M164 176V288'), flat: true },
+        fill(light, circle(round, 212, 25)),
+        fill(
+          land,
+          isSunny ? circle(round + 7, 203, 6) : moon(round + 7, 203, 7),
+          `M${round - 19} 222l13 -17l9 10l6 -6l10 13q-19 20 -38 0Z`,
+        ),
+        moving(
+          { seconds: 2, from: { turn }, to: { turn }, around: [flat, 254] },
+          fill(light, box(flat - 24, 239, 48, 30)),
+          fill(land, star(flat - 11, 254, 9)),
+          line(
+            land,
+            2.6,
+            `M${flat + 3} 248h14M${flat + 3} 254h14M${flat + 3} 260h8`,
+          ),
+        ),
+        moving(
+          {
+            seconds: 0.9,
+            from: { turn: 14 },
+            to: { turn: -12 },
+            around: [tag, 158],
+          },
+          line(ink, 2, `M${tag} 158V180`),
+          fill(light, `M${tag} 176l8 8v18h-16v-18Z`),
+        ),
+      ),
+    ]
+  },
+}
+
+const CAMEL =
+  'M2 -24Q6 -34 15 -33Q20 -48 28 -48Q36 -48 39 -33Q45 -29 48 -37L50 -48Q51 -54 58 -53L64 -49L63 -45L56 -45L54 -31Q52 -20 43 -19L42 0H38L37 -18L33 0H29L31 -18H17L15 0H11L12 -18L7 0H3L6 -18Q1 -18 2 -24Z'
+
+/** Camels on their way over the dunes. */
+const caravan: Drawing = {
+  top: 136,
+  draw: ([, ink, light, land], random) => {
+    const camels = 2 + below(random, 2)
+    const skyX = 40 + random() * 120
+    const isDay = random() < 0.5
+    return [
+      fill(light, isDay ? circle(skyX, 160, 20) : moon(skyX, 160, 19)),
+      fill(land, 'M0 234Q46 198 104 222T200 204V310H0Z'),
+      moving(
+        { seconds: 6, from: { x: -14 }, to: { x: 12 } },
+        ...Array.from({ length: camels }, (_, index) => {
+          const place = { x: 122 - index * 64, y: 256 }
+          return moving(
+            {
+              seconds: 0.9 + index * 0.2,
+              from: place,
+              to: { ...place, y: 253 },
+            },
+            fill(ink, CAMEL),
+            fill(light, 'M16 -34Q28 -30 40 -34L38 -22H18Z'),
+          )
+        }),
+      ),
+      fill(light, 'M0 256Q50 236 104 250T200 244V310H0Z'),
+      fill(land, 'M0 290Q70 250 200 282V310H0Z'),
+    ]
+  },
+}
+
+/** A lighthouse shows the way. */
+const lighthouse: Drawing = {
+  top: 138,
+  draw: ([, ink, light, land], random) => {
+    const gulls = 1 + below(random, 3)
+    const side = random() < 0.5 ? 1 : -1
+    // The tower is a little wider at the bottom.
+    const band = (y: number) => {
+      const half = 16 + Math.round((y - 176) / 10)
+      return `M${100 - half} ${y}H${100 + half}l2 18H${98 - half}Z`
+    }
+    return [
+      ...([-1, 1] as const).map((way) =>
+        moving(
+          {
+            seconds: 2.4,
+            from: { opacity: way === side ? 0.75 : 0.15 },
+            to: { opacity: way === side ? 0.15 : 0.75 },
+          },
+          fill(light, `M100 164L${100 + way * 110} 142V192Z`),
+        ),
+      ),
+      fill(light, 'M84 176H116L126 280H74Z'),
+      fill(land, band(186), band(222), band(258)),
+      fill(
+        ink,
+        'M84 158Q100 134 116 158Z',
+        box(78, 174, 44, 6),
+        box(87, 157, 4, 18),
+        box(109, 157, 4, 18),
+      ),
+      fill(light, circle(100, 166, 7)),
+      fill(ink, 'M36 284Q56 260 84 268Q120 262 146 272Q162 276 168 286Z'),
+      line(
+        ink,
+        2.4,
+        ...Array.from({ length: gulls }, (_, index) =>
+          bird(100 + side * (44 + index * 17), 216 + (index % 2) * 14, 8),
+        ),
+      ),
+      moving(
+        { seconds: 2.6, from: { x: -12 }, to: { x: 4 } },
+        fill(land, `M-20 284${repeat(12, () => 'q10 -10 20 0')}V310H-20Z`),
       ),
     ]
   },
@@ -909,8 +1076,12 @@ export const LIFE = {
       ['#1f6f8b', '#ffffff', '#ffd166', '#124f66'],
       ['#d9ead3', '#1b3a2d', '#fffbe8', '#5a9a78'],
       ['#4a2f63', '#fff1f3', '#ffb489', '#7a5299'],
+      ['#b5382c', '#fff2e2', '#ffcf7a', '#7a1f20'],
+      ['#bfe0ea', '#12334a', '#fff6dc', '#e0703f'],
+      ['#f6c445', '#2b1c08', '#fff8e4', '#2f8579'],
     ),
-    drawings: [mountainRoad, viaduct, globe],
+    drawings: [mountainRoad, viaduct, globe, suitcase, caravan, lighthouse],
+    shuffle: 3362043,
   },
   'society-and-everyday-life': {
     font: 'instrument',
