@@ -30,7 +30,7 @@ for (const [typed, title] of [
   ['dracu', 'Dracula'],
   ['tago', 'Gitanjali'],
   ['pride and prej', 'Pride and Prejudice'],
-  ['draculla', 'Dracula'], // a spelling mistake
+  ['invnted book', 'Invented book'], // a spelling mistake
 ] as const)
   test(`suggestions for “${typed}”`, async ({ page }) => {
     await page.goto('/')

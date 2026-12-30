@@ -184,6 +184,11 @@ The 50 thousandths are an estimate. The real use is in Vercel's own statistics.
 Subjects alone are not enough: Venus in Furs has the same ones as pornography. So `adult_books.csv`, `not_adult_books.csv` and `removed_books.csv` were read by hand, and subjects only decide about new books. Every load uses these files, so the weekly job cannot bring a book back.
 An adult book has a mark in the database. Lists, suggestions and similar books leave it out. A direct search and "Show adult books" in Browse find it. Erotic books about children are not on the site at all.
 
+## Suggestions treat the last word as unfinished
+
+The search corrects spelling, so it turned "sherl" into something else. The suggestions now have their own function, `suggest_books`: every word must be in the title or a writer's name, and the last one only has to begin that way. The most read books come first. The search with its similar spellings is asked only if nothing begins that way.
+Short beginnings such as "an" fit thousands of books, so the 20,000 most read ones have a small table of their own, `most_read_books`. Only if it gives fewer than 6 books, all books are searched.
+
 ## A language is changed only when the scan contradicts it
 
 The letters of a title decide when they belong to one language, such as Hangul or Georgian. The other wrong ones are in a list that was read by hand, with the id of the scan. If a book gets another scan, its line no longer counts.
@@ -193,9 +198,9 @@ The title of the work does not decide. "Братья Карамазовы" can o
 
 The catalogues write "1661?" or "ca. 1340". `years_are_guess` keeps that. These writers are on the line of years too, with "about" before their years. Only people with a missing or impossible year are left out.
 
-## Two small tables are packed after each load
+## Four small tables are packed after each load
 
-`common_words` and `book_kinds` are filled anew every week, and Postgres keeps the room of the old rows. The pipeline runs `vacuum full` on them after each load, which gives about 12 MB back. The free database has 500 MB, and we stop at 400.
+`common_words`, `book_kinds`, `writers` and `most_read_books` are filled anew every week, and Postgres keeps the room of the old rows. The pipeline runs `vacuum full` on them after each load, which gives about 12 MB back. The free database has 500 MB, and we stop at 400.
 
 ## When the writer lived
 
