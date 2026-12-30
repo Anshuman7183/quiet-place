@@ -4,6 +4,7 @@ import type { Spine } from '@quiet-place/shared'
 import Link from 'next/link'
 import {
   ViewTransition,
+  useEffect,
   useId,
   useState,
   type CSSProperties,
@@ -27,6 +28,14 @@ export type ShelfBook = {
   summarySource: string | null // who wrote it
 }
 
+/** The book that is out, and the later ones that make room for it. */
+type Out = {
+  id?: number
+  moved: number[]
+  room?: number // how far those move, in pixels
+  slide?: number // how far the book itself moves to the left
+}
+
 type Props = {
   books: ShelfBook[]
   startsWith?: number // this book is already out
@@ -40,9 +49,22 @@ type Props = {
  */
 export function BooksOnShelf({ books, startsWith, hasRows = false }: Props) {
   const hint = useId()
-  const [out, setOut] = useState({ id: startsWith, moved: idsAfter() })
+  const [out, setOut] = useState<Out>({ id: startsWith, moved: idsAfter() })
   const [isOpening, setIsOpening] = useState(false)
   const book = books.find(({ id }) => id === out.id)
+
+  // Another width gives other shelves, so a book that is out goes back.
+  useEffect(() => {
+    if (!hasRows) return
+    let width = innerWidth
+    const listen = () => {
+      if (innerWidth === width) return
+      width = innerWidth
+      setOut({ moved: [] })
+    }
+    addEventListener('resize', listen)
+    return () => removeEventListener('resize', listen)
+  }, [hasRows])
 
   // In one long row all later books make room.
   function idsAfter(id = startsWith) {
@@ -62,17 +84,13 @@ export function BooksOnShelf({ books, startsWith, hasRows = false }: Props) {
     }
     event.preventDefault()
     const place = link.closest('li')
-    const isOnSameShelf = (index: number) =>
-      (place?.parentElement?.children[index] as HTMLElement | undefined)
-        ?.dataset.shelf === place?.dataset.shelf
-    if (hasRows) markShelves(place?.parentElement)
-    setOut({
-      id,
-      moved: idsAfter(id).filter((later) =>
-        isOnSameShelf(books.findIndex((other) => other.id === later)),
-      ),
-    })
-    if (!hasRows) scrollIntoMiddle(place)
+    if (hasRows && place) {
+      const { later, room, slide } = makeRoom(place)
+      setOut({ id, moved: idsAfter(id).slice(0, later), room, slide })
+      return
+    }
+    setOut({ id, moved: idsAfter(id) })
+    scrollIntoMiddle(place)
   }
 
   return (
@@ -81,7 +99,11 @@ export function BooksOnShelf({ books, startsWith, hasRows = false }: Props) {
       style={
         book &&
         ({
-          '--room': `calc(var(--high) * ${(book.spine.height / 150).toFixed(3)} - ${book.spine.thickness / 2 - 20}px)`,
+          '--room':
+            out.room === undefined
+              ? `calc(var(--high) * ${(book.spine.height / 150).toFixed(3)} - ${book.spine.thickness / 2 - 20}px)`
+              : `${out.room}px`,
+          '--slide': `${out.slide ?? 0}px`,
         } as CSSProperties)
       }
     >
@@ -184,12 +206,27 @@ export function BooksOnShelf({ books, startsWith, hasRows = false }: Props) {
   )
 }
 
-/** Writes on each book which shelf it stands on. */
-function markShelves(list?: Element | null) {
-  for (const place of (list?.children ?? []) as HTMLCollectionOf<HTMLElement>)
-    place.dataset.shelf = String(
-      Math.round(place.offsetTop + place.offsetHeight),
-    )
+/**
+ * The shelves are full, so there is often no room for a cover. The later books
+ * move only as far as the shelf goes, and the cover stands in front of them. At
+ * the end of a shelf the book itself comes a little to the left.
+ */
+function makeRoom(place: HTMLElement) {
+  const list = place.parentElement as HTMLElement
+  const bottom = (book: HTMLElement) =>
+    Math.round(book.offsetTop + book.offsetHeight)
+  const end = (book: HTMLElement) => book.offsetLeft + book.offsetWidth
+  const shelf = ([...list.children] as HTMLElement[]).filter(
+    (book) => bottom(book) === bottom(place),
+  )
+  const cover = (place.offsetHeight * 2) / 3
+  const wanted = cover - place.offsetWidth / 2 + 20
+  const last = shelf.at(-1) ?? place
+  return {
+    later: shelf.length - 1 - shelf.indexOf(place),
+    room: Math.max(0, Math.min(wanted, list.clientWidth - end(last))),
+    slide: Math.max(0, end(place) + wanted - list.clientWidth),
+  }
 }
 
 function scrollIntoMiddle(place: HTMLElement | null) {

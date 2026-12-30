@@ -4,12 +4,14 @@ import {
   catalogueStatsSchema,
   genreSchema,
   searchAnswerSchema,
+  suggestedBooksSchema,
   type Book,
   type BookPage,
   type CatalogueStats,
   type Genre,
   type SearchAnswer,
   type SearchResult,
+  type SuggestedBook,
 } from '@quiet-place/shared'
 import { cacheLife } from 'next/cache'
 import { z } from 'zod'
@@ -48,6 +50,19 @@ export async function searchCatalogue(
   const [first, ...more] = answers.map((part) => searchAnswerSchema.parse(part))
   if (!first) return null
   return { ...first, books: [first, ...more].flatMap((part) => part.books) }
+}
+
+/**
+ * Books for words that are still being typed, so the last one may be unfinished.
+ * Only if no title and no writer begins that way, the search looks at subjects
+ * and similar spellings.
+ */
+export async function suggestBooks(words: string): Promise<SuggestedBook[]> {
+  const rows = await readDatabase('rpc/suggest_books', { query: words })
+  const books = suggestedBooksSchema.parse(rows ?? [])
+  if (books.length > 0) return books
+  const answer = await searchCatalogue(parseSearch({ q: words }))
+  return (answer?.books ?? []).filter((book) => !book.is_adult).slice(0, 6)
 }
 
 /** The most read books with these filters, for a row or a shelf. */

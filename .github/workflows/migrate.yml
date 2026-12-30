@@ -45,4 +45,5 @@ jobs:
           psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/sizes.sql
           psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/search.sql
           psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/writers_speed.sql
+          psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/suggestions_speed.sql
           psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/summaries.sql

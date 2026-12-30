@@ -24,6 +24,24 @@ test('search from the home page with the keyboard', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dracula')
 })
 
+for (const [typed, title] of [
+  ['sherl', 'Sherlock Holmes'],
+  ['frankens', 'Frankenstein'],
+  ['dracu', 'Dracula'],
+  ['tago', 'Gitanjali'],
+  ['pride and prej', 'Pride and Prejudice'],
+  ['draculla', 'Dracula'], // a spelling mistake
+] as const)
+  test(`suggestions for “${typed}”`, async ({ page }) => {
+    await page.goto('/')
+    const first = page.getByRole('option').first()
+    await expect(async () => {
+      await page.getByRole('combobox').fill(typed)
+      await expect(first).toContainText(title, { timeout: 2_000 })
+      await page.getByRole('combobox').fill('')
+    }).toPass()
+  })
+
 test('the words of a search go to Browse', async ({ page }) => {
   await page.goto('/')
   const field = page.getByRole('combobox', { name: 'Search all books' })
@@ -81,6 +99,45 @@ test('the first press takes a book off the shelf, the second opens it', async ({
   await expect(page.getByText('This summary was invented')).toBeVisible()
   await book.press('Enter')
   await expect(page).toHaveURL('/book/345')
+})
+
+test('every shelf is filled as far as it goes', async ({ page }) => {
+  await page.goto('/browse?view=shelf')
+  const link = page.getByRole('link', { name: 'Dracula, Bram Stoker' })
+  const shelves = page.locator('ul', { has: link })
+  // Room that is left at the end of a shelf, minus the width of the next book.
+  const wasted = await shelves.evaluate((list) => {
+    const books = [...list.children] as HTMLElement[]
+    return books.flatMap((book, index) => {
+      const next = books[index + 1]
+      if (!next || next.offsetLeft > book.offsetLeft) return []
+      const left = list.clientWidth - book.offsetLeft - book.offsetWidth
+      return [left - next.offsetWidth]
+    })
+  })
+  expect(wasted.length).toBeGreaterThan(0)
+  expect(Math.max(...wasted)).toBeLessThan(8) // the gap and the edge
+  // The last book of a shelf has the least room for its cover.
+  const last = await shelves.evaluate((list) => {
+    const books = [...list.children] as HTMLElement[]
+    return books.findIndex(
+      (book, index) => (books[index + 1]?.offsetLeft ?? 0) < book.offsetLeft,
+    )
+  })
+  const book = shelves.getByRole('link').nth(last)
+  await expect(async () => {
+    await book.press('Enter')
+    await expect(book).toHaveAttribute('aria-current', 'true', { timeout: 500 })
+  }).toPass()
+  await page.waitForTimeout(800) // the cover is still turning
+  const cover = await book.locator('[data-cover]').boundingBox()
+  const width = page.viewportSize()?.width ?? 0
+  expect(cover && cover.x + cover.width).toBeLessThanOrEqual(width)
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true)
 })
 
 test('a book page tells what is known, and where to read', async ({ page }) => {

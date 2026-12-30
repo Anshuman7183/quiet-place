@@ -25,12 +25,13 @@
   border-bottom: var(--board) solid var(--shelf);
   scrollbar-width: none;
 }
-/* Several shelves. The boards are painted behind the books. At the right there is
-   room for the book that is taken out. */
+/* Several shelves, each filled as far as it goes. The boards are painted behind the
+   books. */
 .rows {
   flex-wrap: wrap;
   row-gap: 0;
-  padding: 0 calc(var(--high) * 0.62) 0 4px;
+  position: relative;
+  padding: 0 4px;
   background: repeating-linear-gradient(
     #0000 0 calc(var(--high) + var(--lift)),
     var(--shelf) 0 calc(var(--high) + var(--lift) + var(--board))
@@ -50,13 +51,17 @@
   height: var(--height);
   transition: transform 0.65s var(--ease-quiet);
 }
+/* A cover may stand in front of this one. Whoever comes with the keyboard sees it. */
+.rows .book:focus-within {
+  z-index: 3;
+}
 /* The books behind the one that is out make room for it. */
 .moved {
   transform: translateX(var(--room));
 }
 .out {
   z-index: 2;
-  transform: translateX(10px);
+  transform: translateX(calc(10px - var(--slide, 0px)));
 }
 
 .link {

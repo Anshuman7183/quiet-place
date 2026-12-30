@@ -101,6 +101,17 @@ export const searchAnswerSchema = z.object({
 })
 export type SearchAnswer = z.infer<typeof searchAnswerSchema>
 
+/** The answer of suggest_books: a few books for words that are still being typed. */
+export const suggestedBooksSchema = z.array(
+  searchResultSchema.pick({
+    id: true,
+    title: true,
+    authors: true,
+    primary_genre: true,
+  }),
+)
+export type SuggestedBook = z.infer<typeof suggestedBooksSchema>[number]
+
 /** The answer of the read_book function: one book with its people and genres. */
 export const bookPageSchema = bookSchema.extend({
   popularity: z.int().nonnegative(),

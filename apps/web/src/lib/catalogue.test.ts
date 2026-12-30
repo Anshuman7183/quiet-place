@@ -5,6 +5,7 @@ import {
   readStats,
   readSummaries,
   searchCatalogue,
+  suggestBooks,
 } from './catalogue'
 
 const fetchMock = vi.fn<typeof fetch>()
@@ -71,6 +72,39 @@ describe('searchCatalogue', () => {
     await expect(searchCatalogue(parseSearch({}))).rejects.toThrow(
       'Database answered 500',
     )
+  })
+})
+
+describe('suggestBooks', () => {
+  const book = { id: 345, title: 'Dracula', authors: [], primary_genre: null }
+
+  it('asks for books that begin that way, and nothing else', async () => {
+    fetchMock.mockResolvedValue(Response.json([book]))
+    expect(await suggestBooks('dracu')).toEqual([book])
+    expect(fetchMock.mock.calls.map(([address]) => address)).toEqual([
+      'https://db.test/rest/v1/rpc/suggest_books?query=dracu',
+    ])
+  })
+
+  it('searches only if nothing begins that way, without adult books', async () => {
+    const found = {
+      ...book,
+      language: 'en',
+      host_status: 'link_only',
+      source: 'gutenberg',
+      scan_id: null,
+      print_year: null,
+      popularity: 1,
+      is_similar: true,
+      is_adult: false,
+    }
+    fetchMock.mockResolvedValueOnce(Response.json([])).mockResolvedValueOnce(
+      Response.json({
+        ...answer,
+        books: [{ ...found, id: 1, is_adult: true }, found],
+      }),
+    )
+    expect((await suggestBooks('dracual')).map(({ id }) => id)).toEqual([345])
   })
 })
 

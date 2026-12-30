@@ -12,7 +12,7 @@ export type ListedBook = {
   primary_genre: string | null
 }
 
-export const coverOf = (book: ListedBook) => ({
+export const coverOf = (book: Omit<ListedBook, 'language'>) => ({
   id: book.id,
   title: book.title,
   author: book.authors[0] ?? null,
