@@ -122,5 +122,5 @@ test('genres, languages and authors have their own pages', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'William Shakespeare',
   )
-  await expect(page.getByText('1564 to 1616')).toBeVisible()
+  await expect(page.getByText('1564 to 1616. 1 book here.')).toBeVisible()
 })
