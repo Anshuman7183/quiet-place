@@ -47,8 +47,10 @@ export function fontFor(title: string, wanted: LatinFont): CoverFont {
 const isScript = (font: CoverFont): font is ScriptFont =>
   Object.hasOwn(SCRIPTS, font)
 
-export const lineHeightOf = (font: CoverFont) =>
-  isScript(font) ? SCRIPTS[font].lineHeight : 1.06
+export function lineHeightOf(font: CoverFont): number {
+  if (isScript(font)) return SCRIPTS[font].lineHeight
+  return font === 'notoSerif' ? 1.16 : 1.06 // room for dots below, as in "ṇ"
+}
 
 const tables = new Map<LatinFont, number[]>()
 function tableOf(font: LatinFont): number[] {

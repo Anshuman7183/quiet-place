@@ -1,5 +1,22 @@
 # Decisions
 
+## Covers are drawn from data, not stored
+
+`describeCover` in `packages/shared` turns id, title, author and genre into plain data: colours, font, lines of text and shapes. Every choice comes from the id, so a book always has the same cover, and nothing is stored.
+The website draws this data as SVG and text, and the mobile app can do the same later. There are no image files for 229,748 books and no image service.
+The function breaks the title into lines itself, with the measured width of each letter in each font. So a unit test can prove that a title fits, without a browser.
+Chinese and Japanese titles use the font of the visitor's own system, because a web font with all their letters is several megabytes.
+
+## The visitor's clock chooses the light
+
+The server doesn't know the visitor's hour. A small script in the `<head>` sets the light on `<html>` before the first paint, so nobody sees the wrong colours first. The page holds the icon and text for all three lights, and the stylesheet shows one. So React never has to know the light, and nothing differs between server and browser.
+The button remembers its choice on the device. Back at the light of the hour, the clock takes over again.
+
+## Covers only move when someone points at them
+
+An animation that waits still costs the browser memory. So a cover gets its animation only on hover or focus, or when it stands alone on a book page. Covers outside the window are not drawn at all (`content-visibility`).
+The light on the wall of covers moves by itself, so it has a button that stops it. WCAG 2.2 asks for that. It also stops off screen, and with reduced motion nothing moves.
+
 ## TypeScript 6.0, not 7
 
 TypeScript 7.1 is out, but `typescript-eslint` 8.77 and `eslint-config-next` 16.5 accept only versions below 6.1. The Next.js docs also say that ESLint fails to load when TypeScript 7 is installed directly.

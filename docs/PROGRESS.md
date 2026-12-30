@@ -9,10 +9,10 @@ Stages 1, 2 and 2B, the clean-up of summaries and the repair of wrong scans are 
 The approved design is [quiet-place-design.html](design/quiet-place-design.html). It has sample books. The site shows only our own.
 
 - [x] Plan changed, design saved, draft pull request open
-- [ ] Colours, type sizes, spacing and motion as tokens, fonts through `next/font`
-- [ ] Three kinds of light, chosen before the first paint
-- [ ] `/status` page
-- [ ] Drawn covers for 37 genres
+- [x] Colours, type sizes, spacing and motion as tokens, fonts through `next/font`
+- [x] Three kinds of light, chosen before the first paint
+- [x] `/status` page
+- [x] Drawn covers for 37 genres
 - [ ] Preview page with 200 real covers
 - [ ] Report to the owner
 

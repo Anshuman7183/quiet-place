@@ -1,0 +1,40 @@
+import Link from 'next/link'
+
+const LINK = 'block py-2.5 link'
+
+export function SiteFooter() {
+  return (
+    <footer className="on-night mt-auto bg-page px-gutter py-14 text-ink">
+      <div className="mx-auto grid max-w-310 gap-9 md:grid-cols-[1.6fr_1fr_1fr]">
+        <div>
+          <h2 className="font-read text-xl">Books that belong to everyone</h2>
+          <p className="mt-2.5 max-w-[46ch] text-soft">
+            Every book here is free, because its copyright has ended. For now
+            each one opens at Project Gutenberg or the Internet Archive.
+          </p>
+        </div>
+        <nav aria-label="Library">
+          <h2 className="font-read text-xl">Library</h2>
+          <Link href="/catalogue" className={LINK}>
+            Browse
+          </Link>
+          <Link href="/free-comics" className={LINK}>
+            More free comics
+          </Link>
+        </nav>
+        <nav aria-label="About">
+          <h2 className="font-read text-xl">About</h2>
+          <a
+            href="https://github.com/Anshuman7183/quiet-place"
+            className={LINK}
+          >
+            Source code
+          </a>
+          <Link href="/status" className={LINK}>
+            Status
+          </Link>
+        </nav>
+      </div>
+    </footer>
+  )
+}

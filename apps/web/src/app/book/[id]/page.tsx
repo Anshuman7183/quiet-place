@@ -23,11 +23,11 @@ export async function generateMetadata({
 
 export default function BookPageRoute({ params }: PageProps<'/book/[id]'>) {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12 sm:px-10">
-      <Link href="/catalogue" className="text-muted hover:text-ink">
+    <main className="mx-auto w-full max-w-3xl px-gutter py-12">
+      <Link href="/catalogue" className="text-soft link">
         Catalogue
       </Link>
-      <Suspense fallback={<p className="mt-10 text-muted">Loading…</p>}>
+      <Suspense fallback={<p className="mt-10 text-soft">Loading…</p>}>
         {params.then(({ id }) => (
           <Book id={id} />
         ))}
@@ -52,16 +52,14 @@ async function Book({ id }: { id: string }) {
   const place = readingPlace(found)
   return (
     <article className="mt-2">
-      <h1 className="text-4xl leading-tight font-light text-balance">
-        {found.title}
-      </h1>
+      <h1 className="text-page">{found.title}</h1>
       <ul className="mt-3 text-lg">
         {found.people
           .filter((person) => person.role !== 'other')
           .map((person) => (
             <li key={`${person.role} ${person.name}`}>
               {person.name}
-              <span className="text-muted">
+              <span className="text-soft">
                 {[
                   lifeYears(person.birth_year, person.death_year),
                   person.role !== 'author' && person.role,
@@ -72,15 +70,12 @@ async function Book({ id }: { id: string }) {
             </li>
           ))}
       </ul>
-      <a
-        href={place.address}
-        className="mt-6 inline-block rounded bg-ink px-4 py-2 text-paper"
-      >
+      <a href={place.address} className="mt-6 button button-full">
         Read it at {place.name === 'Internet Archive' && 'the '}
         {place.name}
       </a>
 
-      <h2 className="mt-10 text-2xl">About this book</h2>
+      <h2 className="mt-10 font-read text-2xl">About this book</h2>
       <About book={found} />
 
       <dl className="mt-8 grid grid-cols-[auto_1fr] gap-x-8 gap-y-1.5">
@@ -107,7 +102,7 @@ const SUMMARY_SOURCES = {
 function About({ book }: { book: BookPage }) {
   if (!book.summary || !book.summary_source) {
     return (
-      <p className="mt-3 text-muted">
+      <p className="mt-3 text-soft">
         We have no summary of this book. This is what we know about it:
       </p>
     )
@@ -117,7 +112,7 @@ function About({ book }: { book: BookPage }) {
       <p className="mt-3 max-w-[65ch] leading-relaxed whitespace-pre-line">
         {book.summary}
       </p>
-      <p className="mt-3 text-sm text-muted">
+      <p className="mt-3 text-small text-soft">
         {SUMMARY_SOURCES[book.summary_source]}
       </p>
     </>
@@ -127,7 +122,7 @@ function About({ book }: { book: BookPage }) {
 function Fact(props: { name: string; children: React.ReactNode }) {
   return (
     <>
-      <dt className="text-muted">{props.name}</dt>
+      <dt className="text-soft">{props.name}</dt>
       <dd>{props.children}</dd>
     </>
   )

@@ -28,12 +28,9 @@ export default function CataloguePage({
   searchParams,
 }: PageProps<'/catalogue'>) {
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12 sm:px-10">
-      <Link href="/" className="text-muted hover:text-ink">
-        Quiet Place
-      </Link>
-      <h1 className="mt-2 text-5xl font-light tracking-tight">Catalogue</h1>
-      <Suspense fallback={<p className="mt-10 text-muted">Loading…</p>}>
+    <main className="mx-auto w-full max-w-310 px-gutter py-12">
+      <h1 className="text-page">Catalogue</h1>
+      <Suspense fallback={<p className="mt-10 text-soft">Loading…</p>}>
         <Catalogue params={searchParams} />
       </Suspense>
     </main>
@@ -69,7 +66,7 @@ async function Catalogue({
   )
   return (
     <>
-      <p className="mt-4 max-w-[60ch] text-lg text-muted">
+      <p className="mt-4 max-w-[60ch] text-lg text-soft">
         {number.format(stats.counts.books)} books that are free to read: books
         from Project Gutenberg, and scans of old books at the Internet Archive.
       </p>
@@ -77,9 +74,9 @@ async function Catalogue({
         <SearchForm search={search} answer={answer} genreNames={genreNames} />
         <Results search={search} answer={answer} genreNames={genreNames} />
       </div>
-      <p className="mt-16 text-muted">
+      <p className="mt-16 text-soft">
         Looking for comics?{' '}
-        <Link href="/free-comics" className="underline underline-offset-4">
+        <Link href="/free-comics" className="link">
           More free comics on other sites
         </Link>
       </p>
@@ -106,7 +103,7 @@ function SearchForm(props: {
       languageName(code),
     ]),
   )
-  const box = 'w-full rounded border border-muted/50 bg-paper px-3 py-2'
+  const box = 'w-full rounded border border-edge bg-page px-3 py-2'
   return (
     <form
       action="/catalogue"
@@ -134,7 +131,7 @@ function SearchForm(props: {
           ))}
         </select>
       </label>
-      <div className="border-b border-muted/30">
+      <div className="border-b border-line">
         <Filter
           title="Genre"
           name="genre"
@@ -195,10 +192,8 @@ function SearchForm(props: {
         count={counts.extras?.famous}
       />
       <div className="mt-2 flex items-center gap-5">
-        <button className="rounded bg-ink px-4 py-2 text-paper">
-          Show books
-        </button>
-        <Link href="/catalogue" className="text-muted hover:text-ink">
+        <button className="button button-full">Show books</button>
+        <Link href="/catalogue" className="text-soft link">
           Clear all
         </Link>
       </div>
@@ -216,18 +211,18 @@ function Filter(props: {
 }) {
   const { chosen, options } = props
   return (
-    <details className="border-t border-muted/30 py-2.5">
+    <details className="border-t border-line py-2.5">
       <summary className="cursor-pointer">
         {props.title}
         {chosen.length > 0 && (
-          <span className="text-leaf">
+          <span className="font-medium">
             : {chosen.map((value) => options[value] ?? value).join(', ')}
           </span>
         )}
       </summary>
       <fieldset className="mt-2 flex max-h-80 flex-col gap-1 overflow-y-auto pr-2">
         <legend className="sr-only">{props.title}</legend>
-        {props.note && <p className="text-sm text-muted">{props.note}</p>}
+        {props.note && <p className="text-small text-soft">{props.note}</p>}
         {Object.entries(options).map(([value, label]) => (
           <Checkbox
             key={value}
@@ -253,7 +248,7 @@ function Checkbox(props: {
 }) {
   const { count = 0, checked } = props
   return (
-    <label className="flex items-baseline gap-2 has-disabled:text-muted/60">
+    <label className="flex items-baseline gap-2 has-disabled:text-soft/70">
       <input
         type="checkbox"
         name={props.name}
@@ -262,7 +257,7 @@ function Checkbox(props: {
         disabled={count === 0 && !checked}
       />
       <span className="flex-1">{props.label}</span>
-      <span className="text-sm text-muted tabular-nums">
+      <span className="text-small text-soft tabular-nums">
         {number.format(count)}
       </span>
     </label>
@@ -338,7 +333,7 @@ function NothingFound({ search }: { search: Search }) {
 
 function OnlyFreeBooks() {
   return (
-    <p className="mt-2 max-w-[60ch] text-muted">
+    <p className="mt-2 max-w-[60ch] text-soft">
       We only have books that are free to read. Many well-known books are still
       under copyright, so you won’t find them here.
     </p>
@@ -348,7 +343,7 @@ function OnlyFreeBooks() {
 function BookList(props: { books: SearchResult[]; genreNames: Names }) {
   if (props.books.length === 0) return null
   return (
-    <ol className="mt-3 divide-y divide-muted/30">
+    <ol className="mt-3 divide-y divide-line">
       {props.books.map((book) => (
         <li key={book.id} className="py-3">
           <Link
@@ -358,7 +353,7 @@ function BookList(props: { books: SearchResult[]; genreNames: Names }) {
           >
             {book.title}
           </Link>
-          <p className="text-sm text-muted">
+          <p className="text-small text-soft">
             {[
               book.authors.join(', '),
               props.genreNames[book.primary_genre ?? ''],

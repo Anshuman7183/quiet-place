@@ -13,11 +13,11 @@ const SITES = [
 
 export default function FreeComics() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12 sm:px-10">
-      <Link href="/catalogue" className="text-muted hover:text-ink">
+    <main className="mx-auto w-full max-w-3xl px-gutter py-12">
+      <Link href="/catalogue" className="text-soft link">
         Catalogue
       </Link>
-      <h1 className="mt-2 text-4xl font-light">More free comics</h1>
+      <h1 className="mt-2 text-page">More free comics</h1>
       <p className="mt-4 max-w-[60ch] text-lg">
         These two sites collect American comics from the 1930s to the 1950s that
         they believe are in the public domain. We don’t copy anything from them.
@@ -25,10 +25,7 @@ export default function FreeComics() {
       <ul className="mt-6 space-y-3 text-lg">
         {SITES.map((site) => (
           <li key={site.address}>
-            <a
-              href={site.address}
-              className="text-leaf underline underline-offset-4"
-            >
+            <a href={site.address} className="link">
               {site.name}
             </a>
           </li>
@@ -36,10 +33,7 @@ export default function FreeComics() {
       </ul>
       <p className="mt-6">
         Our own old cartoons and caricatures are in the catalogue, under{' '}
-        <Link
-          href="/catalogue?genre=comics-and-cartoons"
-          className="text-leaf underline underline-offset-4"
-        >
+        <Link href="/catalogue?genre=comics-and-cartoons" className="link">
           Comics and Cartoons
         </Link>
         .

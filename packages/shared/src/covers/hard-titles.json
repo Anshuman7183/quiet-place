@@ -651,53 +651,11 @@
     "language": "fr"
   },
   {
-    "id": 1,
-    "title": "The Declaration of Independence of the United States of America",
-    "author": "Thomas Jefferson",
-    "genre": "history",
-    "language": "en"
-  },
-  {
-    "id": 77225,
-    "title": "Kampstories",
-    "author": "C. Louis Leipoldt",
-    "genre": "children",
-    "language": "af"
-  },
-  {
-    "id": 1007204610,
-    "title": "Codex Hammurabi",
-    "author": "Hammurabi King of Babylonia",
-    "genre": "law-and-politics",
-    "language": "akk"
-  },
-  {
-    "id": 1002837092,
-    "title": "The practice of piety",
-    "author": "Lewis Bayly",
-    "genre": "religion",
-    "language": "alg"
-  },
-  {
     "id": 1006733410,
     "title": "English gilds",
     "author": "Joshua Toulmin Smith",
     "genre": "law-and-politics",
     "language": "ang"
-  },
-  {
-    "id": 1013791481,
-    "title": "Kitb manfi al-aghdhiyah wa-daf marrih",
-    "author": "Ab Bakr Muammad ibn Zakary Rz",
-    "genre": "food-and-cooking",
-    "language": "ar"
-  },
-  {
-    "id": 1015731333,
-    "title": "Targum Onkelos",
-    "author": "Abraham Berliner",
-    "genre": "religion",
-    "language": "arc"
   },
   {
     "id": 24002,
@@ -721,32 +679,11 @@
     "language": "bik"
   },
   {
-    "id": 1017705618,
-    "title": "A manual of the diseases of the eye",
-    "author": "Nottidge Charles Macnamara",
-    "genre": "health-and-medicine",
-    "language": "bn"
-  },
-  {
-    "id": 67451,
-    "title": "Minor Tibetan Texts: 1. The song of the Eastern Snow-mountain",
-    "author": null,
-    "genre": "india-and-asia",
-    "language": "bo"
-  },
-  {
     "id": 1015920291,
     "title": "Histor an Testamant Coz hag an Testamant Nevez",
     "author": "Morvan aotrou",
     "genre": "novels-and-stories",
     "language": "br"
-  },
-  {
-    "id": 76140,
-    "title": "L'esca del pecat",
-    "author": "M. Figuerola Aldroféu",
-    "genre": "mystery-and-crime",
-    "language": "ca"
   },
   {
     "id": 20820,
@@ -791,53 +728,11 @@
     "language": "cs"
   },
   {
-    "id": 68973,
-    "title": "Y ddwy chwaer: Ffeithiau hanesyddol",
-    "author": "Anonymous",
-    "genre": "romance",
-    "language": "cy"
-  },
-  {
-    "id": 66058,
-    "title": "Med Luftskib til Mars: Fantastisk Fremtidsfortælling",
-    "author": "Niels Meyn",
-    "genre": "science-fiction-and-fantasy",
-    "language": "da"
-  },
-  {
-    "id": 1017929221,
-    "title": "Woonspe itakihna: Precept upon precept: tr. into the Dakota language",
-    "author": "Riggs, Stephen Return",
-    "genre": "novels-and-stories",
-    "language": "dak"
-  },
-  {
-    "id": 78056,
-    "title": "Urwald",
-    "author": "R. H. Francé",
-    "genre": "farms-and-gardens",
-    "language": "de"
-  },
-  {
     "id": 1017997845,
     "title": "Aegyptische Lesestucke zum Gebrauch im akademischen Unterricht: Texte des Mittleren Reiches",
     "author": "Kurt Sethe",
     "genre": "language-and-learning",
     "language": "egy"
-  },
-  {
-    "id": 39460,
-    "title": "Ο δεκαπενταετής πλοίαρχος",
-    "author": "Jules Verne",
-    "genre": "adventure",
-    "language": "el"
-  },
-  {
-    "id": 84,
-    "title": "Frankenstein; or, The modern Prometheus",
-    "author": "Mary Wollstonecraft Shelley",
-    "genre": "horror-and-gothic",
-    "language": "en"
   },
   {
     "id": 17179,
@@ -852,13 +747,6 @@
     "author": "Edgar Rice Burroughs",
     "genre": "science-fiction-and-fantasy",
     "language": "eo"
-  },
-  {
-    "id": 67939,
-    "title": "El capital: Resumido y acompañado de un estudio sobre el Socialismo científico",
-    "author": "Karl Marx",
-    "genre": "business-and-money",
-    "language": "es"
   },
   {
     "id": 1032920300,
@@ -882,25 +770,11 @@
     "language": "ewe"
   },
   {
-    "id": 46740,
-    "title": "Five Selected Short Stories",
-    "author": "D. H. Lawrence",
-    "genre": "short-stories",
-    "language": "fa"
-  },
-  {
     "id": 1018047330,
     "title": "Færøsk anthologi",
     "author": "V. U. Hammershaimb",
     "genre": "poetry",
     "language": "fao"
-  },
-  {
-    "id": 78007,
-    "title": "Vanhaa viinaa uudessa leilissä: Pakinoita",
-    "author": "Tatu Valkonen",
-    "genre": "humour",
-    "language": "fi"
   },
   {
     "id": 1015667700,
@@ -910,60 +784,11 @@
     "language": "fiu"
   },
   {
-    "id": 79375,
-    "title": "Guide de l'aviateur",
-    "author": "Roland Garros",
-    "genre": "inventions-and-machines",
-    "language": "fr"
-  },
-  {
-    "id": 1012738768,
-    "title": "Traité du négoce et de l'usure, divisé en deux parties",
-    "author": "Louis Thomassin",
-    "genre": "business-and-money",
-    "language": "frm"
-  },
-  {
-    "id": 1018060690,
-    "title": "Le livre du roy Modus et de la royne Racio",
-    "author": "Henri de Ferrières",
-    "genre": "sports-and-games",
-    "language": "fro"
-  },
-  {
-    "id": 27460,
-    "title": "Il Vanzeli di Mateo",
-    "author": null,
-    "genre": "religion",
-    "language": "fur"
-  },
-  {
-    "id": 1043289072,
-    "title": "Nij frysk lieteboek",
-    "author": "Groot, P. H. (Peter Hermanus) de, 1854-1939",
-    "genre": "arts-and-music",
-    "language": "fy"
-  },
-  {
-    "id": 1012751764,
-    "title": "Comhacht uisce in Éirinn",
-    "author": "Annraoi Breathnach",
-    "genre": "inventions-and-machines",
-    "language": "ga"
-  },
-  {
     "id": 1015242119,
     "title": "Ubhlan oir, air son muinntir oga, agus crun gloire, air son seana mhuinntir, no, An sonas a bhi math gu trathail: agus an onoir a bhi na sheann deisciobul, .",
     "author": "Thomas Brooks",
     "genre": "inspiration-and-self-improvement",
     "language": "gd"
-  },
-  {
-    "id": 1016896421,
-    "title": "Der Nibelunge Lied: Abdruck der Handschrift des Freiherrn Joseph von Lassberg",
-    "author": "Lassberg, Joseph Maria Christoph Freiherr von",
-    "genre": "poetry",
-    "language": "gem"
   },
   {
     "id": 1015874924,
@@ -1036,32 +861,11 @@
     "language": "he"
   },
   {
-    "id": 1043177465,
-    "title": "Dhan ki kheti",
-    "author": "Ram Naresh Singh",
-    "genre": "farms-and-gardens",
-    "language": "hi"
-  },
-  {
     "id": 1015758901,
     "title": "Pučke pripoviesti",
     "author": "Marko Vovchok",
     "genre": "short-stories",
     "language": "hr"
-  },
-  {
-    "id": 69347,
-    "title": "Drakula: angol regény",
-    "author": "Bram Stoker",
-    "genre": "horror-and-gothic",
-    "language": "hu"
-  },
-  {
-    "id": 1002613832,
-    "title": "Tʻoros Aghbar: Hayastani chambord",
-    "author": "Garegin Sruandzteantsʻ",
-    "genre": "travel",
-    "language": "hy"
   },
   {
     "id": 15949,
@@ -1076,13 +880,6 @@
     "author": "Jacob Christiaan Koningsberger",
     "genre": "science-and-nature",
     "language": "id"
-  },
-  {
-    "id": 15624,
-    "title": "Trisagio Quen Carcararag",
-    "author": "Justo Claudio Fojas",
-    "genre": "religion",
-    "language": "ilo"
   },
   {
     "id": 1018042909,
@@ -1106,32 +903,11 @@
     "language": "iro"
   },
   {
-    "id": 17025,
-    "title": "Sæfarinn (Ferðin kring um hnöttin neðansjávar)",
-    "author": "Jules Verne",
-    "genre": "adventure",
-    "language": "is"
-  },
-  {
-    "id": 38720,
-    "title": "L'amore che torna: romanzo",
-    "author": "Guido da Verona",
-    "genre": "romance",
-    "language": "it"
-  },
-  {
     "id": 27120,
     "title": "Litanaiit Liturgiillo attoraksat illagêktunut Labradoremẽtunut",
     "author": "Anonymous",
     "genre": "religion",
     "language": "iu"
-  },
-  {
-    "id": 34158,
-    "title": "入れかわった男",
-    "author": "E. Phillips Oppenheim",
-    "genre": "mystery-and-crime",
-    "language": "ja"
   },
   {
     "id": 1007565086,
@@ -1211,13 +987,6 @@
     "language": "mkh"
   },
   {
-    "id": 1042954400,
-    "title": "1930-സ്തവരത്നമാല - ഓടാട്ടിൽ കേശവമേനോൻ",
-    "author": "Odattil Kesavamenon",
-    "genre": "india-and-asia",
-    "language": "ml"
-  },
-  {
     "id": 1016765514,
     "title": "The New Testament of Our Lord and Saviour Jesus Christ",
     "author": "British and Foreign Bible Society",
@@ -1237,13 +1006,6 @@
     "author": "Léonce Richard",
     "genre": "india-and-asia",
     "language": "ms"
-  },
-  {
-    "id": 15309,
-    "title": "Rabinal-Achi: vepu Xahoh-tun u bi xahoh rech vae tinamit Rabinal",
-    "author": null,
-    "genre": "drama",
-    "language": "myn"
   },
   {
     "id": 1016856278,
@@ -1281,27 +1043,6 @@
     "language": "new"
   },
   {
-    "id": 25139,
-    "title": "De Vegetarische Keuken: Kookboek van den Nederlandschen Vegetariërsbond",
-    "author": "E. M. Valk-Heijnsdijk",
-    "genre": "food-and-cooking",
-    "language": "nl"
-  },
-  {
-    "id": 56863,
-    "title": "Onkel Toms Hytte",
-    "author": "Harriet Beecher Stowe",
-    "genre": "classics",
-    "language": "no"
-  },
-  {
-    "id": 17544,
-    "title": "Lou catounet gascoun",
-    "author": "Guillaume Ader",
-    "genre": "poetry",
-    "language": "oc"
-  },
-  {
     "id": 40466,
     "title": "A Short Compendium of the Catechism for the Indians: With the Approbation of the Rt. Rev. Frederic Baraga, Bishop of Saut Sainte Marie",
     "author": "Nicholas Louis Sifferath",
@@ -1314,34 +1055,6 @@
     "author": "B. C. Mazumdar",
     "genre": "india-and-asia",
     "language": "or"
-  },
-  {
-    "id": 1042461726,
-    "title": "الفلك المشحون باللؤلؤ المکنون",
-    "author": "ʿAbdüllaṭīf Rāzī",
-    "genre": "history",
-    "language": "ota"
-  },
-  {
-    "id": 1002321504,
-    "title": "The History of India, from the Earliest Period to the Close of Lord",
-    "author": "John Clark Marshman",
-    "genre": "history",
-    "language": "pa"
-  },
-  {
-    "id": 1016084317,
-    "title": "The Milindapañho: being dialogues between King Milinda and the Buddhist sage Nāgasena.",
-    "author": "Vilhelm Trenckner",
-    "genre": "india-and-asia",
-    "language": "pi"
-  },
-  {
-    "id": 1001515906,
-    "title": "Kongres, traktat i Polska",
-    "author": "Stanisław Kutrzeba",
-    "genre": "war-and-military",
-    "language": "pl"
   },
   {
     "id": 1016835314,
@@ -1358,13 +1071,6 @@
     "language": "pro"
   },
   {
-    "id": 25945,
-    "title": "Transviado",
-    "author": "Jaime de Magalhães Lima",
-    "genre": "romance",
-    "language": "pt"
-  },
-  {
     "id": 1015471721,
     "title": "Kalid-i Afghani",
     "author": "Thomas Patrick Hughes",
@@ -1372,25 +1078,11 @@
     "language": "pus"
   },
   {
-    "id": 1012171332,
-    "title": "Veli Krisana Rukamani ri: Rathora raja Prithi Raja ri kahi. Edited by L.P. Tessitori.",
-    "author": "Prthviraja Rathaura",
-    "genre": "india-and-asia",
-    "language": "raj"
-  },
-  {
     "id": 29470,
     "title": "Embéo e Majaró Lucas",
     "author": null,
     "genre": "religion",
     "language": "rmq"
-  },
-  {
-    "id": 1015731213,
-    "title": "Personalitatea, drepturile ei în artă și viață",
-    "author": "Felix Aderca",
-    "genre": "inspiration-and-self-improvement",
-    "language": "ro"
   },
   {
     "id": 1015467544,
@@ -1405,20 +1097,6 @@
     "author": "Simeon Caratsch",
     "genre": "poetry",
     "language": "roh"
-  },
-  {
-    "id": 1004108393,
-    "title": "English-Gipsy songs: In Rommany, with metrical English translations",
-    "author": "Charles Godfrey Leland",
-    "genre": "poetry",
-    "language": "rom"
-  },
-  {
-    "id": 37196,
-    "title": "Женское международное движение: Сборник статей",
-    "author": "Various",
-    "genre": "society-and-everyday-life",
-    "language": "ru"
   },
   {
     "id": 1012196178,
@@ -1470,27 +1148,6 @@
     "language": "sit"
   },
   {
-    "id": 1001533043,
-    "title": "Prielomy vo viere Komenského a Mickiewicza",
-    "author": "Jan Kvačala",
-    "genre": "biography",
-    "language": "sk"
-  },
-  {
-    "id": 1007197053,
-    "title": "Beneška Slovenija: prirodoznanski in zgodovinski opis.",
-    "author": "Simon Rutar",
-    "genre": "travel",
-    "language": "sl"
-  },
-  {
-    "id": 1024949019,
-    "title": "Expose Dr. G. I. Žatkoviča: byvšeho gubernatora Podkarpatskoj Rusi, o Podkarpatskoj Rusi",
-    "author": "Gregory Ignatius Zatkovich",
-    "genre": "law-and-politics",
-    "language": "sla"
-  },
-  {
     "id": 1002107366,
     "title": "Lappiske eventyr og sagn",
     "author": "J. Qvigstad",
@@ -1503,20 +1160,6 @@
     "author": "Branislav Nušić",
     "genre": "drama",
     "language": "sr"
-  },
-  {
-    "id": 1002450328,
-    "title": "Materials for a Sumerian Lexicon",
-    "author": "John Dyneley Prince",
-    "genre": "language-and-learning",
-    "language": "sux"
-  },
-  {
-    "id": 1015678333,
-    "title": "Skämtbilden och dess historia i konsten",
-    "author": "Carl Gustaf Johannes Laurin",
-    "genre": "comics-and-cartoons",
-    "language": "sv"
   },
   {
     "id": 1018080032,
@@ -1540,13 +1183,6 @@
     "language": "syr"
   },
   {
-    "id": 1037250661,
-    "title": "தமிழ் இலக்கியம் சங்க காலம்",
-    "author": "Ñā.cā. Turaicāmi piḷḷai",
-    "genre": "india-and-asia",
-    "language": "ta"
-  },
-  {
     "id": 1016097072,
     "title": "పార్వతీ పరిణయ నాటకం",
     "author": "చికలమర్తి లక్ష్మీ నరసింహం",
@@ -1566,13 +1202,6 @@
     "author": "Enno Littmann",
     "genre": "myths-and-folk-tales",
     "language": "tig"
-  },
-  {
-    "id": 17116,
-    "title": "Ang Liham ni Dr. Jose Rizal sa mga Kadalagahan sa Malolos, Bulakan",
-    "author": "José Rizal",
-    "genre": "letters-and-diaries",
-    "language": "tl"
   },
   {
     "id": 1015429836,
@@ -1603,25 +1232,11 @@
     "language": "uk"
   },
   {
-    "id": 1013809944,
-    "title": "امیر اللغات",
-    "author": "امیر احمد امیر مینائی",
-    "genre": "india-and-asia",
-    "language": "ur"
-  },
-  {
     "id": 1011806956,
     "title": "Z skeho listowanja Jana Arnota Smolerja: pinok k stawiznam sko-serbskich poahow",
     "author": "Josef Páta",
     "genre": "biography",
     "language": "wen"
-  },
-  {
-    "id": 1043291624,
-    "title": "ערצעהלונגען",
-    "author": "שלום אש",
-    "genre": "short-stories",
-    "language": "yi"
   },
   {
     "id": 23864,
@@ -1636,5 +1251,446 @@
     "author": "James Johnson",
     "genre": "poetry",
     "language": "zun"
+  },
+  {
+    "id": 1342,
+    "title": "Pride and Prejudice",
+    "author": "Jane Austen",
+    "genre": "romance",
+    "language": "en"
+  },
+  {
+    "id": 1010432709,
+    "title": "Братья Карамазовы",
+    "author": "Фёдор Михайлович Достоевский",
+    "genre": "mystery-and-crime",
+    "language": "fr"
+  },
+  {
+    "id": 1015675616,
+    "title": "Architectvra, vonn Ausstheijlung der fünff Seülen, vnd aller darausz fold̃er Kunst vnd Arbeit von Festern, Camin, Thürgerichten, Portalẽ, Bruñen vnd Epitaphiẽ",
+    "author": "Daniel Meyer",
+    "genre": "arts-and-music",
+    "language": "de"
+  },
+  {
+    "id": 1015371627,
+    "title": "Guida alla chimica: che suo mezzo conduce gl'affetionati alle operationi sopra ogni corpo misto animale, minerale, ò vegetabile : dichiarando come s'estraggono i toro sali, ogli, essenze, magisterij,…",
+    "author": "Carlo Lancillotti",
+    "genre": "inventions-and-machines",
+    "language": "it"
+  },
+  {
+    "id": 11940,
+    "title": "Seitsemän veljestä: kertomus",
+    "author": "Aleksis Kivi",
+    "genre": "classics",
+    "language": "fi"
+  },
+  {
+    "id": 1015474825,
+    "title": "Siguense dos coloquios de amores y otro de biẽ auenturança en el qual se trata en que cõsiste la bienauē turāça desta vida nueuamente compuestos",
+    "author": "Juan Sedeño",
+    "genre": "inspiration-and-self-improvement",
+    "language": "es"
+  },
+  {
+    "id": 1015963547,
+    "title": "Albumasar, De magnis [con]iunctionibus, anno[rum] reuolutio[n]ibus, ac eo[rum] profectionibus octo [con]tinẽs tractatus",
+    "author": "Abū Maʻshar",
+    "genre": "science-and-nature",
+    "language": "la"
+  },
+  {
+    "id": 68819,
+    "title": "Het leemen wagentje: Indisch tooneelspel uit Sanskṛt en Prākṛt in het Nederlandsch vertaald",
+    "author": "Sūdraka",
+    "genre": "drama",
+    "language": "nl"
+  },
+  {
+    "id": 1015678463,
+    "title": "Noticias do que he o achaque do bicho: diffiniçam do seu crestame[n]to, subimento corrupçaõ, sinaes, & cura atè, o quinto grao, ou intensaõ delle, suas differenças, & co[m]plicaçoẽs, com que se ajunta",
+    "author": "Miguel Dias Pimenta",
+    "genre": "health-and-medicine",
+    "language": "pt"
+  },
+  {
+    "id": 42286,
+    "title": "Álomvilág: Elbeszélések",
+    "author": "Zoltán Ambrus",
+    "genre": "science-fiction-and-fantasy",
+    "language": "hu"
+  },
+  {
+    "id": 1019760157,
+    "title": "The story of Pachai Ammal, the sick-nurse: Paccaiyammāḷ katai",
+    "author": "V. Krishnamachariar",
+    "genre": "health-and-medicine",
+    "language": "ta"
+  },
+  {
+    "id": 1015645081,
+    "title": "Viṣāl-i bārī",
+    "author": "Ralph Waldo Trine",
+    "genre": "inspiration-and-self-improvement",
+    "language": "ur"
+  },
+  {
+    "id": 1017856438,
+    "title": "Br̥hannighaṇṭuratnākara",
+    "author": "Śāligrāma Vaiśya",
+    "genre": "health-and-medicine",
+    "language": "sa"
+  },
+  {
+    "id": 1007861178,
+    "title": "För hundra år sen: skildringar och bref fraṅ revolutionsȧren 1809-1810, utgifna af Sam Clason och Carl af Petersens",
+    "author": "Samuel Clason",
+    "genre": "history",
+    "language": "sv"
+  },
+  {
+    "id": 1011176336,
+    "title": "Россия в мировой войне 1914-1915 г.г.",
+    "author": "I︠U︡. N. Danilov",
+    "genre": "war-and-military",
+    "language": "ru"
+  },
+  {
+    "id": 38220,
+    "title": "Ved Nytaarstid i Nøddebo Præstegaard",
+    "author": "C. Henrik Scharling",
+    "genre": "romance",
+    "language": "da"
+  },
+  {
+    "id": 37098,
+    "title": "Το κεφάλαιον: Περίληψις Παύλου Λαφάργκ, μετά προλόγου Β. Παρέτο",
+    "author": "Karl Marx",
+    "genre": "business-and-money",
+    "language": "el"
+  },
+  {
+    "id": 1005137437,
+    "title": "Dos familyen ḳokh-bukh",
+    "author": "H. Braun",
+    "genre": "food-and-cooking",
+    "language": "yi"
+  },
+  {
+    "id": 41325,
+    "title": "幽霊書店",
+    "author": "Christopher Morley",
+    "genre": "mystery-and-crime",
+    "language": "ja"
+  },
+  {
+    "id": 1015665697,
+    "title": "Seyāḥāt-i kübrá: armaġān-ı Süleymānī, bebārgāh-i Sulṭānī",
+    "author": "Süleymān Şükrī",
+    "genre": "travel",
+    "language": "ota"
+  },
+  {
+    "id": 34079,
+    "title": "Tajemnica Baskerville'ów: dziwne przygody Sherlocka Holmes",
+    "author": "Arthur Conan Doyle",
+    "genre": "mystery-and-crime",
+    "language": "pl"
+  },
+  {
+    "id": 1017603519,
+    "title": "Qiṣṣat Rūbinṣun Kurūzī",
+    "author": "Daniel Defoe",
+    "genre": "adventure",
+    "language": "ar"
+  },
+  {
+    "id": 17219,
+    "title": "La creació d'Eva i altres contes",
+    "author": "Josep Carner",
+    "genre": "short-stories",
+    "language": "ca"
+  },
+  {
+    "id": 1011584388,
+    "title": "Lamh-sgrìobhainn Mhic Rath",
+    "author": "Duncan MacRae",
+    "genre": "poetry",
+    "language": "gd"
+  },
+  {
+    "id": 53978,
+    "title": "Veien til Skjønhed, Sundhed og et Langt Liv",
+    "author": "Boyd Laynard",
+    "genre": "health-and-medicine",
+    "language": "no"
+  },
+  {
+    "id": 1015669788,
+    "title": "Siddhāntadarśanṃ",
+    "author": "Vyasa",
+    "genre": "philosophy",
+    "language": "hi"
+  },
+  {
+    "id": 1016901736,
+    "title": "Mḡa dakilaḡ Pilipino: o aḡ kaibigan nḡ mḡa nagaaral",
+    "author": "Jose N. Sevilla",
+    "genre": "biography",
+    "language": "tl"
+  },
+  {
+    "id": 79830,
+    "title": "Prátaí Ṁíċíl Ṫaiḋg",
+    "author": "Séamus Ó Dubhghaill",
+    "genre": "other",
+    "language": "ga"
+  },
+  {
+    "id": 1004558473,
+    "title": "Hanes Cymry America: a'u sefydliadau, eu heglwysi, a'u gweinidogion, eu cerddorion, eu beirdd a'u llenorion : yn nghyda thiroedd rhad y Llywodraeth a'r reilfyrdd, gyda phob cyfarwyddiadau rheidiol i…",
+    "author": "Thomas, R. D.",
+    "genre": "history",
+    "language": "cy"
+  },
+  {
+    "id": 1016324609,
+    "title": "Les simulachres & historiees faces de la mort, autant elegamme[n]t pourtraictes, que artificiellement imaginées",
+    "author": "Hans Holbein",
+    "genre": "sports-and-games",
+    "language": "frm"
+  },
+  {
+    "id": 19960,
+    "title": "Húsabætur á sveitabæjum: Uppdrættir og áætlanir",
+    "author": "Jón Sveinsson",
+    "genre": "arts-and-music",
+    "language": "is"
+  },
+  {
+    "id": 1015528140,
+    "title": "Sāṅkhyadarśanam",
+    "author": "Kapila",
+    "genre": "philosophy",
+    "language": "bn"
+  },
+  {
+    "id": 79282,
+    "title": "Ruth: stik yn twa útkomsten",
+    "author": "Douwe Kalma",
+    "genre": "drama",
+    "language": "fy"
+  },
+  {
+    "id": 1005632830,
+    "title": "Miftāḥ al-tavārīkh",
+    "author": "Thomas William Beale",
+    "genre": "biography",
+    "language": "fa"
+  },
+  {
+    "id": 1000393449,
+    "title": "The Atthasālinī: Buddhaghosa's commentary on the Dhammasangaṇī.",
+    "author": "Buddhaghosa.",
+    "genre": "india-and-asia",
+    "language": "pi"
+  },
+  {
+    "id": 1019088865,
+    "title": "Domnia Regelui Carol I: fapte, cuvântări, documente",
+    "author": "Carol I King of Romania",
+    "genre": "letters-and-diaries",
+    "language": "ro"
+  },
+  {
+    "id": 42302,
+    "title": "Digters uit Suid-Afrika: Bloemlesing uit die poësie van die Twede Afrikaanse-Taalbeweging",
+    "author": "Jan F. E. Celliers",
+    "genre": "poetry",
+    "language": "af"
+  },
+  {
+    "id": 1018081865,
+    "title": "Der mittelenglische Versroman über Richard Löwenherz",
+    "author": "Karl Brunner",
+    "genre": "novels-and-stories",
+    "language": "enm"
+  },
+  {
+    "id": 1005800625,
+    "title": "Ěndardzak baṛaran: tachkerēn hayerēn",
+    "author": "Mihran Abikean",
+    "genre": "language-and-learning",
+    "language": "hy"
+  },
+  {
+    "id": 1007749414,
+    "title": "Le roman de Robert le Diable: en vers du XIIIe siècle",
+    "author": "Robert I Duke of Normandy",
+    "genre": "novels-and-stories",
+    "language": "fro"
+  },
+  {
+    "id": 1043318536,
+    "title": "Rayathāng sadet phrarātchadamnœ̄n praphāt prathēt Yurōp Rattanakōsin Sok 116. lēm 1.",
+    "author": "Phrayā Sīsahathēp (Seng)",
+    "genre": "travel",
+    "language": "th"
+  },
+  {
+    "id": 1042954389,
+    "title": "സുറിയാനി സഭാ മാസിക - 1929 - 1104 മീനം, മേടം - വാല്യം 3 ലക്കം 8, 9",
+    "author": "Malankara Orthodox Syrian Church",
+    "genre": "religion",
+    "language": "ml"
+  },
+  {
+    "id": 34126,
+    "title": "Za narodov blagor: Komedija v štirih dejanjih",
+    "author": "Ivan Cankar",
+    "genre": "drama",
+    "language": "sl"
+  },
+  {
+    "id": 1015656918,
+    "title": "Die El-Amarna-Tafeln: mit Einleitung und Erläuterungen",
+    "author": "Jörgen A. Knudtzon",
+    "genre": "language-and-learning",
+    "language": "akk"
+  },
+  {
+    "id": 1001436947,
+    "title": "Syrische rechtsbücher",
+    "author": "Eduard Sachau",
+    "genre": "essays-and-magazines",
+    "language": "syr"
+  },
+  {
+    "id": 1004596704,
+    "title": "Abhidhānarājendraḥ",
+    "author": "Vijayarājendrasūri",
+    "genre": "india-and-asia",
+    "language": "pra"
+  },
+  {
+    "id": 16190,
+    "title": "La Divina Comèdia: Complete English title is Dante's Divine Comedy, Complete",
+    "author": "Dante Alighieri",
+    "genre": "poetry",
+    "language": "fur"
+  },
+  {
+    "id": 1015737782,
+    "title": "Ka titc Jezos .: Vie de notre-seigneur Jésus-Christ",
+    "author": "Jean Claude Mathevet",
+    "genre": "language-and-learning",
+    "language": "alg"
+  },
+  {
+    "id": 1001552213,
+    "title": "Sumerische Lesestücke: Schrifttafel, Trilingue Listen, Syllabare, Paradigmen, Bilingue Texte mit Analyse, Kurze Grammatik.",
+    "author": "Fritz Hommel",
+    "genre": "language-and-learning",
+    "language": "sux"
+  },
+  {
+    "id": 1016447022,
+    "title": "Huehuetlahtolli, que contiene las plàticas que los padres y madres hicieron á sus hijos y á sus hijas, y los señores á sus vasallos, todas llenas de doctrina moral y politica",
+    "author": "Juan Bautista fray",
+    "genre": "language-and-learning",
+    "language": "nah"
+  },
+  {
+    "id": 1018090311,
+    "title": "Slovenské bájeslovie",
+    "author": "Viliam Paulíny-Tóth",
+    "genre": "myths-and-folk-tales",
+    "language": "sk"
+  },
+  {
+    "id": 1017016403,
+    "title": "[Diccionario de Motul, maya español]",
+    "author": "Antonio de Ciudad Real",
+    "genre": "language-and-learning",
+    "language": "myn"
+  },
+  {
+    "id": 1015514170,
+    "title": "Aṅgrezi rāja wicca prajā de dukha di kahaṇī",
+    "author": "Hindustan Gadar Office",
+    "genre": "history",
+    "language": "pa"
+  },
+  {
+    "id": 1007863534,
+    "title": "Pag sam jon zang",
+    "author": "Sumpa Khan-po Yeçe Pal Jor",
+    "genre": "india-and-asia",
+    "language": "bo"
+  },
+  {
+    "id": 1006035722,
+    "title": "A dictionary of the Targumim, the Talmud Babli and Yerushalmi, and the Midrashic literature: Volume II, ת-ל",
+    "author": "Marcus Jastrow",
+    "genre": "language-and-learning",
+    "language": "arc"
+  },
+  {
+    "id": 1013796603,
+    "title": "Vacanika Rathòra Ratana Singhaji ri Mahesadasòta ri",
+    "author": "Khiiy Jag fl. 1658",
+    "genre": "india-and-asia",
+    "language": "raj"
+  },
+  {
+    "id": 1007240114,
+    "title": "Iz istorīi russkago romana i povi͡e︡sti ; materialy po biblīografīi, istorīi i teorīi russkago romana",
+    "author": "V. V. Sipovskīĭ",
+    "genre": "novels-and-stories",
+    "language": "sla"
+  },
+  {
+    "id": 1010706250,
+    "title": "Gijig-Anang Mekateokonaie, S.J. o gagikwewinan",
+    "author": "Gaston André Artus",
+    "genre": "language-and-learning",
+    "language": "oji"
+  },
+  {
+    "id": 15548,
+    "title": "Novena nga Pagdaydayao Quen Aputayo á Jesus Nazareno",
+    "author": null,
+    "genre": "religion",
+    "language": "ilo"
+  },
+  {
+    "id": 1015925721,
+    "title": "Les quatre saisons; ou, Les géorgiques patoises: Poëme",
+    "author": "Jean-Claude Peyrot",
+    "genre": "poetry",
+    "language": "oc"
+  },
+  {
+    "id": 1000963341,
+    "title": "Les Enfants Terribles",
+    "author": "Jean Cocteau",
+    "genre": "novels-and-stories",
+    "language": "rom"
+  },
+  {
+    "id": 1013691477,
+    "title": "Abraham Lincoln toni kin, qa Aesop tawoyake kin",
+    "author": "James Garvie",
+    "genre": "language-and-learning",
+    "language": "dak"
+  },
+  {
+    "id": 1011954411,
+    "title": "Des Dülkener Fiedlers Liederbuch: Anhang: Ruyter-Liedekens (1870-71)",
+    "author": "Hans Zurmühlen",
+    "genre": "poetry",
+    "language": "gem"
   }
 ]

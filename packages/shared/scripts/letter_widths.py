@@ -16,7 +16,7 @@ FONTS = {
     "almendra": "Almendra:wght@700",
     "baloo": "Baloo+2:wght@800",
     "bangers": "Bangers",
-    "bodoni": "Bodoni+Moda:opsz,wght@28,700",
+    "bodoni": "Bodoni+Moda:wght@700",
     "cinzel": "Cinzel:wght@600",
     "cormorant": "Cormorant+Infant:ital,wght@1,600",
     "dmSerif": "DM+Serif+Display",
