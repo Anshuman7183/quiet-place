@@ -355,6 +355,7 @@ def refresh(db: Connection) -> None:
     db.execute("select public.refresh_search_tables()")
     db.execute("select public.refresh_common_words()")
     db.execute("select public.refresh_writers()")
+    db.execute("select public.refresh_editions()")  # the lists after it use them
     db.execute("select public.refresh_most_read_books()")
     db.execute("select public.refresh_most_read_by_kind()")
     db.execute(SAVE_COUNTS)

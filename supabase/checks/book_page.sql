@@ -36,7 +36,7 @@ begin
   assert pg_temp.ids(public.most_read_of_kind('poetry', 'en', 2)) = '{4}', 'a second genre does not count';
   assert public.most_read_of_kind('nonsense', 'en') = '[]', 'an unknown genre finds books';
   assert public.most_read_of_kind('drama', 'en') -> 3 = '{"id": 5, "title": "Play without years",
-    "authors": ["Clara (editor)"], "language": "en", "primary_genre": "drama"}', 'a card has another form';
+    "authors": ["Clara (editor)"], "language": "en", "primary_genre": "drama", "editions": 1}', 'a card has another form';
   assert pg_temp.ids(public.more_by(1, 1)) = '{2}', 'more by Anna is wrong';
   assert public.more_by(1, 2) -> 0 ->> 'title' = 'First play', 'the book itself is there';
   assert public.more_by(999, 1) = '[]', 'nobody has books';

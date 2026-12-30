@@ -11,12 +11,13 @@ begin
     assert (select relrowsecurity from pg_class where oid = ('public.' || t)::regclass),
       t || ': row-level security is off';
 
-    -- The public roles hold no right except SELECT, and none on pipeline_runs.
+    -- The public roles hold no right except SELECT, and none on two tables.
     foreach r in array array['anon', 'authenticated'] loop
       assert not has_table_privilege(r, 'public.' || t,
         'INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER'),
         r || ' can change ' || t;
-      assert has_table_privilege(r, 'public.' || t, 'SELECT') = (t <> 'pipeline_runs'),
+      assert has_table_privilege(r, 'public.' || t, 'SELECT') 
+        = (t not in ('pipeline_runs', 'questions_for_google')),
         r || ' has the wrong read access on ' || t;
     end loop;
   end loop;
@@ -37,6 +38,7 @@ insert into public.book_filters (genres, book_id, popularity, has_summary, langu
 insert into public.book_search
   select id, setweight(to_tsvector('english', 'frankenstein test person'), 'A') from public.books;
 select public.refresh_search_tables();
+select public.refresh_editions();
 select public.refresh_most_read_books();
 select public.refresh_most_read_by_kind();
 insert into public.pipeline_runs (name) values ('test');
@@ -59,6 +61,10 @@ begin
     'anon cannot ask for adult books';
   assert public.suggest_books('franken') -> 0 ->> 'title' = 'Frankenstein',
     'anon gets no suggestions';
+  assert public.search_books('frankenstein') -> 'books' -> 0 ->> 'editions' = '3',
+    'anon cannot search with editions';
+  assert public.surprise() between 1 and 3, 'anon gets no surprise';
+  assert public.may_ask_google(), 'anon cannot count a question for Google';
   assert public.open_book(1) ->> 'title' = 'Frankenstein', 'anon cannot open a book';
   assert public.read_book(1) ->> 'title' = 'Frankenstein', 'anon cannot read the page of a book';
   begin
@@ -79,6 +85,16 @@ begin
   begin
     perform public.refresh_writers();
     raise exception 'anon can change the writers';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.refresh_editions();
+    raise exception 'anon can change the editions';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from public.questions_for_google;
+    raise exception 'anon can read the questions for Google';
   exception when insufficient_privilege then null;
   end;
   begin
