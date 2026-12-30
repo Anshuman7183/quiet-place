@@ -246,6 +246,7 @@ jobs:
         run: |
           bash supabase/checks/prepare.sh
           time bash supabase/checks/copy_live.sh
+          LIVE_DB_URL=postgresql://postgres@localhost/postgres bash supabase/checks/save_for_undo.sh
           psql --quiet --file supabase/checks/sizes.sql
           cd pipeline
           time uv run --locked quiet-place-pipeline catalogue-corrections
@@ -272,6 +273,11 @@ jobs:
             new-rules.csv
           retention-days: 7
 
+      - name: Save what an undo would need
+        if: env.LIVE == 'true' && env.CORRECTIONS == 'true'
+        env:
+          LIVE_DB_URL: ${{ secrets.PIPELINE_DB_URL }}
+        run: bash supabase/checks/save_for_undo.sh
       - name: Load the live database
         if: env.LIVE == 'true'
         working-directory: pipeline
@@ -290,6 +296,16 @@ jobs:
           else
             uv run --locked quiet-place-pipeline catalogue --data ../data
           fi
+      # Also if the load failed half-way.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && env.LIVE == 'true' && env.CORRECTIONS == 'true'
+        with:
+          name: live-corrections
+          path: |
+            undo
+            pipeline/corrections.csv
+            pipeline/new-rules.csv
+          retention-days: 90
       - name: Show the size of the live database
         if: env.LIVE == 'true'
         env:
