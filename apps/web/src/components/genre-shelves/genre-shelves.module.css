@@ -1,0 +1,57 @@
+/* One book for each genre. The thicker it is, the more books the genre has. */
+.shelf {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 370px;
+  margin: 0;
+  padding: 30px 0 0;
+  position: relative;
+  overflow: auto hidden;
+  border-bottom: 12px solid var(--shelf);
+  list-style: none;
+  scrollbar-width: thin;
+}
+.genre {
+  flex: var(--share) 0 calc(44px + var(--share) * 0.5px);
+  height: var(--part);
+}
+.genre a {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 0 14px;
+  border-radius: 3px 3px 0 0;
+  background: var(--back);
+  box-shadow:
+    inset 7px 0 9px -7px #fff7,
+    inset -8px 0 10px -6px #0006;
+  color: var(--letters);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.45s var(--ease-quiet);
+}
+.genre a:hover,
+.genre a:focus-visible {
+  transform: translateY(-22px);
+}
+.name {
+  writing-mode: vertical-rl;
+  text-orientation: sideways;
+  rotate: 180deg;
+  font: 500 18px / 1.1 var(--font-read);
+}
+.count {
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 800px) {
+  .shelf {
+    height: 330px;
+  }
+  .genre {
+    flex-grow: 0;
+  }
+}

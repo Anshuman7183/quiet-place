@@ -10,8 +10,10 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: '*',
       allow: '/',
       disallow: [
-        '/catalogue?', // with search words or filters, but not the plain page
-        '/book/', // until these pages are cached, in Stage 4
+        '/browse?', // with search words or filters, but not the plain page
+        '/catalogue?', // the old address of the same page
+        '/api/',
+        '/book/', // until the limits are checked, later in Stage 4
       ],
     },
   }

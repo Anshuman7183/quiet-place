@@ -1,0 +1,164 @@
+/* Books that stand on a shelf with their backs to the reader. */
+.shelf {
+  --high: 300px; /* the highest book */
+  --lift: 30px; /* the room above it */
+  --board: 12px;
+}
+@media (max-width: 800px) {
+  .shelf {
+    --high: 236px;
+  }
+}
+
+.row,
+.rows {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  margin: 0;
+  padding: var(--lift) 4px 0;
+  list-style: none;
+}
+.row {
+  position: relative;
+  overflow: auto hidden;
+  border-bottom: var(--board) solid var(--shelf);
+  scrollbar-width: none;
+}
+/* Several shelves. The boards are painted behind the books. At the right there is
+   room for the book that is taken out. */
+.rows {
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding: 0 calc(var(--high) * 0.62) 0 4px;
+  background: repeating-linear-gradient(
+    #0000 0 calc(var(--high) + var(--lift)),
+    var(--shelf) 0 calc(var(--high) + var(--lift) + var(--board))
+  );
+}
+.rows .book {
+  margin-top: calc(var(--lift) + var(--high) - var(--height));
+  margin-bottom: var(--board);
+}
+
+.book {
+  --height: calc(var(--high) * var(--part));
+  --width: calc(var(--height) * 2 / 3); /* of its cover */
+  position: relative;
+  flex: none;
+  width: var(--thick);
+  height: var(--height);
+  transition: transform 0.65s var(--ease-quiet);
+}
+/* The books behind the one that is out make room for it. */
+.moved {
+  transform: translateX(var(--room));
+}
+.out {
+  z-index: 2;
+  transform: translateX(10px);
+}
+
+.link {
+  display: block;
+  height: 100%;
+  perspective: 1500px;
+}
+.body {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 100% 50%;
+  transition: transform 0.65s var(--ease-quiet);
+}
+.link:hover .body,
+.link:focus-visible .body {
+  transform: translateY(-14px);
+}
+.out .body.body {
+  transform: translateX(calc(var(--thick) * -0.5)) rotateY(-70deg);
+}
+
+.back {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 16px 0 12px;
+  border-radius: 3px 3px 0 0;
+  background: var(--back);
+  box-shadow:
+    inset 7px 0 9px -7px #fff7,
+    inset -8px 0 10px -6px #0006;
+  color: var(--letters);
+}
+.back::before,
+.back::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: var(--band);
+}
+.back::before {
+  top: 7px;
+}
+.back::after {
+  bottom: 46px;
+}
+.title {
+  writing-mode: vertical-rl;
+  text-orientation: sideways;
+  rotate: 180deg;
+  text-align: right;
+}
+.line {
+  display: block;
+  white-space: nowrap;
+}
+.dot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--band);
+}
+
+/* The cover stands at a right angle to the back. */
+.front {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: var(--width);
+  height: 100%;
+  overflow: hidden;
+  border-radius: 0 4px 4px 0;
+  background: var(--back);
+  transform: rotateY(90deg);
+  transform-origin: 0 50%;
+}
+
+.words {
+  display: flex;
+  min-height: 132px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-top: 24px;
+}
+.isLow {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--page);
+  padding: 14px 18px;
+  box-shadow: 0 18px 50px -20px #0009;
+}

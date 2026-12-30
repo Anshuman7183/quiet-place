@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest'
+import {
+  languageName,
+  languageTag,
+  lifeYears,
+  readingPlace,
+  shortCount,
+} from './names'
+
+describe('readingPlace', () => {
+  it('links to the place that has the book', () => {
+    expect(readingPlace({ id: 1342, scan_id: null }).address).toBe(
+      'https://www.gutenberg.org/ebooks/1342',
+    )
+    expect(readingPlace({ id: 1000000007, scan_id: 'moon00grey' })).toEqual({
+      name: 'Internet Archive',
+      address: 'https://archive.org/details/moon00grey',
+    })
+  })
+})
+
+describe('lifeYears', () => {
+  it('says only what is known', () => {
+    expect(lifeYears(1775, 1817)).toBe('1775 to 1817')
+    expect(lifeYears(-70, -19)).toBe('70 BC to 19 BC')
+    expect(lifeYears(1850, null)).toBe('born 1850')
+    expect(lifeYears(null, null)).toBe('')
+  })
+})
+
+describe('languageName', () => {
+  it('names known codes and keeps the rest', () => {
+    expect(languageName('fr')).toBe('French')
+    expect(languageName('pra')).toBe('Prakrit')
+    expect(languageName('!!')).toBe('!!')
+  })
+
+  // The codes in the catalogue that Intl doesn't know, on 30 December 2026.
+  it.each(
+    'alg fiu gem inc ine iro map mkh myn nah nai pra rmq roa sem sit sla smi wen'.split(
+      ' ',
+    ),
+  )('has a name for %s', (code) => {
+    expect(languageName(code)).toMatch(/^[A-Z][a-z]/)
+  })
+})
+
+describe('languageTag', () => {
+  it('gives the code that browsers know', () => {
+    expect(languageTag('fr')).toBe('fr')
+    expect(languageTag('chu')).toBe('cu')
+    expect(languageTag('!!')).toBeUndefined()
+  })
+})
+
+describe('shortCount', () => {
+  it.each([
+    [240, '240'],
+    [9692, '9.7k'],
+    [9999, '10k'],
+    [35_089, '35k'],
+  ])('%i becomes %s', (value, short) => {
+    expect(shortCount(value)).toBe(short)
+  })
+})

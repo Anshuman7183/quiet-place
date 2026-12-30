@@ -30,7 +30,7 @@
   box-shadow: 0 12px 18px -8px #0007;
 }
 .shelf > * {
-  flex: 0 0 clamp(112px, 12.4vw, 184px);
+  flex: 0 0 max(112px, 12.4vw); /* 8 on a shelf reach across every window */
 }
 .shelf:nth-child(2) {
   margin-left: -90px;
@@ -103,8 +103,31 @@
   padding: 130px var(--spacing-gutter) clamp(40px, 8vh, 96px);
   pointer-events: none;
 }
-.words > * {
+/* The covers behind the words are dimmed as far as the words reach, on every
+   screen. The edge is so soft that it doesn't look like a box. */
+.words > div {
+  position: relative;
+  width: fit-content;
+}
+.words > div::before {
+  content: '';
+  position: absolute;
+  inset: -70px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--room) 84%, #0000);
+  filter: blur(40px);
+}
+.words > div > * {
   pointer-events: auto;
+}
+/* While the suggestions are open, the headline behind them steps back. */
+.words h1,
+.words h1 + p {
+  transition: opacity 0.25s;
+}
+.words:has([data-searching]) h1,
+.words:has([data-searching]) h1 + p {
+  opacity: 0.12;
 }
 
 .hold {

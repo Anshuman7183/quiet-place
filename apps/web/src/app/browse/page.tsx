@@ -1,0 +1,215 @@
+import type { Genre, SearchAnswer } from '@quiet-place/shared'
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { Suspense } from 'react'
+import { BookCard, type ListedBook } from '@/components/book-card'
+import { Browse } from '@/components/browse'
+import { BooksOnShelf } from '@/components/shelf'
+import { shelfBooks } from '@/components/shelf/shelf-books'
+import { browseLink, pageCount, parseSearch, type Search } from '@/lib/browse'
+import { readGenres, readSummaries, searchCatalogue } from '@/lib/catalogue'
+import { count, languageName } from '@/lib/names'
+
+export const metadata: Metadata = { title: 'Browse · Quiet Place' }
+
+export default function BrowsePage({ searchParams }: PageProps<'/browse'>) {
+  return (
+    <main className="mx-auto w-full max-w-[calc(77.5rem+2*var(--spacing-gutter))] px-gutter pt-11 pb-band">
+      <Suspense fallback={<Waiting />}>
+        <Results params={searchParams} />
+      </Suspense>
+    </main>
+  )
+}
+
+async function Results(props: {
+  params: PageProps<'/browse'>['searchParams']
+}) {
+  const search = parseSearch(await props.params)
+  const loaded = await Promise.all([
+    readGenres(),
+    searchCatalogue(search),
+  ]).catch(() => null)
+  const [genres, answer] = loaded ?? []
+  if (!genres || !answer) return <NoAnswer again={browseLink(search, search)} />
+  const languages = [
+    ...Object.keys(answer.counts.languages ?? {}),
+    ...search.languages,
+  ].map((code) => [code, languageName(code)] as const)
+  return (
+    <>
+      <h1 className="text-title">{titleOf(search, genres)}</h1>
+      <Browse
+        search={search}
+        counts={answer.counts}
+        genres={genres}
+        languageNames={Object.fromEntries(languages)}
+      >
+        <Books search={search} answer={answer} />
+      </Browse>
+    </>
+  )
+}
+
+function titleOf(search: Search, genres: Genre[]): string {
+  const [genre, language] = [search.genres, search.languages].map((list) =>
+    list.length === 1 ? list[0] : undefined,
+  )
+  const name = genres.find(({ id }) => id === genre)?.name
+  if (name) return language ? `${name} in ${languageName(language)}` : name
+  if (language) return `Books in ${languageName(language)}`
+  return search.famous ? 'Famous books' : 'Browse'
+}
+
+async function Books(props: { search: Search; answer: SearchAnswer }) {
+  const { search, answer } = props
+  const { books, total, similar } = answer
+  if (total === 0) return <NothingFound search={search} />
+  // Exact matches come first, then books with nearly the same words.
+  const exact = books.filter((book) => !book.is_similar)
+  const nearly = books.filter((book) => book.is_similar)
+  const exactTotal = total - similar
+  return (
+    <section aria-label="Books">
+      <p role="status" className="text-soft">
+        {exactTotal > 0
+          ? `${count(exactTotal)} ${exactTotal === 1 ? 'book' : 'books'}`
+          : 'No exact match. Did you mean:'}
+      </p>
+      <BookList search={search} books={exact} />
+      {exactTotal > 0 && nearly.length > 0 && (
+        <h2 className="mt-12 font-read text-2xl font-light">
+          Books with a similar word
+        </h2>
+      )}
+      <BookList search={search} books={nearly} />
+      <Pages search={search} total={total} />
+    </section>
+  )
+}
+
+async function BookList(props: { search: Search; books: ListedBook[] }) {
+  const { search, books } = props
+  if (books.length === 0) return null
+  if (search.view === 'shelf') {
+    const summaries = await readSummaries(books.map(({ id }) => id))
+    return (
+      <BooksOnShelf
+        // A new shelf for new books, so nothing stays taken out.
+        key={browseLink(search, search)}
+        books={shelfBooks(books, summaries)}
+        hasRows
+      />
+    )
+  }
+  return (
+    // 20 books at a time, so every row is full.
+    <ul className="mt-5 grid grid-cols-2 gap-x-[clamp(16px,2.4vw,32px)] gap-y-9 sm:grid-cols-4 lg:grid-cols-5">
+      {books.map((book) => (
+        <li key={book.id}>
+          <BookCard book={book} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Pages({ search, total }: { search: Search; total: number }) {
+  const last = pageCount(search, total)
+  if (last <= 1) return null
+  const { page } = search
+  const link = (to: number, words: string) => (
+    <Link
+      href={browseLink(search, { page: to })}
+      prefetch={false}
+      className="button"
+    >
+      {words}
+    </Link>
+  )
+  return (
+    <nav
+      aria-label="Pages"
+      className="mt-12 flex flex-wrap items-center gap-x-5 gap-y-3"
+    >
+      {page > 1 && link(page - 1, 'Previous')}
+      <span className="text-soft">
+        Page {count(page)} of {count(last)}
+      </span>
+      {page < last && link(page + 1, 'Next')}
+    </nav>
+  )
+}
+
+function NothingFound({ search }: { search: Search }) {
+  const onlyWords = browseLink(parseSearch({}), { query: search.query })
+  const hasFilters = browseLink(search, { sort: 'best' }) !== onlyWords
+  return (
+    <section aria-label="Books" className="py-11">
+      <p role="status" className="font-read text-2xl leading-snug font-light">
+        {search.query
+          ? `We found no book for “${search.query}”.`
+          : 'No book fits all these filters.'}
+      </p>
+      <p className="mt-3 max-w-[60ch] text-soft">
+        {search.query
+          ? 'We only have books that are free to read. Many well-known books are still under copyright, so they are not here.'
+          : 'Take one of them away to see more.'}
+      </p>
+      <p className="mt-6 flex flex-wrap gap-3">
+        {hasFilters && search.query && (
+          <Link href={onlyWords} prefetch={false} className="button">
+            Search without filters
+          </Link>
+        )}
+        <Link href="/browse" prefetch={false} className="button">
+          See all books
+        </Link>
+      </p>
+    </section>
+  )
+}
+
+function NoAnswer({ again }: { again: string }) {
+  return (
+    <>
+      <h1 className="text-title">Browse</h1>
+      <p className="mt-6 max-w-[50ch] text-lead">
+        The catalogue is not answering right now. It is usually back within a
+        minute.
+      </p>
+      <p className="mt-6 flex flex-wrap gap-3">
+        {/* A normal link, because it must really ask again. */}
+        <a href={again} className="button button-full">
+          Try again
+        </a>
+        <Link href="/status" className="button">
+          See the status
+        </Link>
+      </p>
+    </>
+  )
+}
+
+/** Grey books, until the real ones are here. */
+function Waiting() {
+  return (
+    <div role="status">
+      <h1 className="text-title">Browse</h1>
+      <span className="sr-only">Looking for books</span>
+      <div aria-hidden className="mt-6.5 h-12 rounded-xl bg-mist" />
+      <div aria-hidden className="mt-4.5 h-11 rounded-full bg-mist" />
+      <div aria-hidden className="mt-9 h-12 rounded-[14px] bg-mist" />
+      <div
+        aria-hidden
+        className="mt-14 grid grid-cols-2 gap-x-[clamp(16px,2.4vw,32px)] gap-y-9 sm:grid-cols-4 lg:grid-cols-5"
+      >
+        {Array.from({ length: 10 }, (_, index) => (
+          <div key={index} className="pb-16">
+            <div className="aspect-2/3 rounded-[2px_5px_5px_2px] bg-mist" />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}

@@ -1,15 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { parseSearch } from './browse'
 import {
-  hasNextPage,
-  languageName,
-  languageTag,
-  lifeYears,
-  parseSearch,
   readBook,
+  readMostRead,
   readStats,
-  readingPlace,
+  readSummaries,
   searchCatalogue,
-  searchLink,
 } from './catalogue'
 
 const fetchMock = vi.fn<typeof fetch>()
@@ -26,63 +22,6 @@ afterEach(() => {
   fetchMock.mockReset()
 })
 
-describe('parseSearch', () => {
-  it('reads every part of the address', () => {
-    expect(
-      parseSearch({
-        q: ' tagore ',
-        genre: ['poetry', 'drama'],
-        language: 'en',
-        lived: '1800s',
-        printed: ['1700s', '1700s'],
-        place: 'archive',
-        ease: 'easy',
-        summary: 'yes',
-        famous: 'yes',
-        sort: 'oldest',
-        page: '3',
-      }),
-    ).toEqual({
-      query: 'tagore',
-      genres: ['poetry', 'drama'],
-      languages: ['en'],
-      lived: ['1800s'],
-      printed: ['1700s'],
-      places: ['archive'],
-      ease: ['easy'],
-      summary: true,
-      famous: true,
-      sort: 'oldest',
-      page: 3,
-    })
-  })
-
-  it('ignores options that do not exist', () => {
-    const search = parseSearch({
-      genre: ['poetry},{', 'x'.repeat(50)],
-      lived: '2500s',
-      place: 'constructor',
-      sort: 'random',
-    })
-    expect(searchLink(search, 1)).toBe('/catalogue?')
-  })
-
-  it('still understands old links', () => {
-    expect(parseSearch({ readable: 'yes' }).places).toEqual(['quiet-place'])
-  })
-
-  it.each(['0', '-1', '1.5', 'x', '501', undefined])(
-    'treats page %s as page 1',
-    (page) => {
-      expect(parseSearch({ page }).page).toBe(1)
-    },
-  )
-
-  it('shortens a very long search', () => {
-    expect(parseSearch({ q: 'a'.repeat(5000) }).query).toHaveLength(100)
-  })
-})
-
 const answer = { total: 0, similar: 0, counts: {}, books: [] }
 
 describe('searchCatalogue', () => {
@@ -91,7 +30,7 @@ describe('searchCatalogue', () => {
     const search = parseSearch({ q: 'jane & co', genre: ['romance', 'drama'] })
     expect(await searchCatalogue(search)).toEqual(answer)
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      'https://db.test/rest/v1/rpc/search_catalogue?query=jane+%26+co&sort=best&page=1&genres=%7Bromance%2Cdrama%7D',
+      'https://db.test/rest/v1/rpc/search_catalogue?query=jane+%26+co&sort=best&genres=%7Bromance%2Cdrama%7D&page=1',
     )
   })
 
@@ -101,6 +40,48 @@ describe('searchCatalogue', () => {
     await searchCatalogue(parseSearch({ language: 'fr' }))
     expect(fetchMock.mock.calls[0]?.[0]).toContain('query=&')
     expect(fetchMock.mock.calls[0]?.[0]).toContain('languages=%7Bfr%7D')
+  })
+
+  it('shows the most read books if there are no words', async () => {
+    fetchMock.mockResolvedValue(Response.json(answer))
+    await searchCatalogue(parseSearch({}))
+    expect(fetchMock.mock.calls[0]?.[0]).toContain('sort=most-read')
+  })
+
+  it('fills a shelf with two pages', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(Response.json(answer)))
+    await searchCatalogue(parseSearch({ view: 'shelf', page: '2' }))
+    expect(
+      fetchMock.mock.calls.map(
+        ([address]) => /&page=\d+/.exec(String(address))?.[0],
+      ),
+    ).toEqual(['&page=3', '&page=4'])
+  })
+
+  it('shows a book for adults only after a search with words', async () => {
+    const book = (id: number) => ({
+      id,
+      title: 'A title',
+      authors: [],
+      language: 'en',
+      primary_genre: null,
+      host_status: 'link_only',
+      source: 'gutenberg',
+      scan_id: null,
+      print_year: null,
+      popularity: 1,
+      is_similar: false,
+    })
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(
+        Response.json({ ...answer, books: [31284, 25305, 1342].map(book) }),
+      ),
+    )
+    const ids = async (params: Record<string, string>) =>
+      (await searchCatalogue(parseSearch(params)))?.books.map(({ id }) => id)
+    expect(await ids({})).toEqual([1342])
+    expect(await ids({ q: 'title' })).toEqual([25305, 1342])
+    expect((await readMostRead({})).map(({ id }) => id)).toEqual([1342])
   })
 
   it('fails loudly when the database refuses', async () => {
@@ -133,60 +114,16 @@ describe('readStats', () => {
   })
 })
 
-describe('searchLink', () => {
-  it('keeps the filters', () => {
-    const search = parseSearch({
-      q: 'sea',
-      language: ['fr', 'de'],
-      sort: 'title',
-    })
-    expect(searchLink(search, 2)).toBe(
-      '/catalogue?q=sea&language=fr&language=de&sort=title&page=2',
+describe('readSummaries', () => {
+  it('leaves out books without one', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([
+        { id: 1, summary: 'A whale.', summary_source: 'open_library' },
+        { id: 2, summary: null, summary_source: null },
+      ]),
     )
-  })
-})
-
-describe('hasNextPage', () => {
-  it('stops after the last book', () => {
-    const search = parseSearch({ page: '2' })
-    expect(hasNextPage(search, 41)).toBe(true)
-    expect(hasNextPage(search, 40)).toBe(false)
-  })
-})
-
-describe('readingPlace', () => {
-  it('links to the place that has the book', () => {
-    expect(readingPlace({ id: 1342, scan_id: null }).address).toBe(
-      'https://www.gutenberg.org/ebooks/1342',
+    expect(await readSummaries([1, 2])).toEqual(
+      new Map([[1, { text: 'A whale.', source: 'open_library' }]]),
     )
-    expect(readingPlace({ id: 1000000007, scan_id: 'moon00grey' })).toEqual({
-      name: 'Internet Archive',
-      address: 'https://archive.org/details/moon00grey',
-    })
-  })
-})
-
-describe('lifeYears', () => {
-  it('says only what is known', () => {
-    expect(lifeYears(1775, 1817)).toBe('1775 to 1817')
-    expect(lifeYears(-70, -19)).toBe('70 BC to 19 BC')
-    expect(lifeYears(1850, null)).toBe('born 1850')
-    expect(lifeYears(null, null)).toBe('')
-  })
-})
-
-describe('languageName', () => {
-  it('names known codes and keeps the rest', () => {
-    expect(languageName('fr')).toBe('French')
-    expect(languageName('pra')).toBe('Prakrit')
-    expect(languageName('!!')).toBe('!!')
-  })
-})
-
-describe('languageTag', () => {
-  it('gives the code that browsers know', () => {
-    expect(languageTag('fr')).toBe('fr')
-    expect(languageTag('chu')).toBe('cu')
-    expect(languageTag('!!')).toBeUndefined()
   })
 })

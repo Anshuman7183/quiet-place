@@ -17,13 +17,15 @@ function isAllowed(address: string): boolean {
 }
 
 describe('robots', () => {
-  it.each(['/', '/catalogue', '/free-comics'])('may open %s', (address) => {
+  it.each(['/', '/browse', '/free-comics'])('may open %s', (address) => {
     expect(isAllowed(address)).toBe(true)
   })
 
   it.each([
-    '/catalogue?genre=poetry',
-    '/catalogue?q=tagore&page=2',
+    '/browse?genre=poetry',
+    '/browse?q=tagore&page=2',
+    '/catalogue?q=tagore',
+    '/api/suggestions?q=tagore',
     '/book/1342',
     '/book/1000045804',
   ])('may not open %s', (address) => {

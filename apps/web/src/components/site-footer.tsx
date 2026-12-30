@@ -15,7 +15,7 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Library">
           <h2 className="font-read text-xl">Library</h2>
-          <Link href="/catalogue" className={LINK}>
+          <Link href="/browse" className={LINK}>
             Browse
           </Link>
           <Link href="/free-comics" className={LINK}>

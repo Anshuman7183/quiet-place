@@ -23,7 +23,7 @@ export function SiteHeader() {
         </Link>
         <nav aria-label="Main">
           <Link
-            href="/catalogue"
+            href="/browse"
             className="inline-flex min-h-11 items-center rounded-full px-3 font-medium hover:bg-current/12"
           >
             Browse

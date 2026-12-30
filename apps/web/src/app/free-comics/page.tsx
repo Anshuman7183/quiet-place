@@ -14,7 +14,7 @@ const SITES = [
 export default function FreeComics() {
   return (
     <main className="mx-auto w-full max-w-3xl px-gutter py-12">
-      <Link href="/catalogue" className="text-soft link">
+      <Link href="/browse" className="text-soft link">
         Catalogue
       </Link>
       <h1 className="mt-2 text-title">More free comics</h1>
@@ -33,7 +33,7 @@ export default function FreeComics() {
       </ul>
       <p className="mt-6">
         Our own old cartoons and caricatures are in the catalogue, under{' '}
-        <Link href="/catalogue?genre=comics-and-cartoons" className="link">
+        <Link href="/browse?genre=comics-and-cartoons" className="link">
           Comics and Cartoons
         </Link>
         .

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { COVER_TEXT, chooseLook, describeCover } from './cover'
+import { chooseLook, describeCover } from './cover'
+import { COVER_TEXT } from './cover-text'
 import { STYLES, type Colours, type Drawing } from './drawings'
 import { widthOf } from './fonts'
 import hardTitles from './hard-titles.json'

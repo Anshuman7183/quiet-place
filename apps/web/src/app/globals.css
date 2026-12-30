@@ -64,6 +64,7 @@
 /* "inline" lets a part of the page have its own colours, as above. */
 @theme inline {
   --color-*: initial;
+  --color-white: #fff;
   --color-page: var(--page);
   --color-mist: var(--mist);
   --color-ink: var(--ink);
@@ -196,7 +197,25 @@
   display: revert;
 }
 
+/* A cover grows from a shelf into the page of its book. */
+::view-transition {
+  pointer-events: none; /* the new page can be used at once */
+}
+::view-transition-group(.grow) {
+  animation-duration: 0.55s;
+  animation-timing-function: var(--ease-quiet);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {

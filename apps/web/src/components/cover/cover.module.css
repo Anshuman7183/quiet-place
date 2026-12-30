@@ -64,7 +64,7 @@
  * or live, has a running animation, so a page full of covers stays light.
  */
 .moving {
-  transform: var(--from);
+  transform: var(--from, none);
   opacity: var(--faint, 1);
 }
 .live .moving,

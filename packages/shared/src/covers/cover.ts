@@ -5,6 +5,7 @@ import {
   type Colours,
   type Drawing,
 } from './drawings'
+import { COVER_TEXT } from './cover-text'
 import { fontFor, type CoverFont } from './fonts'
 import { randomFrom } from './random'
 import type { Shape } from './shapes'
@@ -29,16 +30,6 @@ export type Cover = {
   author: FittedText | null
   drawingTop: number // the text ends above this line
   shapes: Shape[]
-}
-
-/** The room for text on a cover, in the same hundredths. */
-export const COVER_TEXT = {
-  top: 12.75,
-  left: 10,
-  width: 82,
-  authorSize: 5.8,
-  authorGap: 3.6, // between title and author
-  gap: 3, // between the text and the drawing
 }
 
 export const COVER_GENRES = Object.keys(STYLES)

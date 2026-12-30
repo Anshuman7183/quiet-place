@@ -28,24 +28,25 @@ export function fitTitle(
   font: CoverFont,
   wanted: number,
   room: Room,
+  smallest = SMALLEST,
 ): FittedText {
   const lineHeight = lineHeightOf(font)
   const rows = (size: number) => Math.floor(room.height / (size * lineHeight))
   const parts = partsOf(title)
 
-  for (let size = wanted; size >= SMALLEST; size -= STEP) {
+  for (let size = wanted; size >= smallest; size -= STEP) {
     const lines = wrap(parts, room.width / size, font)
     if (lines && lines.length <= rows(size))
       return { lines: balance(parts, lines, font), size, lineHeight }
   }
   // Now words longer than a line may be broken, with a hyphen.
   let size = Math.min(wanted, LARGEST_BROKEN)
-  for (; ; size = Math.max(size - STEP, SMALLEST)) {
+  for (; ; size = Math.max(size - STEP, smallest)) {
     const limit = room.width / size
     const broken = parts.flatMap((part) => breakWord(part, limit, font))
     const lines = wrap(broken, limit, font) ?? broken
     if (lines.length <= rows(size)) return { lines, size, lineHeight }
-    if (size === SMALLEST)
+    if (size === smallest)
       return { lines: clamp(lines, rows(size), limit, font), size, lineHeight }
   }
 }
