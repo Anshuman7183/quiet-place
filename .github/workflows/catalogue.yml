@@ -44,6 +44,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # the files of earlier runs
 
 # Only one load at a time.
 concurrency: ${{ startsWith(inputs.source, 'open-library-') && inputs.source || 'catalogue' }}
@@ -127,6 +128,21 @@ jobs:
           path: data
           key: open-library-scans-none
           restore-keys: open-library-scans-
+      # A saved copy belongs to one branch. For three days the same files are also
+      # with the runs that made them, for every branch.
+      - name: Take the files from the last run that made them, if there is no copy
+        if: env.NEEDS_FILES == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for name in open-library-dump open-library-scans; do
+            if [ "$name" = open-library-dump ]; then file=data/editions.parquet; else file=data/scans.csv; fi
+            [ -f "$file" ] && continue
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name" \
+              --jq '[.artifacts[] | select(.expired | not)] | max_by(.created_at) | .workflow_run.id')
+            gh run download "$run" --name "$name" --dir data
+          done
+          ls -lh data
 
       - name: Rehearse on the throwaway database
         if: env.LIVE == 'false' && env.SUMMARIES == 'false' && env.REPAIR == 'false' && env.CORRECTIONS == 'false'
