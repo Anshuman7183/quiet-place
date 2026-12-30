@@ -199,6 +199,8 @@ begin
   assert pg_temp.ids(public.search_catalogue(famous => true)) = '{1,3,4,7,8}', 'it is a famous book';
 
   assert pg_temp.found('garden of roses') = '{301}', 'its title does not find an adult book';
+  assert (public.search_catalogue('garden of roses') -> 'books' -> 0 ->> 'is_adult')::boolean,
+    'the suggestions cannot leave an adult book out';
   assert pg_temp.found('anacreon') = '{301}', 'its writer does not find an adult book';
   assert (public.search_catalogue('anacreon') ->> 'total')::integer = 1, 'the total leaves it out';
   assert pg_temp.found('insects') = '{1000000015}', 'a subject finds an adult book';

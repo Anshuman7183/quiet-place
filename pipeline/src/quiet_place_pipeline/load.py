@@ -232,7 +232,7 @@ def sort_again(database_url: str, catalogue: Catalogue) -> list[Change]:
             " where id = any(%s) and years_are_guess <> (id = any(%s)) returning id, name",
             [guesses, [p.id for p in catalogue.people], guesses],
         ).fetchall()
-        changes += [Change("uncertain years", *person, "", "", "") for person in changed]
+        changes += [Change("uncertain years", id_, name, "", "", "") for id_, name in changed]
         refresh(db)
         db.execute(
             "insert into public.pipeline_runs (name, status, counts, finished_at)"

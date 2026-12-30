@@ -249,7 +249,9 @@ begin
         'scan_id', b.scan_id,
         'print_year', b.print_year,
         'popularity', t.popularity,
-        'is_similar', t.is_similar
+        'is_similar', t.is_similar,
+        -- The suggestions leave these out.
+        'is_adult', (select f.is_adult from public.book_filters f where f.book_id = b.id)
       ) order by t.place), '[]')
       from top t join public.books b on b.id = t.book_id
     )
