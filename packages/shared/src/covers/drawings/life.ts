@@ -10,7 +10,7 @@ import {
   oval,
   repeat,
 } from '../shapes'
-import { below, bird, moon, star } from './details'
+import { bird, moon, oneOf, star } from './parts'
 import type { Colours, Drawing, Style } from './style'
 
 // --------------------------------------- inspiration and self-improvement
@@ -579,8 +579,8 @@ const medal: Drawing = {
 const mountainRoad: Drawing = {
   top: 140,
   draw: ([, ink, road, mountain], random) => {
-    const birds = 1 + below(random, 3)
-    const trees = 1 + below(random, 3)
+    const birds = 1 + oneOf(random, 3)
+    const trees = 1 + oneOf(random, 3)
     return [
       moving(
         { seconds: 7, to: { x: 84, y: -4 } },
@@ -668,7 +668,7 @@ const globe: Drawing = {
   top: 152,
   draw: ([back, ink, light, land], random) => {
     const tilt = -30 + random() * 20
-    const stars = 3 + below(random, 4)
+    const stars = 3 + oneOf(random, 4)
     return [
       line(
         light,
@@ -711,7 +711,7 @@ const suitcase: Drawing = {
   draw: ([, ink, light, land], random) => {
     const isLeft = random() < 0.5
     const isSunny = random() < 0.5
-    const turn = below(random, 25) - 12
+    const turn = oneOf(random, 25) - 12
     const [round, flat] = isLeft ? [74, 126] : [126, 74]
     const tag = isLeft ? 114 : 86
     return [
@@ -766,7 +766,7 @@ const CAMEL =
 const caravan: Drawing = {
   top: 136,
   draw: ([, ink, light, land], random) => {
-    const camels = 2 + below(random, 2)
+    const camels = 2 + oneOf(random, 2)
     const skyX = 40 + random() * 120
     const isDay = random() < 0.5
     return [
@@ -797,7 +797,7 @@ const caravan: Drawing = {
 const lighthouse: Drawing = {
   top: 138,
   draw: ([, ink, light, land], random) => {
-    const gulls = 1 + below(random, 3)
+    const gulls = 1 + oneOf(random, 3)
     const side = random() < 0.5 ? 1 : -1
     // The tower is a little wider at the bottom.
     const band = (y: number) => {

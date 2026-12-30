@@ -11,13 +11,17 @@ import { shortTitle } from './title'
 // one title in each of the 140 languages of the catalogue.
 const covers = hardTitles.map((book) => ({ book, cover: describeCover(book) }))
 const genres = Object.entries(STYLES)
-// Drawings and sets of colours. All other genres have at least 2 and 4.
+// Drawings and sets of colours for the 10 biggest genres. All others have at
+// least 2 and 4.
 const WANTED: Record<string, [drawings: number, colours: number]> = {
-  'novels-and-stories': [4, 4],
+  'novels-and-stories': [12, 6],
   biography: [5, 6],
   history: [5, 6],
   travel: [5, 6],
   religion: [5, 6],
+  poetry: [5, 6],
+  children: [5, 6],
+  drama: [5, 6],
   'essays-and-magazines': [5, 6],
   'science-and-nature': [5, 6],
 }
@@ -65,19 +69,21 @@ describe('the look of a genre', () => {
 
 // The 60 most read books of the biggest genres, by main genre, in December 2026.
 describe('the most read books', () => {
-  const varied = Object.entries(mostRead).filter(
-    ([genre]) => (WANTED[genre]?.[1] ?? 0) >= 6,
+  it.each(Object.entries(mostRead))(
+    'of %s rarely look the same',
+    (genre, ids) => {
+      const seen = new Map<Drawing, Map<Colours, number>>()
+      for (const id of ids) {
+        const { drawing, colours } = chooseLook({ id, genre })
+        const times = seen.get(drawing) ?? new Map<Colours, number>()
+        seen.set(drawing, times.set(colours, (times.get(colours) ?? 0) + 1))
+      }
+      const times = [...seen.values()].flatMap((colours) => [
+        ...colours.values(),
+      ])
+      expect(Math.max(...times)).toBeLessThanOrEqual(3)
+    },
   )
-  it.each(varied)('of %s rarely look the same', (genre, ids) => {
-    const seen = new Map<Drawing, Map<Colours, number>>()
-    for (const id of ids) {
-      const { drawing, colours } = chooseLook({ id, genre })
-      const times = seen.get(drawing) ?? new Map<Colours, number>()
-      seen.set(drawing, times.set(colours, (times.get(colours) ?? 0) + 1))
-    }
-    const times = [...seen.values()].flatMap((colours) => [...colours.values()])
-    expect(Math.max(...times)).toBeLessThanOrEqual(3)
-  })
 })
 
 describe('describeCover', () => {

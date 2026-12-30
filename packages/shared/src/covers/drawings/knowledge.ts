@@ -12,7 +12,7 @@ import {
   repeat,
   type Shape,
 } from '../shapes'
-import { below, darkFirst, farFrom, moon, star } from './details'
+import { darkFirst, farFrom, moon, oneOf, star } from './parts'
 import type { Colours, Drawing, Style } from './style'
 
 // ------------------------------------------------------------- history
@@ -22,7 +22,7 @@ const temple: Drawing = {
   top: 144,
   draw: ([, ink, main, second], random) => {
     const isDay = random() < 0.6
-    const columns = 4 + below(random, 2)
+    const columns = 4 + oneOf(random, 2)
     return [
       moving(
         { seconds: 7, to: { x: -96, y: -2 } },
@@ -53,7 +53,7 @@ const castle: Drawing = {
     const tower = (x: number, y: number, width: number) =>
       box(x, y, width, 280 - y) +
       repeat(3, (index) => box(x - 3 + (index * (width - 2)) / 2, y - 9, 8, 11))
-    const lit = below(random, 3)
+    const lit = oneOf(random, 3)
     const windows = [
       box(54, 204, 7, 13),
       box(97, 194, 7, 13),
@@ -73,7 +73,7 @@ const castle: Drawing = {
     ]
     return [
       ...flag(58, 148),
-      ...flag(142, 158 - below(random, 9)),
+      ...flag(142, 158 - oneOf(random, 9)),
       ...flag(100, 140),
       fill(
         ink,
@@ -97,8 +97,8 @@ const castle: Drawing = {
 const hourglass: Drawing = {
   top: 134,
   draw: ([, ink, main, second], random) => {
-    const level = 172 + below(random, 19)
-    const heap = 238 + below(random, 19)
+    const level = 172 + oneOf(random, 19)
+    const heap = 238 + oneOf(random, 19)
     const wide = Math.round(38 - (level - 152) / 3)
     return [
       moving(
@@ -130,7 +130,7 @@ const longship: Drawing = {
   draw: ([, ink, main, second], random) => {
     const skyX = random() < 0.5 ? 24 : 176
     const sky = random() < 0.5 ? circle(skyX, 162, 15) : moon(skyX, 162, 15)
-    const shields = 4 + below(random, 2)
+    const shields = 4 + oneOf(random, 2)
     const shieldX = (index: number) => 100 + (index - (shields - 1) / 2) * 23
     const hasStripes = random() < 0.6
     return [
@@ -193,9 +193,9 @@ const amphora: Drawing = {
       `M57 217${repeat(6, () => 'l7 -16l7 16')}`,
       `M58 208${repeat(3, () => 'q7 -18 14 0t14 0')}`,
       repeat(6, (index) => circle(65 + index * 14, 208, 4)),
-    ][below(random, 3)]
+    ][oneOf(random, 3)]
     const hasCrack = random() < 0.5
-    const leaves = 3 + below(random, 3)
+    const leaves = 3 + oneOf(random, 3)
     return [
       fill(second, box(34, 276, 132, 30)),
       moving(
@@ -238,7 +238,7 @@ const amphora: Drawing = {
 const shield: Drawing = {
   top: 136,
   draw: ([, ink, main, second], random) => {
-    const sign = below(random, 3)
+    const sign = oneOf(random, 3)
     const emblem = (x: number, y: number, size: number) =>
       [
         star(x, y, size),
@@ -264,7 +264,7 @@ const shield: Drawing = {
         onMain: emblem(100, 224, 32),
         onSecond: repeat(3, (index) => circle(74 + index * 26, 171, 4.5)),
       },
-    ][below(random, 3)]
+    ][oneOf(random, 3)]
     return [
       ...([-1, 1] as const).map((side) =>
         moving(
@@ -355,7 +355,7 @@ const portrait: Drawing = {
 const footprints: Drawing = {
   top: 138,
   draw: ([, ink, main, second], random) => {
-    const bend = 20 + 2 * below(random, 11)
+    const bend = 20 + 2 * oneOf(random, 11)
     const hasHat = random() < 0.5
     const path = `M28 280C${70 + bend} 286 ${40 - bend / 2} 226 92 226S${130 + bend / 2} 200 146 178`
     return [
@@ -420,7 +420,7 @@ const cloakroom: Drawing = {
   draw: ([back, ink, main, second], random) => {
     const isTopHat = random() < 0.5
     const side = random() < 0.5 ? 1 : -1
-    const buttons = 2 + below(random, 3)
+    const buttons = 2 + oneOf(random, 3)
     const stick = 100 + side * 64
     return [
       fill(second, box(10, 178, 180, 9)),
@@ -469,8 +469,8 @@ const yearRings: Drawing = {
   top: 138,
   draw: ([, ink, main, second], random) => {
     const side = random() < 0.5 ? 1 : -1
-    const rings = 4 + below(random, 3)
-    const chosen = 1 + below(random, rings - 2)
+    const rings = 4 + oneOf(random, 3)
+    const chosen = 1 + oneOf(random, rings - 2)
     const x = 100 - side * 12
     const twig = x + side * 54
     const ring = (index: number) => {
@@ -597,7 +597,7 @@ const butterfly: Drawing = {
 const fern: Drawing = {
   top: 136,
   draw: ([back, ink, main, second], random) => {
-    const tipX = 104 + below(random, 19)
+    const tipX = 104 + oneOf(random, 19)
     // A point of the stem, and the direction in which it grows there.
     const stem = (part: number) => {
       const rest = 1 - part
@@ -662,7 +662,7 @@ const nautilus: Drawing = {
   top: 138,
   draw: ([back, ink, main, second], random) => {
     const start = 98 + random() * 14
-    const lit = 1 + below(random, 8)
+    const lit = 1 + oneOf(random, 8)
     const on = (angle: number, part: number) =>
       at(80, 226, start + angle, 102 * 3 ** (angle / 360) * part)
     const along = (from: number, to: number, part: number) =>
@@ -711,7 +711,7 @@ const nautilus: Drawing = {
 const microscope: Drawing = {
   top: 132,
   draw: ([back, ink, main, second], random) => {
-    const thing = below(random, 3)
+    const thing = oneOf(random, 3)
     const isBig = random() < 0.5
     const part = (x: number, y: number, width: number, height: number) =>
       polygon(
@@ -757,8 +757,8 @@ const heron: Drawing = {
   top: 138,
   draw: ([, ink, main, second], random) => {
     const isOnOneLeg = random() < 0.5
-    const reeds = 2 + below(random, 2)
-    const lean = below(random, 9)
+    const reeds = 2 + oneOf(random, 2)
+    const lean = oneOf(random, 9)
     return [
       ...Array.from({ length: reeds }, (_, index) => {
         const x = 182 - index * 15
@@ -849,7 +849,7 @@ const labyrinth: Drawing = {
 const rosette: Drawing = {
   top: 132,
   draw: ([back, , main, second], random) => {
-    const petals = 5 + below(random, 4)
+    const petals = 5 + oneOf(random, 4)
     const isOpen = random() < 0.5
     return [
       line(main, 5, circle(100, 210, 72)),
@@ -876,8 +876,8 @@ const rosette: Drawing = {
 const candles: Drawing = {
   top: 136,
   draw: ([, ink, main, second], random) => {
-    const tops = [214, 194, 178, 200, 220].map((y) => y + below(random, 13))
-    const dark = below(random, 9)
+    const tops = [214, 194, 178, 200, 220].map((y) => y + oneOf(random, 13))
+    const dark = oneOf(random, 9)
     const lit = tops
       .map((y, index) => ({ x: 28 + index * 36, y, index }))
       .filter(({ index }) => index !== dark)
@@ -916,7 +916,7 @@ const candles: Drawing = {
 const colouredWindow: Drawing = {
   top: 134,
   draw: ([back, ink, main, second], random) => {
-    const first = below(random, 3)
+    const first = oneOf(random, 3)
     const side = random() < 0.5 ? 1 : -1
     const glass = ['', '', '']
     const put = (colour: number, outline: string) => {
@@ -963,7 +963,7 @@ const dove: Drawing = {
   draw: ([back, ink, main, second], random) => {
     const [, white] = darkFirst(back, ink)
     const [sky, green] = darkFirst(main, second)
-    const leaves = 2 + below(random, 3)
+    const leaves = 2 + oneOf(random, 3)
     const sunX = 92 + random() * 24
     return [
       fill(sky, circle(sunX, 212, 72)),
@@ -1011,7 +1011,7 @@ const dove: Drawing = {
 const bell: Drawing = {
   top: 134,
   draw: ([, ink, main, second], random) => {
-    const birds = below(random, 3)
+    const birds = oneOf(random, 3)
     const hasStars = random() < 0.5
     return [
       fill(
@@ -1066,8 +1066,8 @@ const bell: Drawing = {
 const beads: Drawing = {
   top: 130,
   draw: ([, ink, main, second], random) => {
-    const every = 3 + below(random, 3)
-    const size = 12.5 + below(random, 2) * 1.5
+    const every = 3 + oneOf(random, 3)
+    const size = 12.5 + oneOf(random, 2) * 1.5
     // Two straight sides that come down from the nail, and a round end.
     const round = Array.from({ length: 12 }, (_, index) =>
       at(100, 212, 73 + index * 19.5, 44),
@@ -1271,7 +1271,7 @@ const newspaper: Drawing = {
           around: [100, 220],
         },
         fill(paper, box(42, 150, 116, 138)),
-        line(print, 9, `M58 166h${50 + below(random, 27)}`),
+        line(print, 9, `M58 166h${50 + oneOf(random, 27)}`),
         line(
           print,
           2.4,
@@ -1305,8 +1305,8 @@ const coffee: Drawing = {
   top: 136,
   draw: ([back, ink, main, second], random) => {
     const side = random() < 0.5 ? 1 : -1
-    const pattern = below(random, 3)
-    const steam = 2 + below(random, 2)
+    const pattern = oneOf(random, 3)
+    const steam = 2 + oneOf(random, 2)
     return [
       ...Array.from({ length: steam }, (_, index) =>
         moving(
@@ -1349,7 +1349,7 @@ const coffee: Drawing = {
 const deskLamp: Drawing = {
   top: 150,
   draw: ([, ink, main, second], random) => {
-    const pages = 2 + below(random, 4)
+    const pages = 2 + oneOf(random, 4)
     const hasMug = random() < 0.5
     return [
       moving(
@@ -1382,7 +1382,7 @@ const deskLamp: Drawing = {
 const pencil: Drawing = {
   top: 134,
   draw: ([back, ink, main, second], random) => {
-    const turns = 4 + below(random, 3)
+    const turns = 4 + oneOf(random, 3)
     const tangle = repeat(turns, () =>
       oval(
         50 + random() * 12,
