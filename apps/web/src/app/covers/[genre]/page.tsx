@@ -14,7 +14,7 @@ export default function GenreCoversPage({
   params,
 }: PageProps<'/covers/[genre]'>) {
   return (
-    <main className="mx-auto w-full max-w-310 px-gutter py-12">
+    <main className="frame py-12">
       <Suspense fallback={<p>Drawing the covers…</p>}>
         {params.then(({ genre }) => (
           <Covers wanted={genre} />

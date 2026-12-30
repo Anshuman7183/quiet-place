@@ -25,7 +25,8 @@ export function SearchBox() {
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && isOpen) {
+      event.preventDefault() // Chrome would also empty the field
       forget()
       setChosen(-1)
       return

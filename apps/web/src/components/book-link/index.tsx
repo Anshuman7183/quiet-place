@@ -23,7 +23,6 @@ export function BookLink({ id, cover, children, ...props }: Props) {
     <Link
       {...props}
       href={`/book/${id}`}
-      prefetch={false}
       onClick={(event) => {
         rememberCover(event.currentTarget)
         setIsOpening(true)

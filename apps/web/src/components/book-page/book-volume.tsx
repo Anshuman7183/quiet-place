@@ -41,12 +41,12 @@ export function BookVolume({ title, cover, children }: Props) {
             type="button"
             onClick={turn}
             aria-expanded={isOpen}
-            aria-label={
-              isOpen ? 'Close the book' : `Open the cover of ${title}`
-            }
             className={styles.lid}
           >
-            {cover}
+            <span className="sr-only">
+              {isOpen ? 'Close the book' : `Open the cover of ${title}`}
+            </span>
+            <span aria-hidden>{cover}</span>
             <span className={styles.inside} aria-hidden>
               <span>
                 From the shelves of

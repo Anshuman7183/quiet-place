@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: 'Browse · Quiet Place' }
 
 export default function BrowsePage({ searchParams }: PageProps<'/browse'>) {
   return (
-    <main className="mx-auto w-full max-w-[calc(77.5rem+2*var(--spacing-gutter))] px-gutter pt-11 pb-band">
+    <main className="frame pt-11 pb-band">
       <Suspense fallback={<Waiting />}>
         <Results params={searchParams} />
       </Suspense>
@@ -119,11 +119,7 @@ function Pages({ search, total }: { search: Search; total: number }) {
   if (last <= 1) return null
   const { page } = search
   const link = (to: number, words: string) => (
-    <Link
-      href={browseLink(search, { page: to })}
-      prefetch={false}
-      className="button"
-    >
+    <Link href={browseLink(search, { page: to })} className="button">
       {words}
     </Link>
   )
@@ -158,11 +154,11 @@ function NothingFound({ search }: { search: Search }) {
       </p>
       <p className="mt-6 flex flex-wrap gap-3">
         {hasFilters && search.query && (
-          <Link href={onlyWords} prefetch={false} className="button">
+          <Link href={onlyWords} className="button">
             Search without filters
           </Link>
         )}
-        <Link href="/browse" prefetch={false} className="button">
+        <Link href="/browse" className="button">
           See all books
         </Link>
       </p>

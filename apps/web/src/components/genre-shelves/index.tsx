@@ -39,13 +39,12 @@ export function GenreShelves(props: {
                     } as CSSProperties
                   }
                 >
-                  <Link
-                    href={`/browse?genre=${id}`}
-                    prefetch={false}
-                    aria-label={`${name}, ${count(books)} books`}
-                  >
+                  <Link href={`/browse?genre=${id}`}>
                     <span className={styles.name}>{name}</span>
-                    <span className={styles.count}>{shortCount(books)}</span>
+                    <span className={styles.count} aria-hidden>
+                      {shortCount(books)}
+                    </span>
+                    <span className="sr-only">, {count(books)} books</span>
                   </Link>
                 </li>
               )

@@ -3,6 +3,7 @@ import { chooseLook, describeCover } from './cover'
 import { COVER_TEXT } from './cover-text'
 import { STYLES, type Colours, type Drawing } from './drawings'
 import { widthOf } from './fonts'
+import mostRead from './most-read.json'
 import hardTitles from './hard-titles.json'
 import { shortTitle } from './title'
 
@@ -13,6 +14,12 @@ const genres = Object.entries(STYLES)
 // Drawings and sets of colours. All other genres have at least 2 and 4.
 const WANTED: Record<string, [drawings: number, colours: number]> = {
   'novels-and-stories': [4, 4],
+  biography: [5, 6],
+  history: [5, 6],
+  travel: [5, 6],
+  religion: [5, 6],
+  'essays-and-magazines': [5, 6],
+  'science-and-nature': [5, 6],
 }
 const titled = (title: string, genre = 'history') =>
   describeCover({ id: 7, title, author: 'Jane Austen', genre })
@@ -46,13 +53,30 @@ describe('the look of a genre', () => {
     const looks = (style?.drawings.length ?? 0) * (style?.colours.length ?? 0)
     const seen = new Map<Drawing, Map<Colours, number>>()
     for (let id = 1; id <= looks * 100; id++) {
-      const { drawing, colours } = chooseLook({ id, genre })
+      const { drawing, colours } = chooseLook({ id: 500_000 + id, genre })
       const times = seen.get(drawing) ?? new Map<Colours, number>()
       seen.set(drawing, times.set(colours, (times.get(colours) ?? 0) + 1))
     }
     const times = [...seen.values()].flatMap((colours) => [...colours.values()])
     expect(times).toHaveLength(looks)
     expect(Math.min(...times)).toBeGreaterThan(60)
+  })
+})
+
+// The 60 most read books of the biggest genres, by main genre, in December 2026.
+describe('the most read books', () => {
+  const varied = Object.entries(mostRead).filter(
+    ([genre]) => (WANTED[genre]?.[1] ?? 0) >= 6,
+  )
+  it.each(varied)('of %s rarely look the same', (genre, ids) => {
+    const seen = new Map<Drawing, Map<Colours, number>>()
+    for (const id of ids) {
+      const { drawing, colours } = chooseLook({ id, genre })
+      const times = seen.get(drawing) ?? new Map<Colours, number>()
+      seen.set(drawing, times.set(colours, (times.get(colours) ?? 0) + 1))
+    }
+    const times = [...seen.values()].flatMap((colours) => [...colours.values()])
+    expect(Math.max(...times)).toBeLessThanOrEqual(3)
   })
 })
 

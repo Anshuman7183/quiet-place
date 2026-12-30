@@ -303,7 +303,6 @@ function Pill(props: {
     <li className="flex-none">
       <Link
         href={address}
-        prefetch={false}
         scroll={false}
         aria-current={isOn || undefined}
         className={`${look} ${isOn ? 'border-ink bg-ink text-page' : 'border-line hover:border-edge'}`}
@@ -405,7 +404,6 @@ function ChosenFilters(props: ChosenProps) {
         <li key={name}>
           <Link
             href={browseLink(props.shown, changes)}
-            prefetch={false}
             scroll={false}
             className="inline-flex min-h-11 items-center gap-2 rounded-full bg-mist px-3.5 hover:bg-line"
           >
@@ -418,7 +416,6 @@ function ChosenFilters(props: ChosenProps) {
       <li>
         <Link
           href="/browse"
-          prefetch={false}
           scroll={false}
           className="inline-flex min-h-11 items-center px-3.5 link"
         >

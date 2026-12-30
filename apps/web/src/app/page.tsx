@@ -53,7 +53,7 @@ export default async function Home() {
       </Part>
 
       <section id="genres" className="bg-mist pt-band">
-        <div className="mx-auto max-w-[calc(77.5rem+2*var(--spacing-gutter))] px-gutter">
+        <div className="frame">
           <PartTitle
             title="The whole library on two shelves"
             text={`${Object.keys(home.genreCounts).length} genres, from novels to comics. The thicker the spine, the more books it holds.`}
@@ -109,7 +109,6 @@ export default async function Home() {
             >
               <Link
                 href={`/browse?language=${code}`}
-                prefetch={false}
                 className="inline-block py-1 decoration-1 underline-offset-[0.15em] hover:underline"
               >
                 {languageName(code)}
@@ -160,7 +159,7 @@ function PartTitle({ title, text, links = [] }: PartProps) {
         {text && <p className="mt-2.5 max-w-[56ch] text-soft">{text}</p>}
       </div>
       {links.map(([address, words]) => (
-        <Link key={address} href={address} prefetch={false} className="button">
+        <Link key={address} href={address} className="button">
           {words}
         </Link>
       ))}

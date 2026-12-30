@@ -144,6 +144,14 @@
   }
 }
 
+/* The middle of a page, with empty room at both sides. */
+@utility frame {
+  width: 100%;
+  max-width: calc(77.5rem + 2 * var(--spacing-gutter));
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
 @utility button {
   display: inline-flex;
   min-height: 46px;

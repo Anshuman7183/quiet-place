@@ -107,15 +107,16 @@ export function BooksOnShelf({ books, startsWith, hasRows = false }: Props) {
             >
               <Link
                 href={`/book/${id}`}
-                prefetch={false}
                 className={styles.link}
-                aria-label={authors ? `${title}, ${authors}` : title}
                 aria-describedby={hint}
                 aria-current={isOut || undefined}
                 onClick={(event) => takeOrOpen(event, id)}
               >
-                <span className={styles.body}>
-                  <span className={styles.back} aria-hidden>
+                <span className="sr-only">
+                  {authors ? `${title}, ${authors}` : title}
+                </span>
+                <span className={styles.body} aria-hidden>
+                  <span className={styles.back}>
                     <span
                       lang={language}
                       className={`${styles.title} ${FONT_CLASSES[spine.font]}`}
@@ -173,11 +174,7 @@ export function BooksOnShelf({ books, startsWith, hasRows = false }: Props) {
                 </p>
               )}
             </div>
-            <Link
-              href={`/book/${book.id}`}
-              prefetch={false}
-              className="button button-full"
-            >
+            <Link href={`/book/${book.id}`} className="button button-full">
               Open the book
             </Link>
           </>

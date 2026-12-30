@@ -238,7 +238,7 @@ function Fact(props: { name: string; isWide?: boolean; children: ReactNode }) {
 }
 
 const FactLink = (props: { address: string; children: ReactNode }) => (
-  <Link href={props.address} prefetch={false} className="link">
+  <Link href={props.address} className="link">
     {props.children}
   </Link>
 )
