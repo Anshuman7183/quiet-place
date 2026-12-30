@@ -3,7 +3,7 @@ import { LightButton } from './light-button'
 import { ShelfLink } from './my-shelf/buttons'
 
 const LINK =
-  'inline-flex min-h-11 items-center gap-1.75 rounded-full px-3 font-medium whitespace-nowrap hover:bg-current/12 max-[800px]:px-2.25 max-[350px]:px-1.25 max-[350px]:text-[15px]'
+  'inline-flex min-h-11 items-center gap-1.75 rounded-full px-3 font-medium whitespace-nowrap hover:bg-current/12 max-[800px]:px-2.25 max-[350px]:gap-1 max-[350px]:px-1 max-[350px]:text-[15px]'
 
 /** Clear above a wall of books, see lit-wall.module.css. */
 export function SiteHeader() {
@@ -21,11 +21,11 @@ export function SiteHeader() {
       <div className="flex min-h-header items-center gap-1.5 px-gutter max-[800px]:gap-0">
         <Link
           href="/"
-          className="mr-auto py-3 font-read text-[23px] leading-none max-[350px]:text-[19px] tracking-[-0.03em] whitespace-nowrap italic"
+          className="mr-auto inline-flex min-h-11 items-center font-read text-[23px] leading-none max-[350px]:text-[19px] tracking-[-0.03em] whitespace-nowrap italic"
         >
           Quiet Place
         </Link>
-        <nav aria-label="Main">
+        <nav aria-label="Main" className="flex">
           <Link href="/browse" className={LINK}>
             Browse
           </Link>

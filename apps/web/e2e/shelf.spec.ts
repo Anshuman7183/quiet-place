@@ -32,7 +32,7 @@ test('a book is saved, taken off, and put back', async ({ page }) => {
   await expect(
     page.getByRole('button', { name: 'Saved to my shelf' }),
   ).toHaveAttribute('aria-pressed', 'true')
-  await expect(shelfLink(page)).toHaveText(/1 book$/)
+  await expect(shelfLink(page)).toHaveText(/, 1 book$/)
 
   await shelfLink(page).click()
   await expect(page).toHaveURL('/shelf')
@@ -50,7 +50,7 @@ test('a book is saved, taken off, and put back', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(book).toBeVisible()
-  await expect(shelfLink(page)).toHaveText(/1 book$/)
+  await expect(shelfLink(page)).toHaveText(/, 1 book$/)
 })
 
 test('a book that has left the library leaves the shelf quietly', async ({
@@ -61,8 +61,19 @@ test('a book that has left the library leaves the shelf quietly', async ({
   await expect(page.getByRole('link', { name: 'Dracula' })).toBeVisible()
   // A book for adults stays where somebody put it.
   await expect(page.getByRole('link', { name: /for adults/ })).toBeVisible()
-  await expect(shelfLink(page)).toHaveText(/2 books$/)
+  await expect(shelfLink(page)).toHaveText(/, 2 books$/)
   await expect(page.locator('main li')).toHaveCount(2)
+})
+
+test('the menu stays on one line, on the smallest phone with a full shelf', async ({
+  page,
+}) => {
+  await withShelf(page, ...Array.from({ length: 128 }, (_, id) => id + 1))
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto('/status')
+  await expect(shelfLink(page)).toHaveText(/128 books$/)
+  const header = await page.getByRole('banner').boundingBox()
+  expect(header?.height).toBeLessThan(72)
 })
 
 test('the rest of the site works if the browser blocks storage', async ({
