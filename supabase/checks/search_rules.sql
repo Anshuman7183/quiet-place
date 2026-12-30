@@ -173,6 +173,58 @@ begin
   assert public.search_catalogue(page => 2) -> 'books' = '[]', 'page 2 repeats page 1';
 end $$;
 
+-- The most read book is for adults. Only its title or its writer finds it.
+savepoint without_adult_books;
+insert into public.books (id, title, language, rights, host_reason)
+  values (301, 'The Garden of Roses', 'en', 'Test', 'Test');
+insert into public.book_filters (genres, book_id, popularity, has_summary, is_famous, is_adult, language)
+  values (1 << 2, 301, 5000, true, true, true, 'en');
+insert into public.book_search values (301,
+  setweight(to_tsvector('english', 'the garden of roses anacreon'), 'A')
+  || setweight(to_tsvector('english', 'insects'), 'C'));
+insert into public.known_words values ('garden', 3), ('anacreon', 3);
+truncate public.book_kinds;
+insert into public.book_kinds select genres, traits, language, count(*) from public.book_filters group by 1, 2, 3;
+do $$
+declare
+  answer jsonb;
+begin
+  answer := public.search_catalogue(genres => '{poetry}');
+  assert pg_temp.ids(answer) = '{5,6,10,12,13}', 'a list shows an adult book';
+  assert (answer ->> 'total')::integer = 5, 'the total counts an adult book';
+  assert answer -> 'counts' -> 'genres' = '{"fiction": 7, "poetry": 5, "history": 3}', 'a genre counts it';
+  assert answer -> 'counts' -> 'extras' = '{"summary": 3, "adult": 1}', 'the options count it wrongly';
+  assert public.search_catalogue(genres => '{history}') -> 'counts' -> 'extras' -> 'adult' is null,
+    'an adult book is counted for the wrong genre';
+  assert pg_temp.ids(public.search_catalogue(famous => true)) = '{1,3,4,7,8}', 'it is a famous book';
+
+  assert pg_temp.found('garden of roses') = '{301}', 'its title does not find an adult book';
+  assert pg_temp.found('anacreon') = '{301}', 'its writer does not find an adult book';
+  assert (public.search_catalogue('anacreon') ->> 'total')::integer = 1, 'the total leaves it out';
+  assert pg_temp.found('insects') = '{1000000015}', 'a subject finds an adult book';
+  assert pg_temp.found('roses insects') = '{}', 'a subject helps to find an adult book';
+  answer := public.search_catalogue('gardne roses');
+  assert pg_temp.ids(answer) = '{}' and (answer ->> 'similar')::integer = 0, 'it is a similar book';
+  assert answer -> 'counts' -> 'extras' = '{"adult": 1}', 'the page cannot say that there is one';
+
+  -- With the option it is a book like all others.
+  answer := public.search_catalogue(adult => true);
+  assert (pg_temp.ids(answer))[1:2] = '{301,1}', 'the most read book is not first';
+  assert (answer ->> 'total')::integer = 16, 'the total is wrong with adult books';
+  assert (answer -> 'counts' -> 'extras' ->> 'famous')::integer = 6, 'it is no famous book';
+  assert pg_temp.ids(public.search_catalogue('insects', adult => true)) = '{301,1000000015}',
+    'a subject does not find it';
+  assert pg_temp.ids(public.search_catalogue('gardne roses', adult => true)) = '{301}',
+    'a spelling mistake does not find it';
+  assert pg_temp.ids(public.search_catalogue(genres => '{fiction}', adult => true)) = '{1,2,3,4,7,8,9}',
+    'the option finds books of another genre';
+
+  assert (public.read_book(301) ->> 'is_adult')::boolean, 'its page does not know';
+  assert not (public.read_book(1) ->> 'is_adult')::boolean, 'the page of another book is wrong';
+  perform public.keep_search_awake();
+end $$;
+rollback to savepoint without_adult_books;
+
 -- With 20 exact matches, similar books are left out. With fewer, exact ones come first.
 insert into public.books (id, title, language, rights, host_reason)
   select n, 'Statoin ' || n, 'en', 'Test', 'Test' from generate_series(101, 125) n

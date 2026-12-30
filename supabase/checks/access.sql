@@ -53,6 +53,8 @@ begin
   assert (select count(*) from public.book_people) = 3, 'anon cannot read book_people';
   assert public.search_catalogue('frankenstien') -> 'books' -> 0 -> 'authors' = '["Test Person"]',
     'anon cannot search, or a spelling mistake finds nothing';
+  assert public.search_catalogue('frankenstein', adult => true) ->> 'total' = '3',
+    'anon cannot ask for adult books';
   assert public.read_book(1) ->> 'title' = 'Frankenstein', 'anon cannot read the page of a book';
   begin
     perform 1 from public.pipeline_runs;
