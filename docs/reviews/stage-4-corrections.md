@@ -1,6 +1,6 @@
 # Books that leave, adult books and wrong languages
 
-The lists of Stage 4, tried on a copy of the live database on 30 December 2026. They were
+The lists of Stage 4, in the live database since 30 December 2026. They were
 judged by title, subjects and summary only. Nobody opened the books.
 
 - 40 books leave the site, and 7 more on the list can never come in
