@@ -41,7 +41,7 @@ export async function searchCatalogue(
   if (search.adult) params.adult = 'true'
   const answers = await Promise.all(
     databasePages(search).map((page) =>
-      readDatabase('rpc/search_catalogue', { ...params, page: String(page) }),
+      readDatabase('rpc/search_books', { ...params, page: String(page) }),
     ),
   )
   if (answers.includes(null)) return null

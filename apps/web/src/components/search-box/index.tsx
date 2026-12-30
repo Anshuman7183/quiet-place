@@ -128,6 +128,13 @@ export function SearchBox() {
             {words}
           </button>
         ))}
+        {/* On wider screens it is in the header. */}
+        <a
+          href="/surprise"
+          className="inline-flex min-h-11 items-center link hover:text-accent min-[801px]:hidden"
+        >
+          Surprise me
+        </a>
       </p>
     </div>
   )

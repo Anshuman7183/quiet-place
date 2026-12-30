@@ -6,6 +6,8 @@ const PAGES = {
   browse: '/browse',
   'search without a result': '/browse?q=zzzzqqq',
   shelf: '/browse?view=shelf',
+  'my shelf': '/shelf',
+  'book with editions': '/book/84',
   book: '/book/1342',
   'scanned book': '/book/1000000003',
   'missing book': '/book/999999999',

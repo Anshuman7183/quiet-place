@@ -24,8 +24,21 @@ export async function readDatabase(
   }
 }
 
-async function ask(address: string, key: string): Promise<unknown> {
+/** Runs a function that writes. A visitor may only count a question for Google. */
+export async function changeDatabase(path: string): Promise<unknown> {
+  const url = process.env.SUPABASE_URL
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY
+  if (!url || !key) return null
+  return ask(`${url}/rest/v1/${path}`, key, 'POST')
+}
+
+async function ask(
+  address: string,
+  key: string,
+  method = 'GET',
+): Promise<unknown> {
   const response = await fetch(address, {
+    method,
     headers: { apikey: key },
     // The search may take 8 seconds, everything else 3.
     signal: AbortSignal.timeout(9_000),

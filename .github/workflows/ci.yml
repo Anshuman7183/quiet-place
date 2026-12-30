@@ -150,6 +150,7 @@ jobs:
       PGUSER: postgres
       SUPABASE_URL: http://localhost:8899
       SUPABASE_PUBLISHABLE_KEY: not-a-real-key
+      GOOGLE_BOOKS_API_KEY: not-a-real-key # the tests answer instead of Google
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

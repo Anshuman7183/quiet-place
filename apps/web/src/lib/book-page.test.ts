@@ -52,6 +52,8 @@ const answer = {
     },
   ],
   genre_names: { adventure: 'Adventure' },
+  is_adult: false,
+  other_editions: [],
 }
 const card = (id: number, title: string, author: string) => ({
   id,
@@ -59,6 +61,7 @@ const card = (id: number, title: string, author: string) => ({
   authors: [author],
   language: 'en',
   primary_genre: 'adventure',
+  editions: 1,
 })
 const busy = () => new Response('busy', { status: 500 })
 

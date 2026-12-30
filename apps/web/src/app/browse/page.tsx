@@ -5,6 +5,7 @@ import { Suspense } from 'react'
 import { BookCard, type ListedBook } from '@/components/book-card'
 import { Browse } from '@/components/browse'
 import { BooksOnShelf } from '@/components/shelf'
+import { FindInShops } from '@/components/shops'
 import { shelfBooks } from '@/components/shelf/shelf-books'
 import { browseLink, pageCount, parseSearch, type Search } from '@/lib/browse'
 import { readGenres, readSummaries, searchCatalogue } from '@/lib/catalogue'
@@ -63,7 +64,7 @@ function titleOf(search: Search, genres: Genre[]): string {
 
 async function Books(props: { search: Search; answer: SearchAnswer }) {
   const { search, answer } = props
-  const { books, total, similar } = answer
+  const { books, total, similar, spare } = answer
   if (total === 0) return <NothingFound search={search} />
   // Exact matches come first, then books with nearly the same words.
   const exact = books.filter((book) => !book.is_similar)
@@ -75,6 +76,7 @@ async function Books(props: { search: Search; answer: SearchAnswer }) {
         {exactTotal > 0
           ? `${count(exactTotal)} ${exactTotal === 1 ? 'book' : 'books'}`
           : 'No exact match. Did you mean:'}
+        {spare > 0 && ' Editions of the same book share one card.'}
       </p>
       <BookList search={search} books={exact} />
       {exactTotal > 0 && nearly.length > 0 && (
@@ -83,7 +85,8 @@ async function Books(props: { search: Search; answer: SearchAnswer }) {
         </h2>
       )}
       <BookList search={search} books={nearly} />
-      <Pages search={search} total={total} />
+      {exactTotal === 0 && <NotFree search={search} />}
+      <Pages search={search} total={total - spare} />
     </section>
   )
 }
@@ -138,8 +141,6 @@ function Pages({ search, total }: { search: Search; total: number }) {
 }
 
 function NothingFound({ search }: { search: Search }) {
-  const onlyWords = browseLink(parseSearch({}), { query: search.query })
-  const hasFilters = browseLink(search, { sort: 'best' }) !== onlyWords
   return (
     <section aria-label="Books" className="py-11">
       <p role="status" className="font-read text-2xl leading-snug font-light">
@@ -147,14 +148,15 @@ function NothingFound({ search }: { search: Search }) {
           ? `We found no book for “${search.query}”.`
           : 'No book fits all these filters.'}
       </p>
-      <p className="mt-3 max-w-[60ch] text-soft">
-        {search.query
-          ? 'We only have books that are free to read. Many well-known books are still under copyright, so they are not here.'
-          : 'Take one of them away to see more.'}
-      </p>
+      {hasFilters(search) && (
+        <p className="mt-3 max-w-[60ch] text-soft">
+          Take one of the filters away to see more.
+        </p>
+      )}
+      <NotFree search={search} />
       <p className="mt-6 flex flex-wrap gap-3">
-        {hasFilters && search.query && (
-          <Link href={onlyWords} className="button">
+        {hasFilters(search) && search.query && (
+          <Link href={onlyWords(search)} className="button">
             Search without filters
           </Link>
         )}
@@ -165,6 +167,21 @@ function NothingFound({ search }: { search: Search }) {
     </section>
   )
 }
+
+const onlyWords = ({ query }: Search) => browseLink(parseSearch({}), { query })
+const hasFilters = (search: Search) =>
+  browseLink(search, { sort: 'best', view: 'covers' }) !== onlyWords(search)
+
+/** With filters, the book may be here and only be filtered away. */
+const NotFree = ({ search }: { search: Search }) =>
+  search.query.length > 1 &&
+  !hasFilters(search) && (
+    <FindInShops
+      key={search.query}
+      words={search.query}
+      hasPrices={Boolean(process.env.GOOGLE_BOOKS_API_KEY)}
+    />
+  )
 
 function NoAnswer({ again }: { again: string }) {
   return (

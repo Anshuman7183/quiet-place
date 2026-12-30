@@ -67,6 +67,16 @@ def gutenberg() -> Catalogue:
                 reading_ease=65.0,
             )
         )
+    # A second edition of Frankenstein, with a subtitle.
+    books.append(
+        replace(
+            books[1],
+            id=41_445,
+            title="Frankenstein; Or, The Modern Prometheus",
+            popularity=600,
+            is_famous=False,
+        )
+    )
     for number in range(1, FILLERS + 1):
         genre = GENRES[number % len(GENRES)]
         name = f"Writer {number}"

@@ -579,7 +579,7 @@ as $$
       where f.genres & (1::bigint << g.number) <> 0
     ),
     -- The others, the most read first.
-    'editions', (
+    'other_editions', (
       select coalesce(jsonb_agg(jsonb_build_object(
         'id', b.id, 'title', b.title, 'print_year', b.print_year, 'source', b.source,
         'helpers', (

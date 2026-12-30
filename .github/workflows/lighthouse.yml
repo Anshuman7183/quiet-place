@@ -1,0 +1,29 @@
+name: Lighthouse
+
+# Measures the live site 5 times on a neutral computer. Started by hand:
+#   gh workflow run lighthouse.yml -f path=/
+# It needs no secret, and nothing in the project depends on it.
+on:
+  workflow_dispatch:
+    inputs:
+      path:
+        description: The page to measure
+        default: /
+
+permissions:
+  contents: read
+
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ADDRESS: https://quiet-place-eight.vercel.app${{ inputs.path }}
+    steps:
+      - run: |
+          for turn in 1 2 3 4 5; do
+            npx --yes lighthouse@13.9.1 "$ADDRESS" --quiet --output=json --output-path="$turn.json" \
+              --chrome-flags="--headless=new --no-sandbox"
+            jq -r '"performance \(.categories.performance.score * 100 | round), accessibility \(.categories.accessibility.score * 100 | round), best practices \(.categories["best-practices"].score * 100 | round), SEO \(.categories.seo.score * 100 | round) | LCP \(.audits["largest-contentful-paint"].displayValue), blocked \(.audits["total-blocking-time"].displayValue), shift \(.audits["cumulative-layout-shift"].displayValue) | speed of this computer \(.environment.benchmarkIndex)"' "$turn.json"
+          done | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -s '"middle: \(map(.categories.performance.score * 100 | round) | sort | .[2])"' -r ./*.json | tee -a "$GITHUB_STEP_SUMMARY"

@@ -84,10 +84,10 @@ begin
     and everything -> 'counts' = public.search_catalogue() -> 'counts', 'the filters count otherwise';
 
   assert pg_temp.ids(public.suggest_books('franken')) = '{1,4,5,6}', 'an edition is suggested twice';
-  assert pg_temp.ids(book -> 'editions') = '{3,2}', 'the page does not list the other editions';
-  assert book -> 'editions' -> 1 = '{"id": 2, "title": "Frankenstein", "print_year": null,
+  assert pg_temp.ids(book -> 'other_editions') = '{3,2}', 'the page does not list the other editions';
+  assert book -> 'other_editions' -> 1 = '{"id": 2, "title": "Frankenstein", "print_year": null,
     "source": "gutenberg", "helpers": ["A Translator (translator)"]}', 'an edition has another form';
-  assert public.open_book(4) -> 'editions' = '[]' and public.open_book(7) -> 'editions' = '[]',
+  assert public.open_book(4) -> 'other_editions' = '[]' and public.open_book(7) -> 'other_editions' = '[]',
     'a book has editions that it does not have';
   assert pg_temp.ids(public.more_by(1, 2)) = '{4,5,28,29}', 'more by Mary Shelley shows this book again';
   assert (pg_temp.ids(public.more_by(3, 21)))[:2] = '{11,13}', 'more by Jean Webster is wrong';

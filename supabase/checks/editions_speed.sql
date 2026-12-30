@@ -40,7 +40,7 @@ end $$;
 select public.suggest_books('frankens') -> 0 ->> 'title' as frankens;
 select jsonb_array_length(public.suggest_books('an')) as an;
 select public.surprise() as surprise;
-select jsonb_array_length(public.open_book(1524) -> 'editions') as other_hamlets;
+select jsonb_array_length(public.open_book(1524) -> 'other_editions') as other_hamlets;
 \timing off
 reset role;
 

@@ -60,5 +60,7 @@ export async function readBooks(ids: number[]): Promise<ListedBook[]> {
 /** The same, with the authors exactly as in a search. */
 export async function listBooks(ids: number[]): Promise<ListedBook[]> {
   const rows = await readDatabase('rpc/list_books', { ids: `{${ids.join()}}` })
-  return listedBooksSchema.parse(rows ?? [])
+  // "No books" would be wrong if nobody was asked.
+  if (rows === null) throw new Error('The database is not connected.')
+  return listedBooksSchema.parse(rows)
 }

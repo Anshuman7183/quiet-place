@@ -19,6 +19,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
         '/catalogue?', // the old address of the same page
         '/time?', // the same for the 2,550 years
         '/api/',
+        '/surprise',
         '/book/',
       ],
     },

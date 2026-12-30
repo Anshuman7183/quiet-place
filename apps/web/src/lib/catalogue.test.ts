@@ -21,7 +21,7 @@ afterEach(() => {
   fetchMock.mockReset()
 })
 
-const answer = { total: 0, similar: 0, counts: {}, books: [] }
+const answer = { total: 0, similar: 0, spare: 0, counts: {}, books: [] }
 
 describe('searchCatalogue', () => {
   it('sends only the filters that are set', async () => {
@@ -29,7 +29,7 @@ describe('searchCatalogue', () => {
     const search = parseSearch({ q: 'jane & co', genre: ['romance', 'drama'] })
     expect(await searchCatalogue(search)).toEqual(answer)
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      'https://db.test/rest/v1/rpc/search_catalogue?query=jane+%26+co&sort=best&genres=%7Bromance%2Cdrama%7D&page=1',
+      'https://db.test/rest/v1/rpc/search_books?query=jane+%26+co&sort=best&genres=%7Bromance%2Cdrama%7D&page=1',
     )
   })
 
@@ -96,6 +96,7 @@ describe('suggestBooks', () => {
       popularity: 1,
       is_similar: true,
       is_adult: false,
+      editions: 1,
     }
     fetchMock.mockResolvedValueOnce(Response.json([])).mockResolvedValueOnce(
       Response.json({

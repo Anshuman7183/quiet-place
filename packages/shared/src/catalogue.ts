@@ -59,7 +59,7 @@ export const bookSchema = z.object({
 })
 export type Book = z.infer<typeof bookSchema>
 
-/** One book in the answer of the search_catalogue function. */
+/** One book in the answer of the search_books function. */
 export const searchResultSchema = bookSchema
   .pick({
     id: true,
@@ -76,15 +76,17 @@ export const searchResultSchema = bookSchema
     popularity: z.int().nonnegative(),
     is_similar: z.boolean(),
     is_adult: z.boolean(), // only a search for its title or writer finds it
+    editions: z.int().positive(), // of this book, with this one
   })
 export type SearchResult = z.infer<typeof searchResultSchema>
 
 const countsByName = z.record(z.string(), z.int().nonnegative())
 
-/** The whole answer of search_catalogue. A missing option has no books. */
+/** The whole answer of search_books. A missing option has no books. */
 export const searchAnswerSchema = z.object({
   total: z.int().nonnegative(),
   similar: z.int().nonnegative(),
+  spare: z.int().nonnegative(), // editions of a shown book, which are not shown
   counts: z.partialRecord(
     z.enum([
       'genres',
@@ -138,6 +140,12 @@ export const openBookSchema = bookPageSchema.extend({
       .extend({ role: personRoleSchema, years_are_guess: z.boolean() }),
   ),
   genre_names: z.record(z.string(), z.string()),
+  is_adult: z.boolean(),
+  other_editions: z.array(
+    bookSchema
+      .pick({ id: true, title: true, print_year: true, source: true })
+      .extend({ helpers: z.array(z.string()) }),
+  ),
 })
 export type OpenBook = z.infer<typeof openBookSchema>
 
@@ -149,6 +157,7 @@ export const listedBooksSchema = z.array(
     authors: true,
     language: true,
     primary_genre: true,
+    editions: true,
   }),
 )
 
