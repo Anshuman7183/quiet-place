@@ -61,6 +61,21 @@ With no card on the account, Render stops the services or builds for the rest of
 
 Sources: [free services](https://render.com/docs/free), [pricing](https://render.com/pricing), [bandwidth](https://render.com/docs/outbound-bandwidth), [build minutes](https://render.com/docs/build-pipeline)
 
+## Google Books API
+
+Read on 30 December 2026.
+
+| Limit                | Amount                                                                    |
+| -------------------- | ------------------------------------------------------------------------- |
+| Questions a day      | Reported as 1,000. No official page that we found says it. We stop at 800 |
+| Answers kept         | No longer than their cache header allows. We keep none                    |
+| Order of the results | Must not be changed or mixed with others                                  |
+| Beside the results   | The sign "Powered by Google", and a link to each book there               |
+
+The real number for our key is in the Google Cloud console, under Quotas. Sources: [using the API](https://developers.google.com/books/docs/v1/using), [branding](https://developers.google.com/books/branding), [terms](https://developers.google.com/terms)
+
+**Shop links and Vercel:** the terms allow the Hobby plan only for "personal or non-commercial use" (section 4). Neither they nor the [fair use page](https://vercel.com/docs/limits/fair-use-guidelines) say anything about links to shops or about affiliate links. Our links earn nothing, so we see no conflict. This is our reading and not an answer from Vercel.
+
 ## GitHub Actions, public repository
 
 | Limit          | Amount                                                      |
