@@ -13,7 +13,7 @@ Stages 1, 2 and 2B, the clean-up of summaries and the repair of wrong scans are 
 - [x] Buy a copy: links to Amazon India, Flipkart and Google Play Books, without affiliate codes
 - [x] The new tables and functions are in the live database since 30 December: 378 MB. No book was changed
 - [x] Searches stay fast while Vercel builds a preview. Before, they took up to 26 seconds then, with the old search and the new one. During the build of 30 December at 18:15 UTC, 73 searches on the live site took 0.4 seconds in the middle and 3.1 at most. A search that takes longer than a second says so
-- [ ] The 44 adult books are no longer hidden. They have a genre of their own, "Adult"
+- [x] The 44 adult books are no longer hidden. They have a genre of their own, "Adult". After a rehearsal on a copy, exactly these 44 books changed in the live database on 30 December 2026. What an undo needs is kept with run 52839678193 until 30 March 2027
 - [ ] The Google Books key is in Vercel, and 20 books are tested for an Indian price
 - [ ] Speed measured again
 - [x] Pictures in three lights, in [docs/design](design/), named `part-3-…`. They show a test copy of the library

@@ -102,6 +102,8 @@ test('the rest of the site works if the browser blocks storage', async ({
 
 test('the home page has books like the saved ones', async ({ page }) => {
   await withShelf(page, FOR_ADULTS, WALDEN, DRACULA)
+  // The header changes its colours slowly. Half-way they are no fair test.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   const asked = page.waitForRequest('**/api/shelf/similar')
   await page.goto('/')
   expect((await asked).postDataJSON()).toEqual({
