@@ -100,7 +100,11 @@ export default async function Home() {
         <BookRow books={home.comicsAndRare} />
       </Part>
 
-      <Part title="Read in your own language">
+      {/* Drawn at once: on a phone it is much higher than the browser would guess. */}
+      <Part
+        title="Read in your own language"
+        className="[content-visibility:visible]!"
+      >
         <ul className="flex flex-wrap items-baseline gap-x-[clamp(20px,3vw,44px)] gap-y-0.5 font-read leading-tight font-light tracking-[-0.02em]">
           {home.languages.slice(0, LANGUAGES).map(([code, books]) => (
             <li
