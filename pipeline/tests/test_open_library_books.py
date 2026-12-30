@@ -9,6 +9,7 @@ import pytest
 
 from quiet_place_pipeline import cli
 from quiet_place_pipeline.catalogue import Catalogue
+from quiet_place_pipeline.load import Change
 from quiet_place_pipeline.open_library_books import (
     CAME_OUT_LATER,
     Author,
@@ -56,6 +57,7 @@ def test_a_good_work_has_no_problem() -> None:
         ({"publishers": '["Stan Lee presents"]'}, "publisher is newer"),
         ({"publishers": '["Sahitya Akademi"]'}, "publisher is newer"),
         ({"number": 2950120, "title": "Summerhill"}, "after the limit"),
+        ({"number": 278367}, "never be on the site"),
         ({"title": "Farm machines, 1956-1994"}, "later year"),
         ({"title": "Les pr©♭cieuses"}, "damaged"),
         ({"title": "Novi pisni pro hromads £ki spravy"}, "damaged"),
@@ -67,6 +69,14 @@ def test_a_good_work_has_no_problem() -> None:
 )
 def test_problems(change: dict[str, object], reason: str) -> None:
     assert reason in (problem(replace(GOOD, **change)) or "")  # type: ignore[arg-type]
+
+
+def test_marks_adult_books() -> None:
+    kama_sutra = replace(GOOD, number=16051857)
+    new = replace(GOOD, number=8, subjects=("French Erotic stories",))
+    satyricon = replace(GOOD, number=16869516, subjects=("Greek Erotic literature",))
+    books = to_catalogue([GOOD, kama_sutra, new, satyricon]).books
+    assert [book.is_adult for book in books] == [False, True, True, False]
 
 
 def test_an_old_canadian_book_may_have_an_isbn() -> None:
@@ -140,7 +150,7 @@ def test_chooses_the_best_works_and_every_book_in_an_indian_language() -> None:
     reasons: Counter[str] = Counter()
     assert [work.number for work in choose(works, ours, 3, reasons)] == [4, 2, 3]
     assert reasons == {
-        "we already have it from Gutenberg": 1,
+        "we have it from Gutenberg, or it may never be on the site": 1,
         "report, catalogue, law or list": 1,
         "the same work twice in Open Library": 1,
         "good, but not among the best": 1,
@@ -263,6 +273,29 @@ def test_reads_the_best_open_scan_of_each_work(tmp_path: Path) -> None:
     ]
 
 
+def test_corrects_the_language_of_a_scan(tmp_path: Path) -> None:
+    # The number, the title of the work, the title of the scan, the scan and its language.
+    books = [
+        (7, "Братья Карамазовы", "Les frères Karamazov", "karamazov00dost", "fre"),  # right
+        (8, "Сёстры", "Сёстры и братья", "sestry00grey", "fre"),
+        (9, "Orain", "Orain", "orain00grey", "gla"),
+        (10063, "Voyage en Russie", "Voyage", "voyageenrussie01gautiala", "eng"),  # on the list
+    ]
+    rest = (None, None, None, None, False)
+    mary = '["/authors/OL2A"]'
+    dump(
+        tmp_path,
+        editions=[
+            (f"/e/{n}", ours, None, f"/works/OL{n}W", None, scan, 1890, f'["{code}"]', *rest)
+            for n, _, ours, scan, code in books
+        ],
+        works=[(f"/works/OL{n}W", work, None, mary, None, None, None) for n, work, *_ in books],
+        scans=[f"{scan},9,900,{work},Mary Grey" for _, work, _, scan, _ in books],
+    )
+    found = {w.number: w.language for w in candidates(open_files(tmp_path, tmp_path / "scans.csv"))}
+    assert found == {7: "fr", 8: "ru", 9: "gd", 10063: "fr"}
+
+
 def books_with_wrong_scans(folder: Path) -> Path:
     """The two favourite scans of the Moon and the only one of the Sun show other books.
     The Archive's title is right for the second one, but its id names another book."""
@@ -325,6 +358,30 @@ def test_a_repair_changes_only_the_wrong_books(
     monkeypatch.setenv("PIPELINE_DB_URL", "not used")
     cli.run_repair(books_with_wrong_scans(tmp_path))
     assert done == [([(moon, "moonbook00grey")], {sun, summerhill})]
+
+
+def test_corrections_are_written_to_a_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    changes = [
+        Change("removed", 1, "Title", "", "", ""),
+        Change("language", 2, "Tītle", "A; B", "en", "fr"),
+    ]
+
+    def correct(*_: object) -> list[Change]:
+        return changes
+
+    monkeypatch.setattr(cli, "correct", correct)
+    monkeypatch.setenv("PIPELINE_DB_URL", "not used")
+    cli.run_corrections(tmp_path / "corrections.csv")
+    assert (tmp_path / "corrections.csv").read_text(encoding="utf-8").split() == [
+        "what,id,title,writers,old,new",
+        "removed,1,Title,,,",
+        "language,2,Tītle,A;",
+        "B,en,fr",
+    ]
+    # The log is public, so it has only the numbers.
+    assert capsys.readouterr().out == "Changed: 1 removed, 1 language\n"
 
 
 def test_the_list_of_later_books_has_only_later_books() -> None:

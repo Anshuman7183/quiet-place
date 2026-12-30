@@ -23,6 +23,9 @@ on:
           # books and loads no others. The rehearsal works on a copy of the live
           # database, which it only reads.
           - repair
+          # Only after a change in the lists of corrections.py: takes books away, marks
+          # adult books and corrects languages. It has the same kind of rehearsal.
+          - corrections
       size:
         description: How many books to take from Open Library at most
         default: '151750'
@@ -48,7 +51,8 @@ env:
   OPEN_LIBRARY: ${{ inputs.source == 'open-library' }}
   SUMMARIES: ${{ inputs.source == 'summaries' }}
   REPAIR: ${{ inputs.source == 'repair' }}
-  # The last three all need the files from Open Library.
+  CORRECTIONS: ${{ inputs.source == 'corrections' }}
+  # These three all need the files from Open Library.
   NEEDS_FILES: ${{ contains(fromJSON('["open-library", "summaries", "repair"]'), inputs.source) }}
   SIZE: ${{ inputs.size }}
   LIVE: ${{ github.event_name == 'schedule' || inputs.target == 'live' || github.event.label.name == 'load catalogue' }}
@@ -124,7 +128,7 @@ jobs:
           restore-keys: open-library-scans-
 
       - name: Rehearse on the throwaway database
-        if: env.LIVE == 'false' && env.SUMMARIES == 'false' && env.REPAIR == 'false'
+        if: env.LIVE == 'false' && env.SUMMARIES == 'false' && env.REPAIR == 'false' && env.CORRECTIONS == 'false'
         env:
           PGHOST: localhost
           PGUSER: postgres
@@ -215,6 +219,34 @@ jobs:
           path: repaired-books.csv
           retention-days: 7
 
+      - name: Rehearse corrections on a copy of the live database
+        if: env.LIVE == 'false' && env.CORRECTIONS == 'true'
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          LIVE_DB_URL: ${{ secrets.PIPELINE_DB_URL }}
+          PIPELINE_DB_URL: postgresql://pipeline@localhost/postgres
+        run: |
+          bash supabase/checks/prepare.sh
+          time bash supabase/checks/copy_live.sh
+          psql --quiet --file supabase/checks/sizes.sql
+          cd pipeline
+          time uv run --locked quiet-place-pipeline catalogue-corrections
+          mv corrections.csv ..
+          cd ..
+          psql --quiet --file supabase/checks/corrections.sql
+          psql --quiet --command "vacuum analyze" --file supabase/checks/sizes.sql
+          psql --quiet --file supabase/checks/search.sql
+          cd pipeline
+          # A second time there is nothing left to do.
+          uv run --locked quiet-place-pipeline catalogue-corrections
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.LIVE == 'false' && env.CORRECTIONS == 'true'
+        with:
+          name: corrections
+          path: corrections.csv
+          retention-days: 7
+
       - name: Load the live database
         if: env.LIVE == 'true'
         working-directory: pipeline
@@ -225,6 +257,8 @@ jobs:
             uv run --locked quiet-place-pipeline open-library --data ../data --size "$SIZE"
           elif [ "$REPAIR" = true ]; then
             uv run --locked quiet-place-pipeline open-library-repair --data ../data
+          elif [ "$CORRECTIONS" = true ]; then
+            uv run --locked quiet-place-pipeline catalogue-corrections
           elif [ "$SUMMARIES" = true ]; then
             uv run --locked quiet-place-pipeline open-library-summaries --data ../data
           else

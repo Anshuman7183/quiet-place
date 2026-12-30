@@ -28,6 +28,7 @@ from quiet_place_pipeline.catalogue import (
     writer_year,
 )
 from quiet_place_pipeline.clean import plain
+from quiet_place_pipeline.corrections import is_adult, removed_books, right_language
 from quiet_place_pipeline.genres import INDIAN_LANGUAGES, NOVELS, OTHER, Genre, genres_of
 from quiet_place_pipeline.right_scan import is_right
 from quiet_place_pipeline.summaries import (
@@ -185,7 +186,8 @@ select cast(regexp_extract(c.work_key, '\\d+') as int) as number,
   coalesce(w.description, c.description) as description,
   count(*) over (partition by coalesce(w.description, c.description)) as same_text,
   coalesce(c.publishers, '') as publishers, c.has_isbn,
-  coalesce(n.editions, 1) as editions, coalesce(k.readers, 0) as readers, c.views
+  coalesce(n.editions, 1) as editions, coalesce(k.readers, 0) as readers, c.views,
+  coalesce(c.title, '') as scan_title
 from chosen c
 join works w on w.key = c.work_key
 left join credits r on r.work_key = c.work_key
@@ -216,13 +218,17 @@ def candidates(db: duckdb.DuckDBPyConnection) -> Iterator[Work]:
     db.execute(_CANDIDATES)
     while rows := db.fetchmany(20_000):
         for row in rows:
-            number, title, subtitle, authors, language, year, scan_id, subjects, classes = row[:9]
-            description, same_text, publishers, has_isbn, editions, readers, views = row[9:]
+            number, title, subtitle, authors, language, year, scan_id = row[:7]
+            subjects, classes, description, same_text, publishers, has_isbn = row[7:13]
+            editions, readers, views, scan_title = row[13:]
+            language = LANGUAGES.get(language) or language
             yield Work(
                 number=number,
                 title=clean_title(title or "", subtitle),
                 authors=tuple(Author(**a) for a in authors if not _NOBODY.match(a["name"])),
-                language=LANGUAGES.get(language) or language,
+                language=right_language(
+                    FIRST_OPEN_LIBRARY_ID + number, scan_id, scan_title, language
+                ),
                 print_year=year,
                 scan_id=scan_id,
                 subjects=clean_subjects(subjects or ()),
@@ -424,6 +430,8 @@ def problem(work: Work) -> str | None:
     year = work.print_year
     if work.number in came_out_later():
         return "first came out after the limit"
+    if FIRST_OPEN_LIBRARY_ID + work.number in removed_books():
+        return "may never be on the site"
     if len(work.title) < 2:
         return "no title"
     if not work.authors:
@@ -575,7 +583,7 @@ def choose(works: Iterable[Work], ours: Shelf, size: int, reasons: Counter[str])
     for work in works:
         reason = problem(work)
         if reason is None and ours.has(work.title, [author.name for author in work.authors]):
-            reason = "we already have it from Gutenberg"
+            reason = "we have it from Gutenberg, or it may never be on the site"
         if reason is None:
             genres = genres_of(
                 work.subjects,
@@ -636,6 +644,7 @@ def to_catalogue(works: Iterable[Work]) -> Catalogue:
                 summary_source="open_library" if text else None,
                 writer_year=writer_year(credits),
                 author_key=first if "," in first else f"{surname(first)} {first}",
+                is_adult=is_adult(FIRST_OPEN_LIBRARY_ID + work.number, work.subjects),
                 scan_id=work.scan_id,
                 print_year=work.print_year,
             )

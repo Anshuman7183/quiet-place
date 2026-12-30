@@ -9,11 +9,14 @@ quiet-place-pipeline open-library --size N  3. choose the best N books and load 
 quiet-place-pipeline check-links --count N  4. open N random links as a visitor
 quiet-place-pipeline open-library-summaries    only after a change in summaries.py: take
                                                summaries away without loading the books again
+quiet-place-pipeline catalogue-corrections     only after a change in the lists of corrections.py:
+                                               bring them to the books of both sources
 quiet-place-pipeline open-library-repair       only after a change in the rules for scans or
                                                years: change or remove just the wrong books
 """
 
 import argparse
+import csv
 import os
 import sys
 from collections import Counter
@@ -26,11 +29,14 @@ import duckdb
 
 from quiet_place_pipeline import open_library, open_library_books, report
 from quiet_place_pipeline.catalogue import FIRST_OPEN_LIBRARY_ID, Catalogue, build
+from quiet_place_pipeline.corrections import adult_books, languages_read_by_hand, removed_books
 from quiet_place_pipeline.download import CSV_NAME, RDF_NAME, download
 from quiet_place_pipeline.gutenberg import read_csv, read_records
 from quiet_place_pipeline.load import (
     CatalogueShrankError,
+    Change,
     DatabaseTooBigError,
+    correct,
     gutenberg_titles,
     remove_summaries,
     repair,
@@ -61,6 +67,7 @@ def main() -> None:
     repairs = commands.add_parser("open-library-repair")
     for command in (catalogue, dump, scans, books, summaries, repairs):
         command.add_argument("--data", type=Path, help="folder for the files")
+    commands.add_parser("catalogue-corrections")
     links = commands.add_parser("check-links")
     links.add_argument("--count", type=int, default=300)
     options = parser.parse_args()
@@ -79,6 +86,8 @@ def main() -> None:
             print(f"{remove_summaries(os.environ['PIPELINE_DB_URL'], books)} summaries removed")
         case "open-library-repair":
             run_repair(options.data)
+        case "catalogue-corrections":
+            run_corrections(Path("corrections.csv"))
         case "check-links":
             share = check_links(scan_ids(os.environ["PIPELINE_DB_URL"]), options.count)
             sys.exit(0 if share >= ENOUGH_LINKS else 1)
@@ -95,6 +104,9 @@ def choose(works: Iterable[Work], size: int, database_url: str) -> list[Work]:
     ours = open_library_books.Shelf()
     for title, names in gutenberg_titles(database_url):
         ours.add(title, names)
+    # Another edition of a book that may never be here is treated like one we have.
+    for title, writers in removed_books().values():
+        ours.add(title, writers.split("; "))
     reasons: Counter[str] = Counter()
     chosen = open_library_books.choose(works, ours, size, reasons)
     print("Left out")
@@ -120,6 +132,20 @@ def run_repair(data: Path) -> None:
     gone = {FIRST_OPEN_LIBRARY_ID + work for work in wrong | later} - {b.id for b in changed.books}
     repair(database_url, changed, gone)
     print(f"{len(changed.books)} books have another scan now, {len(gone)} left the site")
+
+
+def run_corrections(report_file: Path) -> None:
+    """Bring the lists to the database, and write every change to a file."""
+    changes = correct(
+        os.environ["PIPELINE_DB_URL"],
+        removed_books().keys(),
+        adult_books(),
+        languages_read_by_hand(),
+    )
+    with report_file.open("w", encoding="utf-8", newline="") as file:
+        csv.writer(file).writerows([Change._fields, *changes])
+    counts = Counter(change.what for change in changes)
+    print("Changed: " + (", ".join(f"{n} {what}" for what, n in counts.items()) or "nothing"))
 
 
 def run_open_library(data: Path, size: int) -> int:

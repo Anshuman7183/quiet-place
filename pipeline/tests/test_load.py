@@ -18,11 +18,14 @@ from quiet_place_pipeline.catalogue import (
     Person,
     build,
 )
+from quiet_place_pipeline.corrections import Language
 from quiet_place_pipeline.genres import BY_ID
 from quiet_place_pipeline.gutenberg import RawBook, RawPerson
 from quiet_place_pipeline.load import (
     CatalogueShrankError,
+    Change,
     DatabaseTooBigError,
+    correct,
     gutenberg_titles,
     remove_summaries,
     repair,
@@ -252,6 +255,86 @@ def test_a_repair_that_goes_wrong_changes_nothing() -> None:
     with pytest.raises(ValueError, match="other source"):
         repair(URL, nothing, [1])
     assert ask("select count(*) from books") == [(43,)]
+
+
+def test_an_adult_book_is_saved_as_one() -> None:
+    new = catalogue(3)
+    new.books[0] = replace(new.books[0], is_adult=True)
+    load(new)
+    assert ask("select book_id from book_filters where is_adult") == [(1,)]
+    assert ask("select search_catalogue() ->> 'total', search_catalogue('w1') ->> 'total'") == [
+        ("2", "1")
+    ]
+
+
+def test_corrections_touch_only_the_books_on_the_lists() -> None:
+    first = FIRST_OPEN_LIBRARY_ID
+    ours = catalogue(5)
+    ours.books[4] = replace(ours.books[4], language="gla")
+    # Book 2 is by the writer of book 1, who stays when book 1 goes.
+    ours.books[1] = replace(ours.books[1], credits=ours.books[0].credits)
+    ours.people[:] = [person for person in ours.people if person.id != 2]
+    load(ours)
+    load(scans(5))
+    tables = {"books": "id", "book_filters": "book_id", "people": "id", "book_people": "book_id"}
+    read = "select {1}, to_jsonb(t) from {0} t order by 1, 2"
+    before = {table: ask(read.format(table, key)) for table, key in tables.items()}
+
+    changes = correct(
+        URL,
+        gone=[1, first + 1, 99],  # 99 isn't listed
+        adult=[3, first + 3, 98],
+        languages={
+            first + 2: Language("scan2", "fr", "de"),
+            first + 3: Language("scan3", "fr", "la"),
+            first + 4: Language("another scan", "fr", "de"),
+            first + 5: Language("scan5", "en", "de"),  # it is not marked English any more
+        },
+    )
+
+    assert changes == [
+        Change("removed", 1, "Book 1", "W1 Writer", "", ""),
+        Change("adult", 3, "Book 3", "W3 Writer", "no", "yes"),
+        Change("language code", 5, "Book 5", "W5 Writer", "gla", "gd"),
+        Change("removed", first + 1, "Old book 1", "Poète 1", "", ""),
+        Change("language", first + 2, "Old book 2", "Poète 2", "fr", "de"),
+        Change("adult", first + 3, "Old book 3", "Poète 3", "no", "yes"),
+        Change("language", first + 3, "Old book 3", "Poète 3", "fr", "la"),
+    ]
+    after = {table: ask(read.format(table, key)) for table, key in tables.items()}
+    changed = {
+        table: {row[0] for row in before[table] if row not in after[table]} for table in tables
+    }
+    assert changed == {
+        "books": {1, 5, first + 1, first + 2, first + 3},
+        "book_filters": {1, 3, 5, first + 1, first + 2, first + 3},
+        "people": {first + 1},
+        "book_people": {1, first + 1},
+    }
+    assert all(
+        len(after[table]) == len(before[table]) - n
+        for table, n in {"books": 2, "book_filters": 2, "people": 1, "book_people": 2}.items()
+    )
+    assert ask("select id, language from books where language <> 'en' order by id") == [
+        (5, "gd"),
+        *((first + 2, "de"), (first + 3, "la"), (first + 4, "fr"), (first + 5, "fr")),
+    ]
+    assert ask(
+        "select count(*) from books b join book_filters f on f.book_id = b.id"
+        " where b.language <> f.language"
+    ) == [(0,)]
+    assert ask("select book_id from book_filters where is_adult order by 1") == [(3,), (first + 3,)]
+    assert ask(
+        "select counts ->> 'books', search_catalogue() ->> 'total',"
+        " search_catalogue(adult => true) ->> 'total' from catalogue_stats"
+    ) == [("8", "6", "8")]
+    assert ask("select name, status, counts from pipeline_runs order by id desc limit 1") == [
+        ("corrections", "succeeded", {"removed": 2, "adult": 2, "language": 2, "language code": 1})
+    ]
+    assert (
+        correct(URL, [1, first + 1], [3, first + 3], {first + 2: Language("scan2", "fr", "de")})
+        == []
+    )
 
 
 def test_reads_back_titles_and_scans() -> None:

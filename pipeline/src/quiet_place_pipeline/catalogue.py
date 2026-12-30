@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 from importlib.resources import files
 
 from quiet_place_pipeline import clean
+from quiet_place_pipeline.corrections import OTHER_CODES, is_adult, removed_books
 from quiet_place_pipeline.genres import Genre, genres_of
 from quiet_place_pipeline.gutenberg import RawBook
 from quiet_place_pipeline.rights import MAIN_ROLES, decide
@@ -65,6 +66,7 @@ class Book:
     writer_year: int | None = None
     author_key: str = ""  # for sorting: "austen, jane"
     is_famous: bool = False
+    is_adult: bool = False  # only a search for the title or the writer finds it
     host_status: str = "link_only"
     # Only Gutenberg's books have these.
     original_title: str | None = None
@@ -118,7 +120,11 @@ def build(
     records: Iterable[RawBook], csv_rows: Iterable[dict[str, str]], current_year: int
 ) -> Catalogue:
     # A few records are empty placeholders without a title.
-    texts = [record for record in records if record.type == "Text" and record.title.strip()]
+    texts = [
+        record
+        for record in records
+        if record.type == "Text" and record.title.strip() and record.id not in removed_books()
+    ]
     death_years = clean.certain_death_years(texts, csv_rows)
 
     people = {
@@ -164,6 +170,7 @@ def _book(
     title = clean.clean_title(record.title)
     summary, summary_source = clean.clean_summary(record.summary)
     language = record.languages[0] if record.languages else "und"
+    language = OTHER_CODES.get(language, language)
     genres = genres_of(
         record.subjects,
         book_classes=record.library_classes,
@@ -190,5 +197,6 @@ def _book(
         writer_year=writer_year(credits),
         author_key=next((p.name for p in record.people if first and p.id == first.person_id), ""),
         is_famous=record.id in famous,
+        is_adult=is_adult(record.id, record.subjects, record.bookshelves),
         credits=credits,
     )

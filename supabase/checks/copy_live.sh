@@ -6,11 +6,13 @@ set -euo pipefail
 
 run() { psql --no-psqlrc --set ON_ERROR_STOP=1 --quiet "$@"; }
 
-tables=$(run --tuples-only --no-align --command \
+# The tables and columns are those of the live database. The throwaway one may have
+# newer ones, and fills them with their defaults.
+tables=$(run "$LIVE_DB_URL" --tuples-only --no-align --command \
   "select tablename from pg_tables where schemaname = 'public' and tablename <> 'pipeline_runs'")
 for table in $tables; do
   # Postgres fills generated columns by itself.
-  columns=$(run --tuples-only --no-align --command "select string_agg(quote_ident(attname), ', ' order by attnum)
+  columns=$(run "$LIVE_DB_URL" --tuples-only --no-align --command "select string_agg(quote_ident(attname), ', ' order by attnum)
     from pg_attribute where attrelid = 'public.$table'::regclass
       and attnum > 0 and not attisdropped and attgenerated = ''")
   # "replica" skips the foreign keys, because the tables come in any order.

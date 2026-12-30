@@ -1,19 +1,25 @@
+from dataclasses import replace
+
 import pytest
 
 from quiet_place_pipeline.catalogue import Book, Credit, build, famous_ids, writer_year
 from quiet_place_pipeline.gutenberg import RawBook, RawPerson
 
+RECORD = RawBook(
+    id=1,
+    type="Text",
+    title="A Book",
+    release_date=None,
+    rights="Public domain in the USA.",
+    downloads=0,
+    languages=["en"],
+)
+
 
 def book_with(code: str) -> Book:
     """A book by a long-dead author, and a second person whose years are unknown."""
-    record = RawBook(
-        id=1,
-        type="Text",
-        title="A Book",
-        release_date=None,
-        rights="Public domain in the USA.",
-        downloads=0,
-        languages=["en"],
+    record = replace(
+        RECORD,
         people=[
             RawPerson(1, "Old, Author", "creator", 1830, 1890),
             RawPerson(2, "Second, Person", code, None, None),
@@ -41,6 +47,27 @@ def test_picture_makers_and_printers_do_not_count(code: str) -> None:
     book = book_with(code)
     assert [credit.role for credit in book.credits] == ["author", "other"]
     assert book.host_status == "eligible"
+
+
+def test_the_weekly_job_does_not_bring_back_a_removed_book() -> None:
+    # "The Romance of Lust" and its writer stay away, though Gutenberg lists them.
+    removed = replace(RECORD, id=30254, people=[RawPerson(9, "Nobody", "creator", None, None)])
+    result = build([RECORD, removed], [], 2026)
+    assert [book.id for book in result.books] == [1]
+    assert result.people == []
+
+
+def test_the_weekly_job_marks_adult_books() -> None:
+    kama_sutra = replace(RECORD, id=27827, subjects=["Sexology"])
+    new = replace(RECORD, id=999_999, subjects=["Erotic stories"])
+    ulysses = replace(RECORD, id=4300, bookshelves=["Erotic Fiction"])
+    books = build([RECORD, kama_sutra, new, ulysses], [], 2026).books
+    assert [book.is_adult for book in books] == [False, True, True, False]
+
+
+def test_a_language_has_one_code() -> None:
+    gaelic = replace(RECORD, languages=["gla"])
+    assert build([gaelic], [], 2026).books[0].language == "gd"
 
 
 @pytest.mark.parametrize(
