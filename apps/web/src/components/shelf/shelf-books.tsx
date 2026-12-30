@@ -11,6 +11,7 @@ const LONGEST = 320
 export const shelfBooks = (
   books: ListedBook[],
   summaries: Map<number, Summary>,
+  startsWith?: number, // the only book whose cover is needed at once
 ): ShelfBook[] =>
   books.map((book) => {
     const summary = summaries.get(book.id)
@@ -20,7 +21,9 @@ export const shelfBooks = (
       authors: book.authors.join(', '),
       language: languageTag(book.language),
       spine: describeSpine(coverOf(book)),
-      cover: <Cover book={coverOf(book)} />,
+      ...(book.id === startsWith && {
+        cover: <Cover book={coverOf(book)} />,
+      }),
       summary: summary ? shortened(summary.text) : null,
       summarySource: summary?.source
         ? SUMMARY_SOURCES[summary.source].short

@@ -6,7 +6,14 @@ import { Suspense, type ReactNode } from 'react'
 import { BookCard, coverOf } from '@/components/book-card'
 import { ArrivingVolume, BookVolume } from '@/components/book-page/book-volume'
 import { Cover } from '@/components/cover'
-import { readWholeBook, type WholeBook } from '@/lib/book-page'
+import {
+  authorOf,
+  readContemporaries,
+  readMoreBy,
+  readSimilar,
+  readWholeBook,
+  type WholeBook,
+} from '@/lib/book-page'
 import {
   SUMMARY_SOURCES,
   languageName,
@@ -53,6 +60,8 @@ async function Book({ id }: { id: string }) {
     place.name === 'Internet Archive' ? `the ${place.name}` : place.name
   const { colours } = chooseLook({ id: book.id, genre: book.primary_genre })
   const language = languageTag(book.language)
+  const author = authorOf(book)
+  const moreBy = author && readMoreBy(author.id, book.id)
   return (
     <>
       <Top background={tintOf(colours)}>
@@ -80,27 +89,48 @@ async function Book({ id }: { id: string }) {
         </div>
       </Top>
 
-      {book.byTheAuthor.length > 0 && (
-        <Row title={`More by ${book.authors[0]}`}>
-          {book.byTheAuthor.map((other) => (
-            <BookCard key={other.id} book={other} />
-          ))}
-        </Row>
-      )}
-      {book.similar.length > 0 && (
-        <Row
-          title={
-            book.byTheAuthor.length > 0
-              ? 'Books like it by other writers'
-              : 'Books like this one'
-          }
-        >
-          {book.similar.map(({ book: other, reason }) => (
-            <BookCard key={other.id} book={other} note={reason} />
-          ))}
-        </Row>
-      )}
+      <Suspense fallback={<ArrivingRow />}>
+        <MoreBy book={book} answer={moreBy} />
+      </Suspense>
+      <Suspense fallback={<ArrivingRow />}>
+        <Similar book={book} moreBy={moreBy} />
+      </Suspense>
     </>
+  )
+}
+
+type MoreByAnswer = ReturnType<typeof readMoreBy> | undefined
+
+async function MoreBy(props: { book: WholeBook; answer: MoreByAnswer }) {
+  const books = await props.answer
+  if (!books?.length) return null
+  return (
+    <Row title={`More by ${props.book.authors[0]}`}>
+      {books.map((other) => (
+        <BookCard key={other.id} book={other} />
+      ))}
+    </Row>
+  )
+}
+
+async function Similar(props: { book: WholeBook; moreBy: MoreByAnswer }) {
+  const [books, moreBy] = await Promise.all([
+    readSimilar(props.book),
+    props.moreBy,
+  ])
+  if (!books?.length) return null
+  return (
+    <Row
+      title={
+        moreBy?.length
+          ? 'Books like it by other writers'
+          : 'Books like this one'
+      }
+    >
+      {books.map(({ book: other, reason }) => (
+        <BookCard key={other.id} book={other} note={reason} />
+      ))}
+    </Row>
   )
 }
 
@@ -132,6 +162,23 @@ function Arriving() {
     </Top>
   )
 }
+
+/** A row that is on its way. */
+const ArrivingRow = () => (
+  <div aria-hidden className="px-gutter pt-band">
+    <div className="mx-auto max-w-310">
+      <div className="h-10 w-72 max-w-full rounded-xl bg-mist" />
+      <div className="mt-10 flex gap-[clamp(16px,2vw,28px)] overflow-hidden">
+        {[0, 1, 2, 3, 4, 5].map((place) => (
+          <div
+            key={place}
+            className="aspect-2/3 w-[clamp(142px,15.4vw,196px)] flex-none rounded-[2px_5px_5px_2px] bg-mist"
+          />
+        ))}
+      </div>
+    </div>
+  </div>
+)
 
 function People({ book }: { book: WholeBook }) {
   const roles = ['author', 'editor', 'translator']
@@ -191,11 +238,11 @@ function About({ book }: { book: WholeBook }) {
 function Facts({ book }: { book: WholeBook }) {
   return (
     <dl className="my-7.5 grid grid-cols-2 gap-4.5 border-y border-line py-5">
-      <Fact name={book.genreNames.length > 1 ? 'Genres' : 'Genre'}>
+      <Fact name={book.genres.length > 1 ? 'Genres' : 'Genre'}>
         {listed(
-          book.genreNames.map(([id, name]) => (
+          book.genres.map((id) => (
             <FactLink key={id} address={`/genre/${id}`}>
-              {name}
+              {book.genre_names[id] ?? id}
             </FactLink>
           )),
         )}
@@ -211,18 +258,35 @@ function Facts({ book }: { book: WholeBook }) {
       {book.reading_ease !== null && (
         <Fact name="Reading ease">{easeInWords(book.reading_ease)}</Fact>
       )}
-      {book.sameTime.length > 0 && (
-        <Fact name="Writers alive at the same time" isWide>
-          {listed(
-            book.sameTime.map((writer) => (
-              <FactLink key={writer.id} address={`/author/${writer.id}`}>
-                {writer.name}
-              </FactLink>
-            )),
-          )}
-        </Fact>
-      )}
+      <SameTime book={book} />
     </dl>
+  )
+}
+
+function SameTime({ book }: { book: WholeBook }) {
+  const author = authorOf(book)
+  if (!author || author.birth_year === null || author.death_year === null)
+    return null
+  const { id, birth_year, death_year } = author
+  // While it loads, an empty line keeps its place.
+  return (
+    <Suspense fallback={<div className="col-span-full h-12" />}>
+      {readContemporaries(id, birth_year, death_year).then(
+        (writers) =>
+          writers &&
+          writers.length > 0 && (
+            <Fact name="Writers alive at the same time" isWide>
+              {listed(
+                writers.map((writer) => (
+                  <FactLink key={writer.id} address={`/author/${writer.id}`}>
+                    {writer.name}
+                  </FactLink>
+                )),
+              )}
+            </Fact>
+          ),
+      )}
+    </Suspense>
   )
 }
 

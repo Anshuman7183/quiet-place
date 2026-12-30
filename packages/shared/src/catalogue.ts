@@ -125,6 +125,33 @@ export const bookPageSchema = bookSchema.extend({
 })
 export type BookPage = z.infer<typeof bookPageSchema>
 
+/** The answer of the open_book function: the same, with more about its people. */
+export const openBookSchema = bookPageSchema.extend({
+  persons: z.array(
+    personSchema
+      .pick({
+        id: true,
+        name: true,
+        birth_year: true,
+        death_year: true,
+      })
+      .extend({ role: personRoleSchema, years_are_guess: z.boolean() }),
+  ),
+  genre_names: z.record(z.string(), z.string()),
+})
+export type OpenBook = z.infer<typeof openBookSchema>
+
+/** What a card shows of a book, from list_books and the functions that use it. */
+export const listedBooksSchema = z.array(
+  searchResultSchema.pick({
+    id: true,
+    title: true,
+    authors: true,
+    language: true,
+    primary_genre: true,
+  }),
+)
+
 /** The one row in catalogue_stats, written by the pipeline after each load. */
 export const catalogueStatsSchema = z.object({
   counts: z.object({ books: z.int().nonnegative() }),

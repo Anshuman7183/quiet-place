@@ -244,12 +244,12 @@ def sort_again(database_url: str, catalogue: Catalogue) -> list[Change]:
 
 
 def tidy(database_url: str) -> None:
-    """Four small tables are filled anew by each load, and Postgres keeps room for the old
+    """Five small tables are filled anew by each load, and Postgres keeps room for the old
     rows. This gives about 20 MB back. A search waits for it, but only for about a second."""
     with psycopg.connect(database_url, autocommit=True) as db:
         db.execute(
             "vacuum (full, analyze) public.common_words, public.book_kinds, public.writers,"
-            " public.most_read_books"
+            " public.most_read_books, public.most_read_by_kind"
         )
 
 
@@ -356,6 +356,7 @@ def refresh(db: Connection) -> None:
     db.execute("select public.refresh_common_words()")
     db.execute("select public.refresh_writers()")
     db.execute("select public.refresh_most_read_books()")
+    db.execute("select public.refresh_most_read_by_kind()")
     db.execute(SAVE_COUNTS)
 
 

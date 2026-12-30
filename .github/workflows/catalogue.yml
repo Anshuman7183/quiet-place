@@ -261,6 +261,7 @@ jobs:
           psql --quiet --command "vacuum analyze" --file supabase/checks/sizes.sql
           psql --quiet --file supabase/checks/search.sql
           psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/suggestions_speed.sql
+          psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/book_page_speed.sql
           cd pipeline
           # A second time there is nothing left to do.
           uv run --locked quiet-place-pipeline catalogue-corrections

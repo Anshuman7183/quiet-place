@@ -1,3 +1,4 @@
+import { listedBooksSchema } from '@quiet-place/shared'
 import { z } from 'zod'
 import type { ListedBook } from '@/components/book-card'
 import { readDatabase } from './supabase'
@@ -54,4 +55,10 @@ export async function readBooks(ids: number[]): Promise<ListedBook[]> {
       .map((book) => [book.id, book]),
   )
   return ids.flatMap((id) => books.get(id) ?? [])
+}
+
+/** The same, with the authors exactly as in a search. */
+export async function listBooks(ids: number[]): Promise<ListedBook[]> {
+  const rows = await readDatabase('rpc/list_books', { ids: `{${ids.join()}}` })
+  return listedBooksSchema.parse(rows ?? [])
 }

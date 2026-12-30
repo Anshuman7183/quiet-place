@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { parseSearch } from './browse'
 import {
-  readBook,
   readStats,
   readSummaries,
   searchCatalogue,
@@ -105,21 +104,6 @@ describe('suggestBooks', () => {
       }),
     )
     expect((await suggestBooks('dracual')).map(({ id }) => id)).toEqual([345])
-  })
-})
-
-describe('readBook', () => {
-  it.each(['0', '-5', '1e3', 'abc', '99999999999', '2147483648', '1; drop'])(
-    'does not ask the database about "%s"',
-    async (id) => {
-      expect(await readBook(id)).toBeNull()
-      expect(fetchMock).not.toHaveBeenCalled()
-    },
-  )
-
-  it('is null if there is no such book', async () => {
-    fetchMock.mockResolvedValue(Response.json(null))
-    expect(await readBook('1000045804')).toBeNull()
   })
 })
 

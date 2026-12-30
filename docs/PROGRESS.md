@@ -1,6 +1,6 @@
 # Progress
 
-**Now: Stage 4, part 2** on the branch `stage-4-design`. The order changed: the design comes before the book files (Stage 3).
+**Now: faster pages** on the branch `faster-pages`, after Stage 4, part 2 went live with [pull request 6](https://github.com/Anshuman7183/quiet-place/pull/6). Then comes part 3. The order changed: the design comes before the book files (Stage 3).
 
 Stages 1, 2 and 2B, the clean-up of summaries and the repair of wrong scans are finished and on `main` (pull requests [1](https://github.com/Anshuman7183/quiet-place/pull/1), [2](https://github.com/Anshuman7183/quiet-place/pull/2), [3](https://github.com/Anshuman7183/quiet-place/pull/3), [4](https://github.com/Anshuman7183/quiet-place/pull/4) and [5](https://github.com/Anshuman7183/quiet-place/pull/5)). The site is live at https://quiet-place-eight.vercel.app and the AI service at https://quiet-place-ai.onrender.com.
 
@@ -15,7 +15,7 @@ First the three most important pages, so they can be reviewed early:
 - [x] More drawings for the 10 biggest genres. A test checks the 60 most read books of each: the same look at most 3 times
 - [x] Own drawings for the 24 books on the wall of the home page, in all their editions
 - [x] Playwright and axe test the pages in a real browser, against a real database with invented books
-- [ ] The preview checked with the live database
+- [x] The preview checked with the live database
 
 Then:
 
@@ -24,8 +24,8 @@ Then:
 - [x] Genre, language, author and time pages
 - [x] Space in the database (about 370 MB of the 390 we allow), wrong main genres, caching and robots, search times
 - [x] Pictures of every page in the three lights, on desktop and phone, in [design](design/)
-- [ ] Lighthouse on the preview. On a local build: home 96, Browse 99, book 93, and 100 for accessibility
-- [ ] Report to the owner
+- [x] Lighthouse on the live site on 30 December 2026: home 78 to 96, Browse 97, book 87 to 92, and 100 for accessibility
+- [x] Report to the owner
 
 ## Stage 4, part 1: foundation and drawn covers
 

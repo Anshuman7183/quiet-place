@@ -101,7 +101,11 @@ async function Author({ id }: { id: string }) {
           text="Take a book off the shelf to see its cover."
         >
           <BooksOnShelf
-            books={shelfBooks(onShelf, author.summaries)}
+            books={shelfBooks(
+              onShelf,
+              author.summaries,
+              (onShelf[TAKEN_OUT] ?? onShelf[0])?.id,
+            )}
             startsWith={(onShelf[TAKEN_OUT] ?? onShelf[0])?.id}
           />
         </Part>

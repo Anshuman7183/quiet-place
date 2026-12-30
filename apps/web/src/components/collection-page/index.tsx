@@ -46,7 +46,11 @@ export function CollectionPage(props: Props) {
         links={isSmall ? [] : [[address, `See all ${count(total)}`]]}
       >
         <BooksOnShelf
-          books={shelfBooks(mostRead, collection.summaries)}
+          books={shelfBooks(
+            mostRead,
+            collection.summaries,
+            mostRead[TAKEN_OUT]?.id,
+          )}
           startsWith={mostRead[TAKEN_OUT]?.id}
         />
       </Part>

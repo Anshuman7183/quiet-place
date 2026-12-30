@@ -38,7 +38,11 @@ export default async function Home() {
         links={[['/browse', 'Browse all books']]}
       >
         <BooksOnShelf
-          books={shelfBooks(home.shelf, home.summaries)}
+          books={shelfBooks(
+            home.shelf,
+            home.summaries,
+            home.shelf[TAKEN_OUT]?.id,
+          )}
           startsWith={home.shelf[TAKEN_OUT]?.id}
         />
       </Part>

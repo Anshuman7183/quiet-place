@@ -189,6 +189,16 @@ An adult book has a mark in the database. Lists, suggestions and similar books l
 The search corrects spelling, so it turned "sherl" into something else. The suggestions now have their own function, `suggest_books`: every word must be in the title or a writer's name, and the last one only has to begin that way. The most read books come first. The search with its similar spellings is asked only if nothing begins that way.
 Short beginnings such as "an" fit thousands of books, so the 20,000 most read ones have a small table of their own, `most_read_books`. Only if it gives fewer than 6 books, all books are searched.
 
+## A book page comes in pieces
+
+On Vercel, `use cache` keeps an answer only in the memory of one server, so on most first visits nothing was there. Next.js offers a shared cache, but it can cost money. So the shared answers are in the database: `most_read_by_kind` has the 40 most read books for each genre, language and time, and is filled after each load.
+The book itself is one small question, asked a second time if it fails. "More by", "Books like it" and the writers of the same time follow, each on its own. If one fails, only that piece is missing. It is kept for "seconds", which makes Next.js leave it out of the stored page and ask again for the next visitor.
+
+## Heavy things on the home page come late, or beside the page
+
+Each drawn cover was in the HTML twice: once as a picture and once as data for React. The drawings of the lower rows and of the shelf now come from `/api/covers` when the reader is close. Titles and links are there from the start.
+The drift of the light is an animation of the browser and not a new place from JavaScript in every frame. That took a phone from busy all the time to almost idle. JavaScript only takes over while a mouse leads the light.
+
 ## A language is changed only when the scan contradicts it
 
 The letters of a title decide when they belong to one language, such as Hangul or Georgian. The other wrong ones are in a list that was read by hand, with the id of the scan. If a book gets another scan, its line no longer counts.
@@ -198,9 +208,9 @@ The title of the work does not decide. "Братья Карамазовы" can o
 
 The catalogues write "1661?" or "ca. 1340". `years_are_guess` keeps that. These writers are on the line of years too, with "about" before their years. Only people with a missing or impossible year are left out.
 
-## Four small tables are packed after each load
+## Five small tables are packed after each load
 
-`common_words`, `book_kinds`, `writers` and `most_read_books` are filled anew every week, and Postgres keeps the room of the old rows. The pipeline runs `vacuum full` on them after each load, which gives about 12 MB back. The free database has 500 MB, and we stop at 400.
+`common_words`, `book_kinds`, `writers`, `most_read_books` and `most_read_by_kind` are filled anew every week, and Postgres keeps the room of the old rows. The pipeline runs `vacuum full` on them after each load, which gives about 12 MB back. The free database has 500 MB, and we stop at 400.
 
 ## When the writer lived
 

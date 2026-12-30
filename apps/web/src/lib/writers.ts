@@ -11,65 +11,40 @@ export type Writer = Lifetime & {
 }
 
 const WRITERS = 150
-// Longer or shorter lives than these are mistakes in the catalogue.
-const LIFE = { shortest: 12, longest: 110 }
 
-const rowsSchema = z.array(
-  z.object({
-    books: z.object({
+/** The answer of the database function writers_alive. */
+export const writersAliveSchema = z.object({
+  total: z.int(),
+  writers: z.array(
+    z.object({
       id: z.int(),
-      title: z.string(),
-      primary_genre: z.string().nullable(),
-      book_people: z.array(
-        z.object({
-          role: z.string(),
-          people: z.object({
-            id: z.int(),
-            name: z.string(),
-            birth_year: z.int().nullable(),
-            death_year: z.int().nullable(),
-            years_are_guess: z.boolean(),
-          }),
-        }),
-      ),
+      name: z.string(),
+      birth: z.int(),
+      death: z.int(),
+      about: z.boolean(), // the years are not certain
+      books: z.int(),
+      book: z.object({
+        id: z.int(),
+        title: z.string(),
+        genre: z.string().nullable(),
+      }),
     }),
-  }),
-)
+  ),
+})
 
-/**
- * The most read writers whose years we know, in the order of their births. They
- * come from the 1,000 most read books, the most that one question may ask for.
- */
+/** The most read writers whose years we know, in the order of their births. */
 export async function readWriters(): Promise<Writer[]> {
   'use cache' // the home page and all book pages share one answer
   cacheLife('days')
-  const rows = await readDatabase('book_filters', {
-    select:
-      'books(id,title,primary_genre,book_people(role,people(id,name,birth_year,death_year,years_are_guess)))',
-    is_adult: 'is.false',
-    order: 'popularity.desc,book_id',
-    limit: '1000',
-  })
-  const books = rowsSchema.parse(rows ?? []).map((row) => row.books)
-  const writers = new Map<number, Writer>()
-  for (const { book_people, primary_genre, ...book } of books) {
-    for (const { role, people } of book_people) {
-      const { id, name, birth_year: birth, death_year: death } = people
-      if (role !== 'author' || birth === null || death === null) continue
-      const years = death - birth
-      if (years < LIFE.shortest || years > LIFE.longest) continue
-      if (writers.has(id)) continue
-      writers.set(id, {
-        id,
-        name,
-        birth,
-        death,
-        about: people.years_are_guess,
-        book: { ...book, genre: primary_genre },
-      })
-    }
-  }
-  return [...writers.values()]
-    .slice(0, WRITERS)
+  const answer = writersAliveSchema.parse(
+    // Without a year it is about everybody.
+    (await readDatabase('rpc/writers_alive', {
+      page_size: String(WRITERS),
+    })) ?? { total: 0, writers: [] },
+  )
+  return answer.writers
+    .map(({ id, name, birth, death, about, book }) => {
+      return { id, name, birth, death, about, book }
+    })
     .sort((a, b) => a.birth - b.birth || a.death - b.death)
 }
