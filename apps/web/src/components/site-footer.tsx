@@ -9,8 +9,8 @@ export function SiteFooter() {
         <div>
           <h2 className="font-read text-xl">Books that belong to everyone</h2>
           <p className="mt-2.5 max-w-[46ch] text-soft">
-            Every book here is free, because its copyright has ended. For now
-            each one opens at Project Gutenberg or the Internet Archive.
+            Every book here is free to read. For now each one opens at Project
+            Gutenberg or the Internet Archive.
           </p>
         </div>
         <nav aria-label="Library">

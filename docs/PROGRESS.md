@@ -13,7 +13,12 @@ The approved design is [quiet-place-design.html](design/quiet-place-design.html)
 - [x] Three kinds of light, chosen before the first paint
 - [x] `/status` page
 - [x] Drawn covers for 37 genres
-- [ ] Preview page with 200 real covers
+- [x] Preview page with 200 real covers: `/covers`, and `/covers/poetry` and so on for 60 covers of one genre. It goes away before the new design is live
+- [x] All 229,748 titles measured in Chrome with the real fonts. No line leaves its cover. 4,910 very long titles (2.1%) end with "…"
+- [x] The page with 60 covers scrolls without a late frame on a simulated phone, 4 times slower than this PC
+- [x] axe finds no WCAG 2.2 AA violation in the three lights, on phone and desktop
+- [x] [Screenshots](design/) in the three lights
+- [ ] The preview checked with the live database
 - [ ] Report to the owner
 
 ## The live catalogue, 30 December 2026

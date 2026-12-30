@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Status · Quiet Place' }
 export default function StatusPage() {
   return (
     <main className="mx-auto max-w-310 px-gutter py-band">
-      <h1 className="text-page">Status</h1>
+      <h1 className="text-title">Status</h1>
       <p className="mt-4 max-w-[56ch] text-lead text-soft">
         Quiet Place runs on two services. This page asks both of them now.
       </p>

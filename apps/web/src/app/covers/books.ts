@@ -1,5 +1,6 @@
 import type { CoverBook } from '@quiet-place/shared'
 import { z } from 'zod'
+import { parseSearch, searchCatalogue } from '@/lib/catalogue'
 import { readDatabase } from '@/lib/supabase'
 
 const rowsSchema = z.array(
@@ -16,32 +17,50 @@ const rowsSchema = z.array(
 
 export type PreviewBook = CoverBook & { language: string }
 
-/** Null if the settings for the database are missing. */
-async function readBooks(
-  filter: Record<string, string>,
-): Promise<PreviewBook[] | null> {
+/** By id, for the lists in chosen-ids.ts. Null without a database. */
+export async function readChosen(
+  ids: number[],
+): Promise<Map<number, PreviewBook> | null> {
   const rows = await readDatabase('books', {
     select: 'id,title,language,primary_genre,book_people(role,people(name))',
-    ...filter,
+    id: `in.(${[...new Set(ids)].join(',')})`,
   })
   if (rows === null) return null
-  return rowsSchema.parse(rows).map((row) => ({
-    id: row.id,
-    title: row.title,
-    language: row.language,
-    genre: row.primary_genre,
-    author:
-      row.book_people.find(({ role }) => role === 'author')?.people.name ??
-      null,
-  }))
+  return new Map(
+    rowsSchema.parse(rows).map((row) => [
+      row.id,
+      {
+        id: row.id,
+        title: row.title,
+        language: row.language,
+        genre: row.primary_genre,
+        // The first by name, as in the search. A book must keep its cover.
+        author:
+          row.book_people
+            .filter(({ role }) => role === 'author')
+            .map(({ people }) => people.name)
+            .sort()[0] ?? null,
+      },
+    ]),
+  )
 }
 
-/** By id, for the lists in chosen-ids.ts. */
-export async function readChosen(ids: number[]) {
-  const books = await readBooks({ id: `in.(${ids.join(',')})` })
-  return books && new Map(books.map((book) => [book.id, book]))
+/** The 60 most read books that have this as their main genre. */
+export async function readGenre(genre: string): Promise<PreviewBook[]> {
+  const pages = await Promise.all(
+    ['1', '2', '3', '4'].map((page) =>
+      searchCatalogue(parseSearch({ genre, sort: 'most-read', page })),
+    ),
+  )
+  return pages
+    .flatMap((answer) => answer?.books ?? [])
+    .filter((book) => book.primary_genre === genre)
+    .slice(0, 60)
+    .map((book) => ({
+      id: book.id,
+      title: book.title,
+      language: book.language,
+      genre: book.primary_genre,
+      author: book.authors[0] ?? null,
+    }))
 }
-
-/** The first 60 books of a genre. */
-export const readGenre = (genre: string) =>
-  readBooks({ primary_genre: `eq.${genre}`, order: 'id', limit: '60' })

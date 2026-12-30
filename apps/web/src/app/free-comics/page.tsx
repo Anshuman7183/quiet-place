@@ -17,7 +17,7 @@ export default function FreeComics() {
       <Link href="/catalogue" className="text-soft link">
         Catalogue
       </Link>
-      <h1 className="mt-2 text-page">More free comics</h1>
+      <h1 className="mt-2 text-title">More free comics</h1>
       <p className="mt-4 max-w-[60ch] text-lg">
         These two sites collect American comics from the 1930s to the 1950s that
         they believe are in the public domain. We don’t copy anything from them.

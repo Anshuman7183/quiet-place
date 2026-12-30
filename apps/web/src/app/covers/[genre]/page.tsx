@@ -29,13 +29,16 @@ export default function GenreCoversPage({
 }
 
 async function Covers({ wanted }: { wanted: string }) {
-  const genres = await readGenres()
+  const loaded = await Promise.all([readGenres(), readGenre(wanted)]).catch(
+    () => null,
+  )
+  if (!loaded) return <p className="mt-10">The database is not answering.</p>
+  const [genres, books] = loaded
   const genre = genres.find(({ id }) => id === wanted)
   if (!genre) notFound()
-  const books = (await readGenre(genre.id)) ?? []
   return (
     <>
-      <h1 className="mt-4 text-page">{genre.name}</h1>
+      <h1 className="mt-4 text-title">{genre.name}</h1>
       <CoverGrid books={books} />
     </>
   )

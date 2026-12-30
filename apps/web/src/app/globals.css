@@ -84,10 +84,10 @@
   --text-hero--line-height: 1.05;
   --text-hero--letter-spacing: -0.04em;
   --text-hero--font-weight: 300;
-  --text-page: clamp(2.25rem, 5vw, 3.75rem);
-  --text-page--line-height: 1.05;
-  --text-page--letter-spacing: -0.025em;
-  --text-page--font-weight: 300;
+  --text-title: clamp(2.25rem, 5vw, 3.75rem);
+  --text-title--line-height: 1.05;
+  --text-title--letter-spacing: -0.025em;
+  --text-title--font-weight: 300;
   --text-part: clamp(1.875rem, 4vw, 3rem);
   --text-part--line-height: 1.05;
   --text-part--letter-spacing: -0.025em;

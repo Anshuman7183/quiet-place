@@ -29,7 +29,7 @@ export default function CataloguePage({
 }: PageProps<'/catalogue'>) {
   return (
     <main className="mx-auto w-full max-w-310 px-gutter py-12">
-      <h1 className="text-page">Catalogue</h1>
+      <h1 className="text-title">Catalogue</h1>
       <Suspense fallback={<p className="mt-10 text-soft">Loading…</p>}>
         <Catalogue params={searchParams} />
       </Suspense>

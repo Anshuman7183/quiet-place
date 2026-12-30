@@ -52,7 +52,7 @@ async function Book({ id }: { id: string }) {
   const place = readingPlace(found)
   return (
     <article className="mt-2">
-      <h1 className="text-page">{found.title}</h1>
+      <h1 className="text-title">{found.title}</h1>
       <ul className="mt-3 text-lg">
         {found.people
           .filter((person) => person.role !== 'other')
