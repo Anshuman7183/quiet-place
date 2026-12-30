@@ -111,7 +111,7 @@ test('the slider shows who was alive', async ({ page }) => {
 
 test('genres, languages and authors have their own pages', async ({ page }) => {
   await page.goto('/#genres')
-  await page.getByRole('link', { name: /^Drama, / }).click()
+  await page.getByRole('link', { name: /^Drama/ }).click()
   await expect(page).toHaveURL('/genre/drama')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Drama')
   await page.goto('/book/1513')

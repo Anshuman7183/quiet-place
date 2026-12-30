@@ -13,6 +13,9 @@ const PAGES = {
   language: '/language/french',
   author: '/author/1',
   'missing author': '/author/999999999',
+  'missing genre': '/genre/nothing',
+  'missing language': '/language/nothing',
+  'unknown address': '/nothing-here',
   comics: '/free-comics',
   status: '/status',
 }

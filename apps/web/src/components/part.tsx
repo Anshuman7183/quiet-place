@@ -14,7 +14,7 @@ export function Part(
   return (
     <section
       id={props.id}
-      className={`px-gutter py-band ${props.className ?? ''}`}
+      className={`later px-gutter py-band ${props.className ?? ''}`}
     >
       <div className="mx-auto max-w-310">
         <PartTitle {...props} />

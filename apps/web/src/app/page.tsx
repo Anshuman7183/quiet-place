@@ -52,7 +52,7 @@ export default async function Home() {
         <TimeWalk writers={home.writers} />
       </Part>
 
-      <section id="genres" className="bg-mist pt-band">
+      <section id="genres" className="later bg-mist pt-band">
         <div className="frame">
           <PartTitle
             title="The whole library on two shelves"

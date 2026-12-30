@@ -152,6 +152,12 @@
   padding-inline: var(--spacing-gutter);
 }
 
+/* The browser draws this part only when it comes near the screen. */
+@utility later {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 44rem;
+}
+
 @utility button {
   display: inline-flex;
   min-height: 46px;
