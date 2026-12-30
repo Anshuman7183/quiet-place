@@ -1,6 +1,6 @@
 # Progress
 
-**Now: faster pages** on the branch `faster-pages`, after Stage 4, part 2 went live with [pull request 6](https://github.com/Anshuman7183/quiet-place/pull/6). Then comes part 3. The order changed: the design comes before the book files (Stage 3).
+**Now: waiting for the OK for Stage 4, part 3.** Part 2 and the faster pages are live ([pull request 6](https://github.com/Anshuman7183/quiet-place/pull/6) and [7](https://github.com/Anshuman7183/quiet-place/pull/7)). The order changed: the design comes before the book files (Stage 3).
 
 Stages 1, 2 and 2B, the clean-up of summaries and the repair of wrong scans are finished and on `main` (pull requests [1](https://github.com/Anshuman7183/quiet-place/pull/1), [2](https://github.com/Anshuman7183/quiet-place/pull/2), [3](https://github.com/Anshuman7183/quiet-place/pull/3), [4](https://github.com/Anshuman7183/quiet-place/pull/4) and [5](https://github.com/Anshuman7183/quiet-place/pull/5)). The site is live at https://quiet-place-eight.vercel.app and the AI service at https://quiet-place-ai.onrender.com.
 
@@ -26,6 +26,21 @@ Then:
 - [x] Pictures of every page in the three lights, on desktop and phone, in [design](design/)
 - [x] Lighthouse on the live site on 30 December 2026: home 78 to 96, Browse 97, book 87 to 92, and 100 for accessibility
 - [x] Report to the owner
+
+## Faster pages
+
+Measured on the live site on 30 December 2026.
+
+|                                                                       | Before          | After           | Goal     |
+| --------------------------------------------------------------------- | --------------- | --------------- | -------- |
+| First visit to 20 random books: the book shows in under 1.5 s         | 4 and 2 of 20   | 19 and 19 of 20 | 18 of 20 |
+| The rows below it show in under 3 s                                   | 16 and 17 of 20 | 20 of 20        | all      |
+| Home page, HTML                                                       | 653 KB          | 379 KB          |          |
+| Home page, script data in it                                          | 380 KB          | 200 KB          |          |
+| Home page, Lighthouse on a phone, middle of 5 runs on a GitHub runner | not measured    | 97, 95 and 99   | 90       |
+| The same on the owner's computer while it was busy                    | 71              | 71              | 90       |
+
+Lighthouse depends on the computer it runs on. The computer of the owner gave the old page 94 when it was free and 71 when it was busy, so the runner is the fairer place.
 
 ## Stage 4, part 1: foundation and drawn covers
 
