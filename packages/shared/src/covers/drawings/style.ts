@@ -26,4 +26,9 @@ export type Style = {
   centred?: true
   colours: readonly Colours[]
   drawings: readonly Drawing[]
+  /**
+   * Added to the id of each book before the choice. Any number works. This one
+   * was tried out, so that the most read books of the genre look different.
+   */
+  shuffle?: number
 }

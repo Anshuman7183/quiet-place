@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { COVER_TEXT, describeCover } from './cover'
-import { STYLES } from './drawings'
+import { COVER_TEXT, chooseLook, describeCover } from './cover'
+import { STYLES, type Colours, type Drawing } from './drawings'
 import { widthOf } from './fonts'
 import hardTitles from './hard-titles.json'
 import { shortTitle } from './title'
@@ -9,6 +9,10 @@ import { shortTitle } from './title'
 // one title in each of the 140 languages of the catalogue.
 const covers = hardTitles.map((book) => ({ book, cover: describeCover(book) }))
 const genres = Object.entries(STYLES)
+// Drawings and sets of colours. All other genres have at least 2 and 4.
+const WANTED: Record<string, [drawings: number, colours: number]> = {
+  'novels-and-stories': [4, 4],
+}
 const titled = (title: string, genre = 'history') =>
   describeCover({ id: 7, title, author: 'Jane Austen', genre })
 
@@ -22,10 +26,11 @@ describe('the look of a genre', () => {
   })
 
   it.each(genres)('%s has enough variety', (genre, style) => {
-    const wanted = genre === 'novels-and-stories' ? 4 : 2
-    expect(style.drawings.length).toBeGreaterThanOrEqual(wanted)
-    expect(style.colours).toHaveLength(4)
-    expect(new Set(style.colours.map(([back]) => back)).size).toBe(4)
+    const [drawings, colours] = WANTED[genre] ?? [2, 4]
+    expect(style.drawings.length).toBeGreaterThanOrEqual(drawings)
+    expect(style.colours.length).toBeGreaterThanOrEqual(colours)
+    const backs = new Set(style.colours.map(([back]) => back))
+    expect(backs.size).toBe(style.colours.length)
   })
 
   it.each(genres)('%s has readable text', (_, style) => {
@@ -35,16 +40,18 @@ describe('the look of a genre', () => {
   })
 
   it('uses every drawing and every set of colours about equally', () => {
-    const seen = new Map<string, number>()
-    for (let id = 1; id <= 1600; id++) {
-      const book = { id, title: 'Emma', author: null }
-      const cover = describeCover({ ...book, genre: 'novels-and-stories' })
-      const look = `${cover.colours[0]} ${cover.shapes.length}`
-      seen.set(look, (seen.get(look) ?? 0) + 1)
+    const genre = 'novels-and-stories'
+    const style = STYLES[genre]
+    const looks = (style?.drawings.length ?? 0) * (style?.colours.length ?? 0)
+    const seen = new Map<Drawing, Map<Colours, number>>()
+    for (let id = 1; id <= looks * 100; id++) {
+      const { drawing, colours } = chooseLook({ id, genre })
+      const times = seen.get(drawing) ?? new Map<Colours, number>()
+      seen.set(drawing, times.set(colours, (times.get(colours) ?? 0) + 1))
     }
-    // 4 drawings in 4 sets of colours, so about 100 times each.
-    expect(seen.size).toBeGreaterThanOrEqual(12)
-    expect(Math.min(...seen.values())).toBeGreaterThan(60)
+    const times = [...seen.values()].flatMap((colours) => [...colours.values()])
+    expect(times).toHaveLength(looks)
+    expect(Math.min(...times)).toBeGreaterThan(60)
   })
 })
 

@@ -1,4 +1,10 @@
-import { STYLES, styleOf, type Colours } from './drawings'
+import {
+  STYLES,
+  styleOf,
+  wellKnownLook,
+  type Colours,
+  type Drawing,
+} from './drawings'
 import { fontFor, type CoverFont } from './fonts'
 import { randomFrom } from './random'
 import type { Shape } from './shapes'
@@ -37,17 +43,30 @@ export const COVER_TEXT = {
 
 export const COVER_GENRES = Object.keys(STYLES)
 
+/** The drawing and the colours of a book, and random numbers for its details. */
+export function chooseLook(book: { id: number; genre: string | null }): {
+  drawing: Drawing
+  colours: Colours
+  random: () => number
+} {
+  const style = wellKnownLook(book.id) ?? styleOf(book.genre)
+  const random = randomFrom(book.id + (style.shuffle ?? 0))
+  const pick = <Item>(list: readonly Item[]): Item =>
+    list[Math.floor(random() * list.length)] as Item
+  return {
+    drawing: pick(style.drawings),
+    colours: pick(style.colours),
+    random,
+  }
+}
+
 /**
  * Draws the cover of a book. The same book always gets the same cover: every
  * choice comes from its id, and nothing is stored.
  */
 export function describeCover(book: CoverBook): Cover {
-  const style = styleOf(book.genre)
-  const random = randomFrom(book.id)
-  const pick = <Item>(list: readonly Item[]): Item =>
-    list[Math.floor(random() * list.length)] as Item
-  const drawing = pick(style.drawings)
-  const colours = pick(style.colours)
+  const style = wellKnownLook(book.id) ?? styleOf(book.genre)
+  const { drawing, colours, random } = chooseLook(book)
 
   const wording = shortTitle(book.title)
   const font = fontFor(wording, style.font)
