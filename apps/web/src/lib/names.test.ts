@@ -28,6 +28,9 @@ describe('lifeYears', () => {
     expect(lifeYears(-70, -19)).toBe('70 BC to 19 BC')
     expect(lifeYears(1850, null)).toBe('born 1850')
     expect(lifeYears(null, null)).toBe('')
+    expect(lifeYears(-427, -347, true)).toBe('about 427 BC to 347 BC')
+    expect(lifeYears(1340, null, true)).toBe('born about 1340')
+    expect(lifeYears(null, null, true)).toBe('')
   })
 })
 

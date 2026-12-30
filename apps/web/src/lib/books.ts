@@ -7,6 +7,7 @@ export const personSchema = z.object({
   name: z.string(),
   birth_year: z.int().nullable(),
   death_year: z.int().nullable(),
+  years_are_guess: z.boolean(),
 })
 
 /** What the Data API must send for each book in a list. */

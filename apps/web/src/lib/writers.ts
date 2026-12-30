@@ -6,7 +6,7 @@ export type Writer = AliveRow
 
 const WRITERS = 150
 
-/** The most read writers whose years are certain, in the order of their births. */
+/** The most read writers whose years we know, in the order of their births. */
 export async function readWriters(): Promise<Writer[]> {
   'use cache' // the home page and all book pages share one answer
   cacheLife('days')

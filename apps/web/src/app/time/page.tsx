@@ -31,7 +31,8 @@ export default function TimePage({ searchParams }: PageProps<'/time'>) {
           ))}
         </Suspense>
         <p className="mt-band max-w-[60ch] text-small text-soft">
-          Only writers whose years of birth and death are both certain are here.
+          “About” means that the catalogues are not sure of the years. Writers
+          without a known year of birth or death are not here.
         </p>
       </div>
     </main>

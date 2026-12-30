@@ -40,7 +40,7 @@ export async function readAuthor(id: string): Promise<AuthorPage | null> {
   const [person] = isId
     ? z.array(personSchema).parse(
         (await readDatabase('people', {
-          select: 'id,name,birth_year,death_year',
+          select: 'id,name,birth_year,death_year,years_are_guess',
           id: `eq.${id}`,
         })) ?? [],
       )

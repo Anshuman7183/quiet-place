@@ -7,7 +7,8 @@ create temporary table sample as select * from (values
   (2, 'Anna', 1800, 1870, false, 'author', 900, false),
   (3, 'Anna', 1800, 1870, false, 'author', 950, false), -- her entry from the other source
   (4, 'Bertha', 1850, 1900, false, 'author', 500, false),
-  (5, 'A guess', 1850, 1900, true, 'author', 990, false),
+  (5, 'A guess', 1650, 1700, true, 'author', 990, false),
+  (10, 'Anna', 1800, 1870, true, 'author', 10, false), -- one certain entry is enough
   (6, 'No year of death', 1850, null, false, 'author', 990, false),
   (7, 'A translator', 1850, 1900, false, 'translator', 990, false),
   (8, 'Too old', 1700, 1890, false, 'author', 990, false),
@@ -29,13 +30,15 @@ begin
   assert found -> 'total' = '2', 'wrong number of writers: ' || found::text;
   assert jsonb_path_query_array(found, '$.writers[*].name') = '["Anna", "Bertha"]',
     'the most read writer is not first';
-  assert found -> 'writers' -> 0 @> '{"id": 3, "books": 2, "book": {"id": 3, "genre": "fiction"}}',
+  assert found -> 'writers' -> 0 @> '{"id": 3, "books": 3, "about": false, "book": {"id": 3, "genre": "fiction"}}',
     'a writer from both sources is not one writer with the most read book';
   assert public.writers_alive(1870) -> 'total' = '2', 'the last year of a life is missing';
   assert public.writers_alive(1871) -> 'total' = '1', 'somebody lives on after the last year';
   assert public.writers_alive(-1) -> 'writers' -> 0 ->> 'name' = 'Plautia', 'BC years do not work';
-  assert public.writers_alive() -> 'total' = '3', 'without a year, everybody must come';
+  assert public.writers_alive() -> 'total' = '4', 'without a year, everybody must come';
   assert public.writers_alive(1860, 2, 1) -> 'writers' -> 0 ->> 'name' = 'Bertha', 'no second page';
+  assert public.writers_alive(1660) -> 'writers' -> 0 @> '{"name": "A guess", "about": true}',
+    'a writer with uncertain years is missing, or looks certain';
   assert public.writers_alive(1500) = '{"total": 0, "writers": []}', 'an empty year goes wrong';
 end $$;
 rollback;

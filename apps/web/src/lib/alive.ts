@@ -10,6 +10,7 @@ export type AliveWriter = {
   name: string
   birth: number
   death: number
+  about: boolean // the years are not certain
   books: number
   cover: Cover
 }

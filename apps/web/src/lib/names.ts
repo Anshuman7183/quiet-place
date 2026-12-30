@@ -88,12 +88,17 @@ export function readingPlace(book: {
 export const yearText = (year: number) =>
   year < 0 ? `${-year} BC` : String(year)
 
-/** "1775 to 1817", "born 1775", "died 1817" or "347 BC". Empty if unknown. */
-export function lifeYears(birth: number | null, death: number | null): string {
+/** "1775 to 1817", "born 1775", "died 347 BC" or "about 1661 to 1731". Empty if unknown. */
+export function lifeYears(
+  birth: number | null,
+  death: number | null,
+  uncertain = false,
+): string {
+  const about = uncertain ? 'about ' : ''
   if (birth !== null && death !== null)
-    return `${yearText(birth)} to ${yearText(death)}`
-  if (birth !== null) return `born ${yearText(birth)}`
-  if (death !== null) return `died ${yearText(death)}`
+    return `${about}${yearText(birth)} to ${yearText(death)}`
+  if (birth !== null) return `born ${about}${yearText(birth)}`
+  if (death !== null) return `died ${about}${yearText(death)}`
   return ''
 }
 

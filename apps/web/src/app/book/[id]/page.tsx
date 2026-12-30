@@ -140,14 +140,20 @@ function People({ book }: { book: WholeBook }) {
     .sort((a, b) => roles.indexOf(a.role) - roles.indexOf(b.role))
   return (
     <ul className="mt-4 text-[19px]">
-      {people.map(({ id, name, role, birth_year, death_year }) => (
+      {people.map(({ id, name, role, ...person }) => (
         <li key={`${id} ${role}`}>
           <Link href={`/author/${id}`} className="link">
             {name}
           </Link>
           <span className="text-soft">
             {role !== 'author' && `, ${role}`}
-            {[lifeYears(birth_year, death_year)]
+            {[
+              lifeYears(
+                person.birth_year,
+                person.death_year,
+                person.years_are_guess,
+              ),
+            ]
               .filter(Boolean)
               .map((years) => `, ${years}`)}
           </span>

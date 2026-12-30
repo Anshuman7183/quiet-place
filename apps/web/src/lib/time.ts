@@ -37,8 +37,10 @@ export const wasAlive = ({ birth, death }: Lifetime, year: number) =>
 export const ageIn = ({ birth }: Lifetime, year: number) =>
   year - birth - (birth < 0 && year > 0 ? 1 : 0)
 
-export const turned = (age: number) =>
-  age === 0 ? 'Born this year' : `Turned ${age}`
+export const turned = (age: number, uncertain = false) =>
+  age === 0
+    ? `Born ${uncertain ? 'about ' : ''}this year`
+    : `Turned ${uncertain ? 'about ' : ''}${age}`
 
 /** Puts each life on the first row where it does not touch another one. */
 export function rowsOf(lives: Lifetime[]): number[] {

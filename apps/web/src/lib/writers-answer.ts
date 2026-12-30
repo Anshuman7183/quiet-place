@@ -9,6 +9,7 @@ export const writersAnswerSchema = z.object({
       name: z.string(),
       birth: z.int(),
       death: z.int(),
+      about: z.boolean(), // the years are not certain
       books: z.int(),
       book: z.object({
         id: z.int(),

@@ -48,7 +48,7 @@ export async function readWholeBook(id: string): Promise<WholeBook | null> {
 
   const [rows, genres, writers] = await Promise.all([
     readDatabase('book_people', {
-      select: 'role,people(id,name,birth_year,death_year)',
+      select: 'role,people(id,name,birth_year,death_year,years_are_guess)',
       book_id: `eq.${book.id}`,
     }),
     readGenres(),

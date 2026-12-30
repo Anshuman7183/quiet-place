@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import type { Alive } from '@/lib/alive'
-import { count, yearText } from '@/lib/names'
+import { count, lifeYears, yearText } from '@/lib/names'
 import { ageIn, placeOf, turned, yearAt } from '@/lib/time'
 import type { Writer } from '@/lib/writers'
 import { DrawnCover } from '../cover/drawn-cover'
@@ -94,7 +94,10 @@ export function WholeTime(props: {
               <strong className="mt-2.5 mb-0.5 block font-read text-[15px] leading-tight font-medium">
                 {writer.name}
               </strong>
-              {turned(ageIn(writer, shown.year))}
+              {turned(ageIn(writer, shown.year), writer.about)}
+              <span className="block text-soft">
+                {lifeYears(writer.birth, writer.death, writer.about)}
+              </span>
               <span className="block text-soft">
                 {count(writer.books)} {writer.books === 1 ? 'book' : 'books'}
               </span>

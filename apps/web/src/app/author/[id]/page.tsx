@@ -50,7 +50,11 @@ async function Author({ id }: { id: string }) {
   const author = await readAuthor(id)
   if (!author || author.works.length + author.forAdults === 0) notFound()
   const { name, works, onShelf, forAdults } = author
-  const years = lifeYears(author.birth_year, author.death_year)
+  const years = lifeYears(
+    author.birth_year,
+    author.death_year,
+    author.years_are_guess,
+  )
   const first = onShelf[0] ?? works[0]
   const total = new Set(works.map((work) => work.id)).size
   return (
@@ -63,7 +67,11 @@ async function Author({ id }: { id: string }) {
       >
         <h1 className="text-hero wrap-anywhere">{name}</h1>
         <p className="mt-5 text-lead text-soft">
-          {years && <>{years}. </>}
+          {years && (
+            <span className="inline-block first-letter:uppercase">
+              {years}.
+            </span>
+          )}{' '}
           {count(total)} {total === 1 ? 'book' : 'books'} here.
         </p>
         {forAdults > 0 && (

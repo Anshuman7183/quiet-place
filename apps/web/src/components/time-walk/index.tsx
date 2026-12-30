@@ -47,7 +47,7 @@ export function TimeWalk({ writers }: { writers: Writer[] }) {
                     {writer.name}
                   </strong>
                   <span className="sr-only">, {writer.book.title}, </span>
-                  {turned(ageIn(writer, year))}
+                  {turned(ageIn(writer, year), writer.about)}
                 </BookLink>
               </li>
             )
