@@ -233,3 +233,53 @@ test('an adult book is only in the answer to a direct search', async ({
   await page.waitForTimeout(900)
   await expect(page.getByRole('option', { name: /for adults/ })).toHaveCount(0)
 })
+
+test('the rows below a book come after it', async ({ page }) => {
+  await page.goto('/book/36') // The War of the Worlds
+  await expect(
+    page.getByRole('heading', { name: 'More by H. G. Wells' }),
+  ).toBeVisible()
+  await expect(page.getByRole('link', { name: /Time Machine/ })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Books like it by other writers' }),
+  ).toBeVisible()
+  await expect(page.getByText(/^Also /).first()).toBeVisible()
+  await expect(page.getByText('An invented book for adults')).toHaveCount(0)
+})
+
+test('covers far down the home page come when the reader is close', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const part = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'Famous books' }),
+  })
+  await expect(async () => {
+    await part.scrollIntoViewIfNeeded()
+    await expect(part.locator('[data-cover] svg').first()).toBeVisible({
+      timeout: 1_000,
+    })
+  }).toPass()
+  // The text of a book is there from the start, for robots and without a script.
+  const html = await (await page.request.get('/')).text()
+  expect(html).toContain('Mary Shelley')
+})
+
+test('the light of the home page moves, and can be held', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const light = page.locator('[class$="_light"]')
+  const place = () =>
+    light.evaluate((element) => element.getBoundingClientRect().left)
+  const moves = async () => {
+    const before = await place()
+    await page.waitForTimeout(700)
+    return Math.abs((await place()) - before) > 1
+  }
+  await expect.poll(moves).toBe(true)
+  const hold = page.getByRole('button', { name: 'Hold the light still' })
+  await hold.click()
+  expect(await moves()).toBe(false)
+  await page.getByRole('button', { name: 'Let the light move' }).click()
+  await expect.poll(moves).toBe(true)
+})

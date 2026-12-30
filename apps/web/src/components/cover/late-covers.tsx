@@ -23,6 +23,8 @@ export function LateCovers(props: { ids: number[]; children: ReactNode }) {
   const ids = props.ids.join()
   useEffect(() => {
     if (!place.current || !ids) return
+    // The browser skips what is inside a far part of the page, but not the part itself.
+    const part = place.current.closest('section') ?? place.current
     const stop = new AbortController()
     const watch = new IntersectionObserver(
       ([entry]) => {
@@ -35,7 +37,7 @@ export function LateCovers(props: { ids: number[]; children: ReactNode }) {
       },
       { rootMargin: '900px' },
     )
-    watch.observe(place.current)
+    watch.observe(part)
     return () => {
       watch.disconnect()
       stop.abort()
