@@ -31,14 +31,14 @@ Then:
 
 Measured on the live site on 30 December 2026.
 
-|                                                                       | Before          | After           | Goal     |
-| --------------------------------------------------------------------- | --------------- | --------------- | -------- |
-| First visit to 20 random books: the book shows in under 1.5 s         | 4 and 2 of 20   | 19 and 19 of 20 | 18 of 20 |
-| The rows below it show in under 3 s                                   | 16 and 17 of 20 | 20 of 20        | all      |
-| Home page, HTML                                                       | 653 KB          | 379 KB          |          |
-| Home page, script data in it                                          | 380 KB          | 200 KB          |          |
-| Home page, Lighthouse on a phone, middle of 5 runs on a GitHub runner | not measured    | 97, 95 and 99   | 90       |
-| The same on the owner's computer while it was busy                    | 71              | 71              | 90       |
+|                                                                       | Before          | After                                                          | Goal     |
+| --------------------------------------------------------------------- | --------------- | -------------------------------------------------------------- | -------- |
+| First visit to 20 random books: the book shows in under 1.5 s         | 4 and 2 of 20   | 19 and 19 of 20                                                | 18 of 20 |
+| The rows below it show in under 3 s                                   | 16 and 17 of 20 | 20 of 20; in an earlier, incomplete run two took 3.7 and 4.0 s | all      |
+| Home page, HTML                                                       | 653 KB          | 379 KB                                                         |          |
+| Home page, script data in it                                          | 380 KB          | 200 KB                                                         |          |
+| Home page, Lighthouse on a phone, middle of 5 runs on a GitHub runner | not measured    | 97, 95 and 99                                                  | 90       |
+| The same on the owner's computer while it was busy                    | 71              | 71                                                             | 90       |
 
 Lighthouse depends on the computer it runs on. The computer of the owner gave the old page 94 when it was free and 71 when it was busy, so the runner is the fairer place.
 
