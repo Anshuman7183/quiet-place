@@ -295,7 +295,7 @@ function Pill(props: {
     'inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-4'
   if (books === 0 && !isOn)
     return (
-      <li className={`${look} flex-none border-line text-soft/70`}>
+      <li className={`${look} flex-none border-dashed border-line text-soft`}>
         {children} <small className="text-small">0</small>
       </li>
     )

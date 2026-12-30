@@ -1,6 +1,11 @@
 import Link from 'next/link'
 import { LightButton } from './light-button'
 
+const LINKS = [
+  ['/browse', 'Browse'],
+  ['/#genres', 'Genres'],
+] as const
+
 /** Clear above a wall of books, see lit-wall.module.css. */
 export function SiteHeader() {
   return (
@@ -22,12 +27,15 @@ export function SiteHeader() {
           Quiet Place
         </Link>
         <nav aria-label="Main">
-          <Link
-            href="/browse"
-            className="inline-flex min-h-11 items-center rounded-full px-3 font-medium hover:bg-current/12"
-          >
-            Browse
-          </Link>
+          {LINKS.map(([address, name]) => (
+            <Link
+              key={address}
+              href={address}
+              className="inline-flex min-h-11 items-center rounded-full px-3 font-medium hover:bg-current/12"
+            >
+              {name}
+            </Link>
+          ))}
         </nav>
         <LightButton />
       </div>

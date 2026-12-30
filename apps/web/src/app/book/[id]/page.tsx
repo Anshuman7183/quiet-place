@@ -10,6 +10,7 @@ import { readWholeBook, type WholeBook } from '@/lib/book-page'
 import {
   SUMMARY_SOURCES,
   languageName,
+  languageSlug,
   languageTag,
   lifeYears,
   readingPlace,
@@ -141,7 +142,9 @@ function People({ book }: { book: WholeBook }) {
     <ul className="mt-4 text-[19px]">
       {people.map(({ id, name, role, birth_year, death_year }) => (
         <li key={`${id} ${role}`}>
-          {name}
+          <Link href={`/author/${id}`} className="link">
+            {name}
+          </Link>
           <span className="text-soft">
             {role !== 'author' && `, ${role}`}
             {[lifeYears(birth_year, death_year)]
@@ -185,14 +188,14 @@ function Facts({ book }: { book: WholeBook }) {
       <Fact name={book.genreNames.length > 1 ? 'Genres' : 'Genre'}>
         {listed(
           book.genreNames.map(([id, name]) => (
-            <FactLink key={id} address={`/browse?genre=${id}`}>
+            <FactLink key={id} address={`/genre/${id}`}>
               {name}
             </FactLink>
           )),
         )}
       </Fact>
       <Fact name="Language">
-        <FactLink address={`/browse?language=${book.language}`}>
+        <FactLink address={`/language/${languageSlug(book.language)}`}>
           {languageName(book.language)}
         </FactLink>
       </Fact>
@@ -206,7 +209,7 @@ function Facts({ book }: { book: WholeBook }) {
         <Fact name="Writers alive at the same time" isWide>
           {listed(
             book.sameTime.map((writer) => (
-              <FactLink key={writer.id} address={`/book/${writer.book.id}`}>
+              <FactLink key={writer.id} address={`/author/${writer.id}`}>
                 {writer.name}
               </FactLink>
             )),

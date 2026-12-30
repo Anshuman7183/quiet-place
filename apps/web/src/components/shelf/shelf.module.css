@@ -87,7 +87,8 @@
   align-items: center;
   justify-content: space-between;
   overflow: hidden;
-  padding: 16px 0 12px;
+  /* All in parts of the height, so a title fits on a phone too. */
+  padding: calc(var(--high) * 0.055) 0 calc(var(--high) * 0.042);
   border-radius: 3px 3px 0 0;
   background: var(--back);
   box-shadow:
@@ -108,7 +109,7 @@
   top: 7px;
 }
 .back::after {
-  bottom: 46px;
+  bottom: calc(var(--high) * 0.154);
 }
 .title {
   writing-mode: vertical-rl;
@@ -122,8 +123,8 @@
 }
 .dot {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: calc(var(--high) * 0.066);
+  height: calc(var(--high) * 0.066);
   border-radius: 50%;
   background: var(--band);
 }

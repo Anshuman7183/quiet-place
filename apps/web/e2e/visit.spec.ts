@@ -108,3 +108,19 @@ test('the slider shows who was alive', async ({ page }) => {
     '600 BC, 0 writers alive',
   )
 })
+
+test('genres, languages and authors have their own pages', async ({ page }) => {
+  await page.goto('/#genres')
+  await page.getByRole('link', { name: /^Drama, / }).click()
+  await expect(page).toHaveURL('/genre/drama')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Drama')
+  await page.goto('/book/1513')
+  await page.getByRole('link', { name: 'English' }).click()
+  await expect(page).toHaveURL('/language/english')
+  await page.goto('/book/1513')
+  await page.getByRole('link', { name: 'William Shakespeare' }).first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'William Shakespeare',
+  )
+  await expect(page.getByText('1564 to 1616')).toBeVisible()
+})

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 const PAGES = {
   home: '/',
@@ -9,8 +9,18 @@ const PAGES = {
   book: '/book/1342',
   'scanned book': '/book/1000000003',
   'missing book': '/book/999999999',
+  genre: '/genre/poetry',
+  language: '/language/french',
+  author: '/author/1',
+  'missing author': '/author/999999999',
   comics: '/free-comics',
   status: '/status',
+}
+
+/** While a page is on its way, its place holder has a title too. */
+async function ready(page: Page) {
+  await expect(page.locator('h1')).toHaveCount(1)
+  await expect(page.locator('h1')).toBeVisible()
 }
 
 for (const [name, address] of Object.entries(PAGES)) {
@@ -23,7 +33,7 @@ for (const [name, address] of Object.entries(PAGES)) {
         )
         await page.emulateMedia({ reducedMotion: 'reduce' })
         await page.goto(address)
-        await expect(page.locator('h1')).toBeVisible()
+        await ready(page)
         await expect(page.getByText(/not answering|not connected/)).toHaveCount(
           0,
         )
@@ -40,7 +50,7 @@ for (const [name, address] of Object.entries(PAGES)) {
       for (const width of isMobile ? [320, 390] : [768, 1360]) {
         await page.setViewportSize({ width, height: 844 })
         await page.goto(address)
-        await expect(page.locator('h1')).toBeVisible()
+        await ready(page)
         const extra = await page.evaluate(
           () => document.documentElement.scrollWidth - innerWidth,
         )
@@ -55,7 +65,7 @@ test('no page has an error in the browser', async ({ page }) => {
   page.on('pageerror', (error) => errors.push(error.message))
   for (const address of Object.values(PAGES)) {
     await page.goto(address)
-    await expect(page.locator('h1')).toBeVisible()
+    await ready(page)
   }
   expect(errors).toEqual([])
 })

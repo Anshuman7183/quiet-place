@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import titles from '../../../../packages/shared/src/covers/hard-titles.json'
 import {
   languageName,
+  languageSlug,
   languageTag,
   lifeYears,
+  ownLanguageName,
   readingPlace,
   shortCount,
 } from './names'
@@ -61,5 +64,30 @@ describe('shortCount', () => {
     [35_089, '35k'],
   ])('%i becomes %s', (value, short) => {
     expect(shortCount(value)).toBe(short)
+  })
+})
+
+describe('languageSlug', () => {
+  it('is different for every language of the catalogue', () => {
+    const all = new Set(titles.map(({ language }) => language))
+    all.delete('gla') // the catalogue will use "gd" for it
+    const codes = [...all]
+    expect(codes.length).toBeGreaterThan(130)
+    expect(new Set(codes.map(languageSlug)).size).toBe(codes.length)
+    for (const code of codes) expect(languageSlug(code)).toMatch(/^[a-z-]+$/)
+    expect(languageSlug('rmq')).toBe('calo')
+  })
+})
+
+describe('ownLanguageName', () => {
+  it('knows the bigger languages', () => {
+    expect(ownLanguageName('fr')).toBe('français')
+    expect(ownLanguageName('hi')).toBe('हिन्दी')
+  })
+
+  it('says nothing if it would only repeat the English name', () => {
+    expect(ownLanguageName('en')).toBeNull()
+    expect(ownLanguageName('nah')).toBeNull()
+    expect(ownLanguageName('rmq')).toBeNull()
   })
 })

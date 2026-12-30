@@ -165,7 +165,7 @@ export function BooksOnShelf({ books, startsWith, hasRows = false }: Props) {
                 {book.title}
               </strong>
               <p className="mt-1 line-clamp-4 max-w-[62ch] text-soft">
-                {book.authors && `${book.authors}. `}
+                {book.authors && `${book.authors.replace(/\.$/, '')}. `}
                 {book.summary}
               </p>
               {book.summarySource && (

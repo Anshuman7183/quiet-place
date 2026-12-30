@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import type { ReactNode } from 'react'
 import { BookRow } from '@/components/book-card'
 import { ClockLine } from '@/components/clock-line'
 import { GenreShelves } from '@/components/genre-shelves'
@@ -7,9 +6,10 @@ import { LitWall } from '@/components/lit-wall'
 import { SearchBox } from '@/components/search-box'
 import { BooksOnShelf } from '@/components/shelf'
 import { shelfBooks } from '@/components/shelf/shelf-books'
+import { Part, PartTitle } from '@/components/part'
 import { TimeWalk } from '@/components/time-walk'
 import { readHome } from '@/lib/home'
-import { count, languageName } from '@/lib/names'
+import { count, languageName, languageSlug } from '@/lib/names'
 
 const LANGUAGES = 24
 const TAKEN_OUT = 2 // the third book on the shelf shows its cover at once
@@ -73,7 +73,7 @@ export default async function Home() {
       <Part
         title="From India and Asia"
         text={`${books('india-and-asia')} books, from epics and folk tales to Tagore.`}
-        links={[['/browse?genre=india-and-asia', 'See all']]}
+        links={[['/genre/india-and-asia', 'See all']]}
         className="bg-mist"
       >
         <BookRow books={home.asia} />
@@ -82,7 +82,7 @@ export default async function Home() {
       <Part
         title="Inspiration"
         text={`${books('inspiration-and-self-improvement')} books about courage, habits and a good life.`}
-        links={[['/browse?genre=inspiration-and-self-improvement', 'See all']]}
+        links={[['/genre/inspiration-and-self-improvement', 'See all']]}
       >
         <BookRow books={home.inspiring} />
       </Part>
@@ -91,8 +91,8 @@ export default async function Home() {
         title="Comics and rare books"
         text="Early comics and cartoons, and books printed centuries ago."
         links={[
-          ['/browse?genre=comics-and-cartoons', 'See the comics'],
-          ['/browse?genre=rare-and-early-books', 'See the rare books'],
+          ['/genre/comics-and-cartoons', 'See the comics'],
+          ['/genre/rare-and-early-books', 'See the rare books'],
         ]}
         className="bg-mist"
       >
@@ -108,7 +108,7 @@ export default async function Home() {
               className="max-[350px]:text-3xl"
             >
               <Link
-                href={`/browse?language=${code}`}
+                href={`/language/${languageSlug(code)}`}
                 className="inline-block py-1 decoration-1 underline-offset-[0.15em] hover:underline"
               >
                 {languageName(code)}
@@ -129,41 +129,6 @@ export default async function Home() {
         </p>
       </Part>
     </main>
-  )
-}
-
-type PartProps = {
-  title: string
-  text?: string
-  links?: [address: string, words: string][]
-}
-
-function Part(
-  props: PartProps & { id?: string; className?: string; children: ReactNode },
-) {
-  return (
-    <section id={props.id} className={`px-gutter py-band ${props.className}`}>
-      <div className="mx-auto max-w-310">
-        <PartTitle {...props} />
-        {props.children}
-      </div>
-    </section>
-  )
-}
-
-function PartTitle({ title, text, links = [] }: PartProps) {
-  return (
-    <div className="mb-[clamp(24px,3vw,40px)] flex flex-wrap items-end gap-x-7 gap-y-3.5">
-      <div className="flex-[1_1_300px]">
-        <h2 className="text-part">{title}</h2>
-        {text && <p className="mt-2.5 max-w-[56ch] text-soft">{text}</p>}
-      </div>
-      {links.map(([address, words]) => (
-        <Link key={address} href={address} className="button">
-          {words}
-        </Link>
-      ))}
-    </div>
   )
 }
 

@@ -39,6 +39,26 @@ export function languageName(code: string): string {
   }
 }
 
+/** For addresses: "nb" becomes "norwegian-bokmal". */
+export const languageSlug = (code: string) =>
+  languageName(code)
+    .normalize('NFD')
+    .toLowerCase()
+    .replace(/\p{M}/gu, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+
+/** How its own speakers call a language, if the computer knows it: "français". */
+export function ownLanguageName(code: string): string | null {
+  const tag = languageTag(code)
+  if (!tag || FAMILIES[code]) return null
+  const own = new Intl.DisplayNames(tag, { type: 'language', fallback: 'none' })
+  // Without data for this language, Node answers in English.
+  if (own.resolvedOptions().locale !== tag) return null
+  const name = own.of(tag)
+  return name && name !== languageName(code) ? name : null
+}
+
 /** The code that browsers and screen readers know: "chu" becomes "cu". */
 export function languageTag(code: string): string | undefined {
   try {
