@@ -14,7 +14,7 @@ Stages 1, 2 and 2B, the clean-up of summaries and the repair of wrong scans are 
 - [x] The new tables and functions are in the live database since 30 December: 378 MB. No book was changed
 - [ ] The Google Books key is in Vercel, and 20 books are tested for an Indian price
 - [ ] Speed measured again
-- [ ] Pictures in three lights
+- [x] Pictures in three lights, in [docs/design](design/), named `part-3-…`. They show a test copy of the library
 - [ ] The owner says "merge"
 
 ## Stage 4, part 2: the pages
