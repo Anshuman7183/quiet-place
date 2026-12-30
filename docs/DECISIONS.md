@@ -208,6 +208,11 @@ Vercel runs many small servers that don't know of each other, so one number in t
 On Vercel, `use cache` keeps an answer only in the memory of one server, so on most first visits nothing was there. Next.js offers a shared cache, but it can cost money. So the shared answers are in the database: `most_read_by_kind` has the 40 most read books for each genre, language and time, and is filled after each load.
 The book itself is one small question, asked a second time if it fails. "More by", "Books like it" and the writers of the same time follow, each on its own. If one fails, only that piece is missing. It is kept for "seconds", which makes Next.js leave it out of the stored page and ask again for the next visitor.
 
+## A build must not slow down the visitors
+
+The live site, every preview and every build on Vercel share one small database. A build asked up to nine full searches at once, each of which counts the whole catalogue. In December 2026 a visitor's search then took 10 seconds and more, with the old search and with the new one.
+So the rows of the home, genre and language pages ask `top_books`, which counts nothing, and a build asks one question at a time (`supabase.ts`). A search that still takes longer than a second says "Looking for books…".
+
 ## Heavy things on the home page come late, or beside the page
 
 Each drawn cover was in the HTML twice: once as a picture and once as data for React. The drawings of the lower rows and of the shelf now come from `/api/covers` when the reader is close. Titles and links are there from the start.
