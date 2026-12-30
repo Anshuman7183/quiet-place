@@ -2,7 +2,7 @@ from dataclasses import replace
 
 import pytest
 
-from quiet_place_pipeline.catalogue import Book, Credit, build, famous_ids, writer_year
+from quiet_place_pipeline.catalogue import Book, Credit, Person, build, famous_ids, writer_year
 from quiet_place_pipeline.gutenberg import RawBook, RawPerson
 
 RECORD = RawBook(
@@ -92,3 +92,20 @@ def test_famous_books_are_313_different_books() -> None:
     assert {7164, 2388, 60, 1448, 1515, 1531, 1532} <= famous_ids()  # added by hand
     assert {1522, 1540, 2610, 78, 159, 935} <= famous_ids()
     assert {1342, 84, 2701} <= famous_ids()  # Austen, Shelley, Melville
+
+
+def test_an_uncertain_year_of_death_is_shown_but_does_not_count_for_copyright() -> None:
+    writer = RawPerson(1, "Doe, Jane", "creator", 1860, 1900)
+    record = replace(RECORD, people=[writer])
+
+    def one(years: str) -> tuple[Person, str]:
+        result = build(
+            [record], [{"Text#": str(record.id), "Authors": f"Doe, Jane, {years}"}], 2026
+        )
+        return result.people[0], result.books[0].host_status
+
+    certain, status = one("1860-1900")
+    assert (certain.death_year, certain.years_are_guess, status) == (1900, False, "eligible")
+    guess, status = one("1860-1900?")
+    assert (guess.death_year, guess.years_are_guess, status) == (1900, True, "link_only")
+    assert one("1860?-1900")[0].years_are_guess

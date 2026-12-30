@@ -22,6 +22,7 @@ insert into public.books (id, title, language, rights, host_reason, primary_genr
 insert into public.book_people select id, id, role from sample;
 insert into public.book_filters (genres, book_id, popularity, has_summary, language, is_adult)
   select 2, id, popularity, false, 'en', adult from sample;
+select public.refresh_writers();
 
 do $$
 declare

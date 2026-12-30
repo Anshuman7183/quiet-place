@@ -134,8 +134,9 @@ def build(
             name=clean.display_name(person.name),
             original_name=person.name if clean.display_name(person.name) != person.name else None,
             birth_year=person.birth_year,
-            death_year=certain.deaths.get(person.id),
-            years_are_guess=person.birth_year is not None and person.id not in certain.births,
+            death_year=person.death_year,
+            years_are_guess=(person.birth_year is not None and person.id not in certain.births)
+            or (person.death_year is not None and person.id not in certain.deaths),
         )
         for record in texts
         for person in record.people
@@ -144,7 +145,7 @@ def build(
     # A count made by robots says nothing about readers, so it counts as none.
     robots = clean.downloaded_by_robots({record.id: record.downloads for record in texts})
     texts = [replace(r, downloads=0) if r.id in robots else r for r in texts]
-    books = [_book(record, people, famous, current_year) for record in texts]
+    books = [_book(record, people, certain.deaths, famous, current_year) for record in texts]
     return Catalogue(books, list(people.values()))
 
 
@@ -155,7 +156,11 @@ def famous_ids() -> frozenset[int]:
 
 
 def _book(
-    record: RawBook, people: dict[int, Person], famous: frozenset[int], current_year: int
+    record: RawBook,
+    people: dict[int, Person],
+    certain_deaths: dict[int, int],
+    famous: frozenset[int],
+    current_year: int,
 ) -> Book:
     credits = tuple(
         dict.fromkeys(  # a person can be listed twice in the same role
@@ -163,7 +168,7 @@ def _book(
                 p.id,
                 ROLES.get(p.role, ANY_OTHER_ROLE),
                 people[p.id].birth_year,
-                people[p.id].death_year,
+                certain_deaths.get(p.id),  # a guess is not enough for copyright
             )
             for p in record.people
         )

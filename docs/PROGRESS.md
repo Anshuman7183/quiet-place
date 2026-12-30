@@ -20,7 +20,7 @@ First the three most important pages, so they can be reviewed early:
 Then:
 
 - [x] Adult books (44), books that leave (40) and wrong languages (603): two rehearsals with the same result, then the live change on 30 December 2026. What an undo needs is kept with run 52713496149 until 30 March 2027
-- [x] Writers with uncertain years, such as Plato and Chaucer, are on the line of years with "about"
+- [x] Writers with uncertain years are on the line of years with "about". A small table answers it fast. Plato comes with the first Gutenberg run after the merge, because his year of death was left out before
 - [x] Genre, language, author and time pages
 - [ ] Space in the database, wrong main genres, caching and robots, Lighthouse, search times
 - [ ] Report to the owner
