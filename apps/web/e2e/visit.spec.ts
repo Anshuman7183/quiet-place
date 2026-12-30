@@ -1,0 +1,110 @@
+import { expect, test } from '@playwright/test'
+
+test('search from the home page with the keyboard', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  const field = page.getByRole('combobox', { name: 'Search all books' })
+  await expect(async () => {
+    await page.keyboard.press('/')
+    await expect(field).toBeFocused({ timeout: 500 })
+  }).toPass()
+  await page.keyboard.type('moby dick', { delay: 30 })
+  const first = page.getByRole('option').first()
+  await expect(first).toContainText('Moby Dick')
+  await page.keyboard.press('Escape')
+  await expect(first).toBeHidden()
+  await expect(field).toHaveValue('moby dick')
+  await page.keyboard.type(' ')
+  await page.keyboard.press('Backspace')
+  await field.fill('dracula')
+  await expect(first).toContainText('Dracula')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL('/book/345')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dracula')
+})
+
+test('the words of a search go to Browse', async ({ page }) => {
+  await page.goto('/')
+  const field = page.getByRole('combobox', { name: 'Search all books' })
+  await field.fill('tagore')
+  await field.press('Enter')
+  await expect(page).toHaveURL('/browse?q=tagore')
+  await expect(page.getByRole('link', { name: /Gitanjali/ })).toBeVisible()
+})
+
+test('filters live in the address', async ({ page }) => {
+  await page.goto('/browse')
+  await page.getByText('More filters').click()
+  await page.getByRole('checkbox', { name: 'Famous books' }).check()
+  await expect(page).toHaveURL('/browse?famous=yes')
+  await page
+    .getByRole('navigation', { name: 'Genres' })
+    .getByRole('link', { name: /^Poetry/ })
+    .click()
+  await expect(page).toHaveURL('/browse?genre=poetry&famous=yes')
+  const books = page.getByRole('region', { name: 'Books' })
+  await expect(books.getByRole('status')).toHaveText('2 books')
+  await page.goBack()
+  await expect(page).toHaveURL('/browse?famous=yes')
+  await expect(books.getByRole('status')).toHaveText('24 books')
+  await page
+    .getByRole('list', { name: 'Chosen filters' })
+    .getByRole('link', { name: 'Clear all' })
+    .click()
+  await expect(page).toHaveURL('/browse')
+})
+
+test('the second page starts at the top', async ({ page }) => {
+  await page.goto('/browse')
+  await page.getByRole('link', { name: 'Next' }).click()
+  await expect(page).toHaveURL('/browse?page=2')
+  await expect(page.getByText('Page 2 of')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(100)
+})
+
+test('old addresses still work', async ({ page }) => {
+  await page.goto('/catalogue?genre=poetry')
+  await expect(page).toHaveURL('/browse?genre=poetry')
+})
+
+test('the first press takes a book off the shelf, the second opens it', async ({
+  page,
+}) => {
+  await page.goto('/browse?view=shelf')
+  const book = page.getByRole('link', { name: 'Dracula, Bram Stoker' })
+  await expect(async () => {
+    await book.press('Enter')
+    await expect(book).toHaveAttribute('aria-current', 'true', { timeout: 500 })
+  }).toPass()
+  await expect(page).toHaveURL('/browse?view=shelf')
+  await expect(page.getByText('This summary was invented')).toBeVisible()
+  await book.press('Enter')
+  await expect(page).toHaveURL('/book/345')
+})
+
+test('a book page tells what is known, and where to read', async ({ page }) => {
+  await page.goto('/book/1342')
+  await expect(page.getByText('1775 to 1817').first()).toBeVisible()
+  await expect(page.getByText(/written by a computer/).first()).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: 'Read it at Project Gutenberg' }),
+  ).toHaveAttribute('href', 'https://www.gutenberg.org/ebooks/1342')
+  const lid = page.getByRole('button', { name: /^Open the cover/ })
+  await lid.click()
+  await expect(
+    page.getByRole('button', { name: 'Close the book' }),
+  ).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('the slider shows who was alive', async ({ page }) => {
+  await page.goto('/')
+  const slider = page.getByRole('slider', { name: 'Year' })
+  await expect(slider).toHaveAttribute('aria-valuetext', /^1890, \d+ writers/)
+  await slider.focus()
+  await page.keyboard.press('Home')
+  await expect(slider).toHaveAttribute(
+    'aria-valuetext',
+    '600 BC, 0 writers alive',
+  )
+})

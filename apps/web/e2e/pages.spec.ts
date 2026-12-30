@@ -1,0 +1,61 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from '@playwright/test'
+
+const PAGES = {
+  home: '/',
+  browse: '/browse',
+  'search without a result': '/browse?q=zzzzqqq',
+  shelf: '/browse?view=shelf',
+  book: '/book/1342',
+  'scanned book': '/book/1000000003',
+  'missing book': '/book/999999999',
+  comics: '/free-comics',
+  status: '/status',
+}
+
+for (const [name, address] of Object.entries(PAGES)) {
+  test.describe(`${name} page`, () => {
+    for (const light of ['day', 'evening', 'night']) {
+      test(`everybody can use it, ${light}`, async ({ page }) => {
+        await page.addInitScript(
+          (value) => localStorage.setItem('light', value),
+          light,
+        )
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await page.goto(address)
+        await expect(page.locator('h1')).toBeVisible()
+        await expect(page.getByText(/not answering|not connected/)).toHaveCount(
+          0,
+        )
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+        expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual(
+          [],
+        )
+      })
+    }
+
+    test('fits on every screen', async ({ page, isMobile }) => {
+      for (const width of isMobile ? [320, 390] : [768, 1360]) {
+        await page.setViewportSize({ width, height: 844 })
+        await page.goto(address)
+        await expect(page.locator('h1')).toBeVisible()
+        const extra = await page.evaluate(
+          () => document.documentElement.scrollWidth - innerWidth,
+        )
+        expect(extra, `${width} px`).toBeLessThanOrEqual(0)
+      }
+    })
+  })
+}
+
+test('no page has an error in the browser', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  for (const address of Object.values(PAGES)) {
+    await page.goto(address)
+    await expect(page.locator('h1')).toBeVisible()
+  }
+  expect(errors).toEqual([])
+})
