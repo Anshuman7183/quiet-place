@@ -5,6 +5,7 @@ all summaries and numbers, is invented and never leaves the test.
 """
 
 import os
+from dataclasses import replace
 
 from quiet_place_pipeline import report
 from quiet_place_pipeline.catalogue import FIRST_OPEN_LIBRARY_ID, Book, Catalogue, Credit, Person
@@ -89,6 +90,17 @@ def gutenberg() -> Catalogue:
                 reading_ease=float(number),
             )
         )
+    # A very popular one, so that a mistake would show it on the first page.
+    books.append(
+        replace(
+            books[0],
+            id=91_000,
+            title="An invented book for adults",
+            genres=(BY_ID["poetry"],),
+            is_adult=True,
+            is_famous=False,
+        )
+    )
     return Catalogue(books, list(people.values()))
 
 

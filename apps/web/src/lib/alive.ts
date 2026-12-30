@@ -1,8 +1,8 @@
 import { describeCover, type Cover } from '@quiet-place/shared'
 import { cacheLife } from 'next/cache'
-import { z } from 'zod'
 import { readDatabase } from './supabase'
 import { FIRST_YEAR, LAST_YEAR } from './time'
+import { writersAnswerSchema } from './writers-answer'
 
 /** A writer who was alive in the chosen year, with the cover of the most read book. */
 export type AliveWriter = {
@@ -17,24 +17,6 @@ export type Alive = { total: number; writers: AliveWriter[] }
 
 export const PAGE = 60
 
-const answerSchema = z.object({
-  total: z.int(),
-  writers: z.array(
-    z.object({
-      id: z.int(),
-      name: z.string(),
-      birth: z.int(),
-      death: z.int(),
-      books: z.int(),
-      book: z.object({
-        id: z.int(),
-        title: z.string(),
-        genre: z.string().nullable(),
-      }),
-    }),
-  ),
-})
-
 /** The year in an address. Anything else becomes 1890. */
 export function parseYear(text: unknown): number {
   const year = /^-?\d{1,4}$/.test(String(text)) ? Number(text) : 1890
@@ -45,7 +27,7 @@ export function parseYear(text: unknown): number {
 export async function readAlive(year: number, page: number): Promise<Alive> {
   'use cache'
   cacheLife('weeks')
-  const answer = answerSchema.parse(
+  const answer = writersAnswerSchema.parse(
     (await readDatabase('rpc/writers_alive', {
       year: String(year),
       page: String(page),

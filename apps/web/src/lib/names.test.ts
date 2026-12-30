@@ -70,7 +70,7 @@ describe('shortCount', () => {
 describe('languageSlug', () => {
   it('is different for every language of the catalogue', () => {
     const all = new Set(titles.map(({ language }) => language))
-    all.delete('gla') // the catalogue will use "gd" for it
+    all.delete('gla') // the pipeline writes "gd" for it
     const codes = [...all]
     expect(codes.length).toBeGreaterThan(130)
     expect(new Set(codes.map(languageSlug)).size).toBe(codes.length)

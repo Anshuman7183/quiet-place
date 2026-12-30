@@ -1,7 +1,6 @@
 import { cacheLife } from 'next/cache'
 import { z } from 'zod'
 import type { ListedBook } from '@/components/book-card'
-import { forEveryone, withoutLeaving } from './adult-books'
 import { LISTED, listedSchema, personSchema } from './books'
 import { readSummaries, type Summary } from './catalogue'
 import { readDatabase } from './supabase'
@@ -11,7 +10,8 @@ import { readWriters, type Writer } from './writers'
 export type Work = ListedBook & { role: string; print_year: number | null }
 
 export type AuthorPage = z.infer<typeof personSchema> & {
-  works: Work[] // the most read first
+  works: Work[] // the most read first, without books for adults
+  forAdults: number
   onShelf: Work[]
   summaries: Map<number, Summary>
   sameTime: Writer[]
@@ -26,7 +26,7 @@ const worksSchema = z.array(
     books: listedSchema.and(
       z.object({
         print_year: z.int().nullable(),
-        book_filters: z.object({ popularity: z.int() }),
+        book_filters: z.object({ popularity: z.int(), is_adult: z.boolean() }),
       }),
     ),
   }),
@@ -53,7 +53,7 @@ export async function readAuthor(id: string): Promise<AuthorPage | null> {
 
   const [rows, writers, sameName] = await Promise.all([
     readDatabase('book_people', {
-      select: `role,books(${LISTED},print_year,book_filters(popularity))`,
+      select: `role,books(${LISTED},print_year,book_filters(popularity,is_adult))`,
       person_id: `eq.${person.id}`,
     }),
     readWriters(),
@@ -64,19 +64,20 @@ export async function readAuthor(id: string): Promise<AuthorPage | null> {
       limit: '10',
     }),
   ])
-  const works = withoutLeaving(
-    worksSchema
-      .parse(rows ?? [])
-      .map(({ role, books }) => ({ ...books, role }))
-      .sort((a, b) => b.book_filters.popularity - a.book_filters.popularity),
-  )
-  const onShelf = forEveryone(works.filter(({ role }) => role === 'author'))
+  const all = worksSchema
+    .parse(rows ?? [])
+    .map(({ role, books }) => ({ ...books, role }))
+    .sort((a, b) => b.book_filters.popularity - a.book_filters.popularity)
+  const works = all.filter(({ book_filters }) => !book_filters.is_adult)
+  const onShelf = works
+    .filter(({ role }) => role === 'author')
     .filter(isFirst)
     .slice(0, ON_THE_SHELF)
   const { birth_year: birth, death_year: death } = person
   return {
     ...person,
     works,
+    forAdults: all.length - works.length,
     onShelf,
     summaries: await readSummaries(onShelf.map(({ id }) => id)),
     sameTime:

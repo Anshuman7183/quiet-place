@@ -75,6 +75,7 @@ export const searchResultSchema = bookSchema
     authors: z.array(z.string()),
     popularity: z.int().nonnegative(),
     is_similar: z.boolean(),
+    is_adult: z.boolean(), // only a search for its title or writer finds it
   })
 export type SearchResult = z.infer<typeof searchResultSchema>
 

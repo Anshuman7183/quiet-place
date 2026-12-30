@@ -138,3 +138,22 @@ test('the page of all writers follows the year', async ({ page }) => {
     page.getByText('We know nobody who was alive in 600 BC.'),
   ).toBeVisible()
 })
+
+test('an adult book is only in the answer to a direct search', async ({
+  page,
+}) => {
+  const book = page.getByRole('link', { name: /An invented book for adults/ })
+  await page.goto('/browse?genre=poetry&sort=title')
+  await expect(
+    page.getByRole('link', { name: /Invented/ }).first(),
+  ).toBeVisible()
+  await expect(book).toHaveCount(0)
+  await page.goto('/browse?genre=poetry&adult=yes&sort=title')
+  await expect(book.first()).toBeVisible()
+  await page.goto('/browse?q=book+for+adults')
+  await expect(book.first()).toBeVisible()
+  await page.goto('/')
+  await page.getByRole('combobox').first().fill('book for adults')
+  await page.waitForTimeout(900)
+  await expect(page.getByRole('option', { name: /for adults/ })).toHaveCount(0)
+})

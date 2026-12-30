@@ -13,7 +13,6 @@ import {
 } from '@quiet-place/shared'
 import { cacheLife } from 'next/cache'
 import { z } from 'zod'
-import { forEveryone, isLeaving, withoutLeaving } from './adult-books'
 import { databasePages, parseSearch, type Search } from './browse'
 import { readDatabase } from './supabase'
 
@@ -39,6 +38,7 @@ export async function searchCatalogue(
   }
   if (search.summary) params.with_summary = 'true'
   if (search.famous) params.famous = 'true'
+  if (search.adult) params.adult = 'true'
   const answers = await Promise.all(
     databasePages(search).map((page) =>
       readDatabase('rpc/search_catalogue', { ...params, page: String(page) }),
@@ -47,13 +47,7 @@ export async function searchCatalogue(
   if (answers.includes(null)) return null
   const [first, ...more] = answers.map((part) => searchAnswerSchema.parse(part))
   if (!first) return null
-  const books = [first, ...more].flatMap((part) => part.books)
-  return {
-    ...first,
-    // A search with words finds books for adults too.
-    books:
-      search.query || search.adult ? withoutLeaving(books) : forEveryone(books),
-  }
+  return { ...first, books: [first, ...more].flatMap((part) => part.books) }
 }
 
 /** The most read books with these filters, for a row or a shelf. */
@@ -67,14 +61,13 @@ export async function readMostRead(
       searchCatalogue({ ...search, page: index + 1 }),
     ),
   )
-  return forEveryone(answers.flatMap((answer) => answer?.books ?? []))
+  return answers.flatMap((answer) => answer?.books ?? [])
 }
 
 /** One book with everything its page shows. Null if there is no such book. */
 export async function readBook(id: string): Promise<BookPage | null> {
   // The largest number that fits in the id column.
   if (!/^[1-9]\d{0,9}$/.test(id) || Number(id) > 2_147_483_647) return null
-  if (isLeaving(Number(id))) return null
   const book = await readDatabase('rpc/read_book', { wanted: id })
   return book === null ? null : bookPageSchema.parse(book)
 }

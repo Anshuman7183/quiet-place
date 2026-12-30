@@ -2,7 +2,6 @@ import type { BookPage } from '@quiet-place/shared'
 import { cacheLife } from 'next/cache'
 import { z } from 'zod'
 import type { ListedBook } from '@/components/book-card'
-import { forEveryone } from './adult-books'
 import { LISTED, listedSchema, personSchema } from './books'
 import { readBook, readGenres } from './catalogue'
 import { readSimilar, type SimilarBook } from './similar'
@@ -92,16 +91,17 @@ export async function readWholeBook(id: string): Promise<WholeBook | null> {
 /** The most read books by somebody, without this one. */
 async function readWorks(person: number, without: number) {
   const rows = await readDatabase('book_people', {
-    select: `books(${LISTED},book_filters(popularity))`,
+    select: `books(${LISTED},book_filters!inner(popularity))`,
     person_id: `eq.${person}`,
     role: 'eq.author',
+    'books.book_filters.is_adult': 'is.false',
   })
   const books = worksSchema
     .parse(rows ?? [])
     .map((row) => row.books)
     .filter(({ id }) => id !== without)
     .sort((a, b) => b.book_filters.popularity - a.book_filters.popularity)
-  return forEveryone(books).slice(0, MOST)
+  return books.slice(0, MOST)
 }
 
 /** The same rule as in the pipeline: at 40, or at the end of a shorter life. */

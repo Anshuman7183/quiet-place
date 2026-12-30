@@ -1,7 +1,6 @@
 import { describeCover, type Cover } from '@quiet-place/shared'
 import type { NextRequest } from 'next/server'
 import { coverOf } from '@/components/book-card'
-import { forEveryone } from '@/lib/adult-books'
 import { parseSearch } from '@/lib/browse'
 import { readGenres, searchCatalogue } from '@/lib/catalogue'
 
@@ -27,7 +26,8 @@ export async function GET(request: NextRequest) {
       readGenres(),
     ])
     const names = new Map(genres.map(({ id, name }) => [id, name]))
-    const suggestions: Suggestion[] = forEveryone(answer?.books ?? [])
+    const suggestions: Suggestion[] = (answer?.books ?? [])
+      .filter((book) => !book.is_adult)
       .slice(0, MOST)
       .map((book) => ({
         id: book.id,

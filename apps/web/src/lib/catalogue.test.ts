@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { parseSearch } from './browse'
 import {
   readBook,
-  readMostRead,
   readStats,
   readSummaries,
   searchCatalogue,
@@ -58,30 +57,13 @@ describe('searchCatalogue', () => {
     ).toEqual(['&page=3', '&page=4'])
   })
 
-  it('shows a book for adults only after a search with words', async () => {
-    const book = (id: number) => ({
-      id,
-      title: 'A title',
-      authors: [],
-      language: 'en',
-      primary_genre: null,
-      host_status: 'link_only',
-      source: 'gutenberg',
-      scan_id: null,
-      print_year: null,
-      popularity: 1,
-      is_similar: false,
-    })
-    fetchMock.mockImplementation(() =>
-      Promise.resolve(
-        Response.json({ ...answer, books: [31284, 25305, 1342].map(book) }),
-      ),
-    )
-    const ids = async (params: Record<string, string>) =>
-      (await searchCatalogue(parseSearch(params)))?.books.map(({ id }) => id)
-    expect(await ids({})).toEqual([1342])
-    expect(await ids({ q: 'title' })).toEqual([25305, 1342])
-    expect((await readMostRead({})).map(({ id }) => id)).toEqual([1342])
+  it('asks for books for adults only if somebody wants them', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(Response.json(answer)))
+    await searchCatalogue(parseSearch({}))
+    await searchCatalogue(parseSearch({ adult: 'yes' }))
+    const [first, second] = fetchMock.mock.calls.map(([url]) => String(url))
+    expect(first).not.toContain('adult')
+    expect(second).toContain('adult=true')
   })
 
   it('fails loudly when the database refuses', async () => {
