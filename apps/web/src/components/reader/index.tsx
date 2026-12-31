@@ -19,7 +19,7 @@ import styles from './reader.module.css'
 
 const LEADING = { close: 1.45, normal: 1.65, wide: 1.9 }
 const MEASURE = { narrow: '30em', normal: '36em', wide: '46em' }
-const BAR = 64 // the height of the bar at the top
+const TOP = 84 // where a text begins below the bar, as in the stylesheet
 const BUTTON =
   'inline-flex min-h-11 items-center rounded-full px-3 font-medium whitespace-nowrap hover:bg-current/12'
 
@@ -114,7 +114,7 @@ export function Reader({ id, title, language, original }: Props) {
         ...(text.current?.querySelectorAll<HTMLElement>('[data-n]') ?? []),
       ]
       const first = blocks.find(
-        (element) => element.getBoundingClientRect().bottom > BAR + 8,
+        (element) => element.getBoundingClientRect().bottom > TOP,
       )
       if (first) setBlock(Number(first.dataset.n))
     }

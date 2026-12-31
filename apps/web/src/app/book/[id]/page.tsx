@@ -90,9 +90,7 @@ async function Book({ id }: { id: string }) {
             {book.title}
           </h1>
           <People book={book} />
-          <About book={book} />
-          <Facts book={book} />
-          <p className="flex flex-wrap items-center gap-3">
+          <p className="flex flex-wrap items-center gap-3 pt-7">
             {isReadHere ? (
               <ReadButton id={book.id} />
             ) : (
@@ -112,6 +110,8 @@ async function Book({ id }: { id: string }) {
               )}
             </span>
           </p>
+          <About book={book} />
+          <Facts book={book} />
         </div>
       </Top>
 

@@ -61,6 +61,7 @@
   background: var(--page);
   transition:
     opacity 0.35s,
+    background-color 0.35s,
     transform 0.35s;
 }
 .top {
@@ -75,8 +76,12 @@
   transform: translateY(-12px);
   pointer-events: none;
 }
+.isReading .bottom {
+  background: transparent;
+}
 .isReading .bottom .words {
   opacity: 0;
+  pointer-events: none;
 }
 .words {
   transition: opacity 0.35s;

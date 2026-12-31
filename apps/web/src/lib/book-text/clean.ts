@@ -235,7 +235,7 @@ export class BookCleaner {
     }
     // What stands in a cell stays there, also in several paragraphs.
     if (this.cells) {
-      if (this.runs.length > 0) this.add('\n')
+      if (/[^\n]$/.test(plainText(this.runs))) this.add('\n')
       return
     }
     const runs = this.runs
