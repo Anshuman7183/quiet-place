@@ -1,0 +1,264 @@
+/*
+ * Four kinds of paper. Until somebody chooses one, it follows the light of the site.
+ * The lamp is the only accent: progress, links and focus.
+ */
+.reader {
+  --page: #fbfaf5;
+  --mist: #eeece2;
+  --ink: #1d2a2c;
+  --soft: #536164;
+  --line: #dad7c9;
+  --edge: #7c8480;
+  --accent: #8a5600;
+  color-scheme: light;
+  position: relative;
+  min-height: 100dvh;
+  background: var(--page);
+  color: var(--ink);
+  transition:
+    background-color 0.4s,
+    color 0.4s;
+}
+.reader[data-theme='sepia'] {
+  --page: #f4e8d2;
+  --mist: #e9dabd;
+  --ink: #3a2c1c;
+  --soft: #6b573f;
+  --line: #d9c6a3;
+  --edge: #8a7455;
+  --accent: #84500a;
+}
+.reader[data-theme='evening'],
+:global(:root:not([data-light='day'], [data-light='night']))
+  .reader[data-theme='site'] {
+  --page: #26302f;
+  --mist: #313d3b;
+  --ink: #efe3cd;
+  --soft: #bfb8a6;
+  --line: #45514f;
+  --edge: #8b9690;
+  --accent: #ffdf9e;
+  color-scheme: dark;
+}
+.reader[data-theme='night'],
+:global(:root[data-light='night']) .reader[data-theme='site'] {
+  --page: #071416;
+  --mist: #0f2225;
+  --ink: #c9d3cf;
+  --soft: #93a5a1;
+  --line: #1f383b;
+  --edge: #6d8583;
+  --accent: #e8c887;
+  color-scheme: dark;
+}
+
+/* The bars come back on every scroll upwards, tap or press of a key. */
+.top,
+.bottom {
+  position: fixed;
+  inset-inline: 0;
+  z-index: 20;
+  background: var(--page);
+  transition:
+    opacity 0.35s,
+    transform 0.35s;
+}
+.top {
+  top: 0;
+  border-bottom: 1px solid var(--line);
+}
+.bottom {
+  bottom: 0;
+}
+.isReading .top:not(:focus-within) {
+  opacity: 0;
+  transform: translateY(-12px);
+  pointer-events: none;
+}
+.isReading .bottom .words {
+  opacity: 0;
+}
+.words {
+  transition: opacity 0.35s;
+}
+.line {
+  height: 3px;
+  background: var(--line);
+}
+.line > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+
+.text {
+  max-width: var(--measure);
+  margin-inline: auto;
+  padding: 116px max(5vw, 18px) 120px;
+  font:
+    var(--size) / var(--leading) var(--font-literata),
+    var(--font-devanagari),
+    var(--font-arabic),
+    var(--font-hebrew),
+    Georgia,
+    serif;
+  overflow-wrap: break-word;
+}
+.text:lang(zh),
+.text:lang(ja),
+.text:lang(ko) {
+  font-family:
+    var(--font-literata), 'Songti SC', 'Songti TC', 'Hiragino Mincho ProN',
+    'Yu Mincho', 'Noto Serif CJK SC', 'Noto Serif SC', 'Source Han Serif SC',
+    SimSun, serif;
+  text-align: start;
+}
+.text :global([data-n]) {
+  margin: 0 0 0.85em;
+  white-space: pre-line;
+  scroll-margin-top: 84px;
+}
+.text h2,
+.text h3,
+.text h4,
+.text h5 {
+  margin: 1.6em 0 0.9em !important;
+  font-weight: 400;
+  line-height: 1.25;
+  text-align: center;
+  letter-spacing: -0.01em;
+}
+.text h2 {
+  font-size: 1.7em;
+}
+.text h3 {
+  font-size: 1.42em;
+}
+.text h4 {
+  font-size: 1.2em;
+}
+.text h5 {
+  font-size: 1.05em;
+}
+.text :is(h2, h3, h4, h5):first-child {
+  margin-top: 0.4em !important;
+}
+.text .verse {
+  padding-inline-start: 1.4em;
+  text-indent: -1.4em;
+  white-space: pre-wrap;
+}
+.text .quote {
+  margin-inline: 1.4em;
+}
+.text .item {
+  padding-inline-start: 1.2em;
+}
+.text .note {
+  font-size: 0.86em;
+  color: var(--soft);
+}
+.text .caption {
+  font-size: 0.86em;
+  color: var(--soft);
+  text-align: center;
+}
+.text hr {
+  width: 5em;
+  margin: 2em auto !important;
+  border: 0;
+  border-top: 1px solid var(--edge);
+}
+.text .table {
+  margin-bottom: 1em;
+  overflow-x: auto;
+}
+.text table {
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+.text td {
+  padding: 0.2em 1em 0.2em 0;
+  vertical-align: top;
+  white-space: pre-line;
+}
+.text a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+.text sup a {
+  padding-inline: 0.25em;
+}
+.text sup,
+.text sub {
+  line-height: 0;
+}
+.center {
+  text-align: center;
+}
+.end {
+  text-align: end;
+}
+
+/* The list of chapters and the settings. */
+.panel {
+  max-width: none;
+  max-height: none;
+  border: 1px solid var(--line);
+  background: var(--page);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+.panel::backdrop {
+  background: #0007;
+}
+.side {
+  width: min(400px, 88vw);
+  height: 100dvh;
+  margin: 0 auto 0 0;
+}
+.corner {
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: 12px 12px auto auto;
+  border-radius: 18px;
+}
+.choices {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 6px;
+}
+.choice {
+  display: grid;
+  position: relative;
+  min-height: 46px;
+  place-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.choice input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.choice:has(:checked) {
+  outline: 3px solid var(--accent);
+  outline-offset: -1px;
+  font-weight: 600;
+}
+.choice:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* A page for reading has no other header and footer. */
+:global(body:has([data-reader]) > header),
+:global(body:has([data-reader]) > footer) {
+  display: none;
+}

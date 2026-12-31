@@ -9,6 +9,7 @@ import { OtherEditions } from '@/components/book-page/other-editions'
 import { ROW } from '@/components/card'
 import { Cover } from '@/components/cover'
 import { SaveButton } from '@/components/my-shelf/buttons'
+import { ReadButton } from '@/components/reader/read-button'
 import { BuyACopy } from '@/components/shops'
 import {
   authorOf,
@@ -18,6 +19,7 @@ import {
   readWholeBook,
   type WholeBook,
 } from '@/lib/book-page'
+import { mayRead } from '@/lib/book-text/fetch-book'
 import {
   SUMMARY_SOURCES,
   languageName,
@@ -63,6 +65,7 @@ async function Book({ id }: { id: string }) {
   const place = readingPlace(book)
   const placeName =
     place.name === 'Internet Archive' ? `the ${place.name}` : place.name
+  const isReadHere = book.scan_id !== null || mayRead(book)
   const { colours } = chooseLook({ id: book.id, genre: book.primary_genre })
   const language = languageTag(book.language)
   const author = authorOf(book)
@@ -90,12 +93,23 @@ async function Book({ id }: { id: string }) {
           <About book={book} />
           <Facts book={book} />
           <p className="flex flex-wrap items-center gap-3">
-            <a href={place.address} className="button button-full">
-              Read it at {placeName}
-            </a>
+            {isReadHere ? (
+              <ReadButton id={book.id} />
+            ) : (
+              <a href={place.address} className="button button-full">
+                Read it at {placeName}
+              </a>
+            )}
             <SaveButton id={book.id} title={book.title} />
             <span className="text-small text-soft">
-              Free, without an account. You can’t read it on this site yet.
+              Free, without an account.{' '}
+              {isReadHere ? (
+                <a href={place.address} className="link">
+                  See the original at {placeName}
+                </a>
+              ) : (
+                'We can only link to this one.'
+              )}
             </span>
           </p>
         </div>
@@ -111,7 +125,10 @@ async function Book({ id }: { id: string }) {
         <Similar book={book} moreBy={moreBy} />
       </Suspense>
       <Suspense>
-        <Buy book={book} place={place.address} />
+        <Buy
+          book={book}
+          place={isReadHere ? `/book/${book.id}/read` : place.address}
+        />
       </Suspense>
     </>
   )
@@ -364,7 +381,7 @@ const FactLink = (props: { address: string; children: ReactNode }) => (
   </Link>
 )
 
-/** What stands behind the cover, until the books can be read here. */
+/** What stands behind the cover. */
 function TitlePage({ book }: { book: WholeBook }) {
   const [firstSentence] = book.summary?.match(/^.{20,200}?[.!?](?=\s|$)/s) ?? []
   return (
