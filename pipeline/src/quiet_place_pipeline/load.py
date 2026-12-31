@@ -22,7 +22,7 @@ from quiet_place_pipeline.genres import GENRES, OTHER
 BATCH = 5_000
 MAX_SHRINK = 0.05
 # The free plan stops at 500 MB. Later stages need some of that.
-MAX_MEGABYTES = 400
+MAX_MEGABYTES = 450
 
 type Connection = psycopg.Connection[tuple[Any, ...]]
 
