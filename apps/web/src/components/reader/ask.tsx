@@ -193,9 +193,9 @@ function Result({ language, asked, go }: Props) {
   if (state === 'no-code')
     return (
       <section aria-label="Passages" className="mt-6">
-        <h3 role="status" className="text-small text-soft">
+        <p role="status" className="text-small text-soft">
           {found}
-        </h3>
+        </p>
         <Best language={language} go={go} passages={passages} />
       </section>
     )
