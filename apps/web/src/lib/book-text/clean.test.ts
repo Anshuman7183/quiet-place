@@ -23,6 +23,7 @@ describe('cleaning a book', () => {
       <header class="pg-boilerplate pgheader" id="pg-header"><p>Licence</p></header>
       <p>Produced by A Volunteer</p>
       <p>Thanks to the Project Gutenberg team, see www.gutenberg.org</p>
+      <p>New cover art included with this eBook is free.</p>
       <h1>A Title</h1><p>Mr. Gutenberg was a printer.</p>
       <p>The licence of a dog.</p>
       <footer class="pg-boilerplate" id="pg-footer"><p>Full licence</p></footer></body></html>`)

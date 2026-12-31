@@ -4,16 +4,19 @@ import styles from './reader.module.css'
 
 const TAGS = { i: 'i', b: 'b', u: 'sup', d: 'sub' } as const
 
-type Follow = (event: MouseEvent, target: string) => void
+type Follow = {
+  go: (event: MouseEvent, target: string) => void
+  leadsNowhere: (target: string) => boolean // such as to a picture we left out
+}
 
 function Words({ runs = [], follow }: { runs?: Run[]; follow: Follow }) {
   return runs.map((run, index) => {
     if (typeof run === 'string') return run
     const [text, marks, target] = run
     let words: ReactNode = text
-    if (target)
+    if (target && !follow.leadsNowhere(target))
       words = (
-        <a href={`#${target}`} onClick={(event) => follow(event, target)}>
+        <a href={`#${target}`} onClick={(event) => follow.go(event, target)}>
           {text}
         </a>
       )

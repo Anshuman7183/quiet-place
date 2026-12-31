@@ -4,6 +4,7 @@ import Link from 'next/link'
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -176,6 +177,17 @@ export function Reader({ id, title, language, original }: Props) {
     [parts, block, go],
   )
 
+  const ids = useMemo(
+    () =>
+      new Set(
+        parts.flatMap(({ blocks }) => blocks.flatMap((b) => b.ids ?? [])),
+      ),
+    [parts],
+  )
+  const links = {
+    go: follow,
+    leadsNowhere: (target: string) => isWhole && !ids.has(target),
+  }
   const next = parts[shown + 1]
   const previous = parts[shown - 1]
   return (
@@ -239,7 +251,7 @@ export function Reader({ id, title, language, original }: Props) {
               if (!getSelection()?.toString()) setIsReading(!isReading)
             }}
           >
-            <Blocks key={part.first} part={part} follow={follow} />
+            <Blocks key={part.first} part={part} follow={links} />
           </div>
           <nav
             aria-label="Chapters"

@@ -36,10 +36,21 @@ it('asks one question at a time in a build', async () => {
     readDatabase('books', {}),
     readDatabase('genres', {}),
   ])
-  await vi.runAllTimersAsync()
+  await vi.advanceTimersByTimeAsync(3_000)
   expect(fetched).toHaveBeenCalledTimes(1)
   finish(Response.json([1]))
   expect(await answers).toEqual([[1], [2]])
+})
+
+it('goes on in a build if a question never gets an answer', async () => {
+  vi.stubEnv('NEXT_PHASE', 'phase-production-build')
+  fetched
+    .mockReturnValueOnce(new Promise(() => {}))
+    .mockResolvedValueOnce(Response.json([2]))
+  void readDatabase('books', {})
+  const second = readDatabase('genres', {})
+  await vi.advanceTimersByTimeAsync(5_000)
+  expect(await second).toEqual([2])
 })
 
 it('does not let a visitor wait for a second try', async () => {

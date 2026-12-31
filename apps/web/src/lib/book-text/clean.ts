@@ -39,7 +39,8 @@ const CAPTION = /\b(caption\w*|fig(ure|center|left|right)?|illus\w*)\b/i
 // The words around a book that are not the author's.
 const START = /^\W*START OF (THE|THIS) PROJECT GUTENBERG/i
 const END = /^\W*END OF (THE|THIS) PROJECT GUTENBERG/i
-const ABOUT_THE_FILE = /project gutenberg|gutenberg\.(org|net)|pgdp\.net/i
+const ABOUT_THE_FILE =
+  /project gutenberg|gutenberg\.(org|net)|pgdp\.net|\bthis e-?(book|text)\b|\be-?(book|text) \[? ?#/i
 // "Chapter 12" in Chinese and Japanese books, which often have no real headings.
 const CHINESE_CHAPTER = /^第[^\s，。]{1,8}[回章卷節节]/
 const AT_THE_TOP =

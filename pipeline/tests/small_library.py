@@ -61,6 +61,7 @@ def gutenberg() -> Catalogue:
                 writer_year=min(born + 40, died),
                 author_key=name,
                 is_famous=True,
+                host_status="eligible" if died + 60 < 2026 else "link_only",
                 rights="Public domain in the USA.",
                 host_reason="Invented for a test.",
                 release_date="2000-01-01",
