@@ -37,6 +37,22 @@ Rules read on 27 December 2026 from [offline catalogs](https://www.gutenberg.org
 
 **The two files disagree about uncertain years.** The CSV writes "1931?", but the RDF file writes a plain number for the same person. For 77 people that would make a guess look like a fact, so a death year counts as known only if both files give the same year without a question mark.
 
+## The texts of Project Gutenberg
+
+Read on 31 December 2026: [robot access](https://www.gutenberg.org/policy/robot_access.html), [terms of use](https://www.gutenberg.org/policy/terms_of_use.html), [licence](https://www.gutenberg.org/policy/license.html) and the [list of mirrors](https://dev.gutenberg.org/dirs/MIRRORS.ALL).
+
+**What the pages say**
+
+- The website is "intended for human users only". For many books: "download them from one of our mirrors, not from the main site."
+- `gutenberg.pglaf.org` is on the list as "High-speed mirror. Includes cache/generated files". It is run by Project Gutenberg and has no robots.txt.
+- "If you strip the Project Gutenberg license and all references to Project Gutenberg from the text, you are left with a text unrestricted by U.S. intellectual property law."
+- No page says anything about a site that fetches single books from a mirror for its readers. It is not forbidden, and it is not named as allowed either.
+
+**What we do**
+
+- One file per press, only from that mirror, and then a month from the cache.
+- `/book/*/read` and `/api/` are closed for robots, and the server refuses them too.
+
 ## Open Library
 
 Read on 28 December 2026: [data dumps](https://openlibrary.org/developers/dumps), [licensing](https://openlibrary.org/developers/licensing), and the [same data as Parquet files](https://huggingface.co/datasets/open-index/open-library).

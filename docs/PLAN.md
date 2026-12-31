@@ -6,7 +6,7 @@ Quiet Place is a free e-library for web, Android and iOS. It uses only public-do
 
 - **Web:** Next.js on Vercel. It reads the catalogue straight from Supabase.
 - **Database and login:** Supabase (Postgres with pgvector).
-- **Book text:** one compressed file per book in a public Hugging Face dataset. Each book is a list of numbered blocks (paragraph, heading, verse), never raw HTML.
+- **Book text:** fetched from Project Gutenberg's own mirror when somebody presses "Read", and kept in Vercel's cache. Each book is a list of numbered blocks (paragraph, heading, verse), never raw HTML. The AI stages may still need files of their own, for example in a public Hugging Face dataset.
 - **AI service:** Python FastAPI on Render's free plan (512 MB memory, sleeps after 15 quiet minutes). Browsing and reading must keep working when it is asleep or down.
 - **Pipeline:** Python scripts in GitHub Actions that build the catalogue, book files and embeddings.
 - **Mobile:** React Native with Expo, after the web app.
@@ -26,7 +26,7 @@ Quiet Place is a free e-library for web, Android and iOS. It uses only public-do
   **Stage 4B: openly licensed comics.** [Pepper&Carrot](https://www.peppercarrot.com) and the picture books of [StoryWeaver](https://storyweaver.org.in), with the credit line that their licences ask for.
 
 - **Stage 3:** Book files, 200 books first. "Choose a book by its first line" from the design comes after this stage, with lines from our own files.
-- **Stage 5:** Reader
+- **Stage 5:** Reader. A first version came early, on 31 December 2026, without book files of our own
 - **Stage 6:** Accounts, shelves, highlights, notes, stats
 - **Stage 7:** Search by meaning, similar books, published scores
 - **Stage 8:** Ask the book, with checked quotes and no spoilers

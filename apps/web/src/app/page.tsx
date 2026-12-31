@@ -3,6 +3,7 @@ import { BookRow } from '@/components/book-card'
 import { ClockLine } from '@/components/clock-line'
 import { GenreShelves } from '@/components/genre-shelves'
 import { FromYourShelf } from '@/components/my-shelf/from-your-shelf'
+import { ContinueReading } from '@/components/reader/continue-reading'
 import { LitWall } from '@/components/lit-wall'
 import { SearchBox } from '@/components/search-box'
 import { BooksOnShelf } from '@/components/shelf'
@@ -48,6 +49,7 @@ export default async function Home() {
         />
       </Part>
 
+      <ContinueReading />
       <FromYourShelf />
 
       <Part

@@ -104,11 +104,12 @@ export async function findPrice(
       q:
         `intitle:"${words(book.title.split(/[;:]/)[0] ?? book.title)}"` +
         (author ? ` inauthor:"${words(author)}"` : ''),
-      filter: 'paid-ebooks',
-      maxResults: '20',
+      // Not "filter=paid-ebooks": with it, Google finds nothing for India.
+      maxResults: '40',
     },
     visitor,
   )
+  const plain = (title: string) => sameness(title.replace(/^(the|an?) /i, ''))
   const lastName = (name: string) => sameness(name.split(' ').at(-1) ?? '')
   return (
     found &&
@@ -116,7 +117,7 @@ export async function findPrice(
       .filter(
         ({ title, authors, price }) =>
           price !== null &&
-          sameness(title) === sameness(book.title) &&
+          plain(title) === plain(book.title) &&
           (!author ||
             authors.some((name) => lastName(name) === lastName(author))),
       )

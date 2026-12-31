@@ -145,7 +145,10 @@ test('a book page tells what is known, and where to read', async ({ page }) => {
   await expect(page.getByText('1775 to 1817').first()).toBeVisible()
   await expect(page.getByText(/written by a computer/).first()).toBeVisible()
   await expect(
-    page.getByRole('link', { name: 'Read it at Project Gutenberg' }),
+    page.getByRole('link', { name: 'Read', exact: true }),
+  ).toHaveAttribute('href', '/book/1342/read')
+  await expect(
+    page.getByRole('link', { name: 'See the original at Project Gutenberg' }),
   ).toHaveAttribute('href', 'https://www.gutenberg.org/ebooks/1342')
   const lid = page.getByRole('button', { name: /^Open the cover/ })
   await lid.click()

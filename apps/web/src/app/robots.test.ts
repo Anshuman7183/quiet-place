@@ -46,6 +46,8 @@ describe('robots', () => {
     '/api/suggestions?q=tagore',
     '/time?year=1600',
     '/book/13421',
+    '/book/1342/read',
+    '/api/text/1342',
     '/book/1000045804',
   ])('may not open %s', (address) => {
     expect(isAllowed(address)).toBe(false)

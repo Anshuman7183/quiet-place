@@ -20,7 +20,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
         '/time?', // the same for the 2,550 years
         '/api/',
         '/surprise',
-        '/book/',
+        '/book/', // also /book/1342/read, which would fetch a whole book
       ],
     },
     sitemap: `${siteAddress()}/sitemap.xml`,

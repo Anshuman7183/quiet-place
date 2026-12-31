@@ -16,9 +16,13 @@ export async function readDatabase(
   if (process.env.NEXT_PHASE !== 'phase-production-build')
     return ask(address, key)
   // One question at a time. While a build asked everything at once, visitors had
-  // to wait up to 10 seconds for a search.
+  // to wait up to 10 seconds for a search. But Next.js never answers a question that
+  // belongs to the moving part of a page, so the next one waits 4 seconds at most.
   const answer = lastOfBuild.then(() => askPatiently(address, key))
-  lastOfBuild = answer.catch(() => null)
+  lastOfBuild = Promise.race([
+    answer.catch(() => null),
+    lastOfBuild.then(() => new Promise((next) => setTimeout(next, 4_000))),
+  ])
   return answer
 }
 

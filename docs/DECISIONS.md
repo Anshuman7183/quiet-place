@@ -211,7 +211,23 @@ The book itself is one small question, asked a second time if it fails. "More by
 ## A build must not slow down the visitors
 
 The live site, every preview and every build on Vercel share one small database. A build asked up to nine full searches at once, each of which counts the whole catalogue. In December 2026 a visitor's search then took 10 seconds and more, with the old search and with the new one.
-So the rows of the home, genre and language pages ask `top_books`, which counts nothing, and a build asks one question at a time (`supabase.ts`). A search that still takes longer than a second says "Looking for books…".
+So the rows of the home, genre and language pages ask `top_books`, which counts nothing, and a build asks one question at a time (`supabase.ts`). Each waits 4 seconds at most for the one before: Next.js never answers some questions during a build, and one of them could stop the whole build. A search that still takes longer than a second says "Looking for books…".
+
+## Books are fetched when somebody reads them
+
+`/api/text/[id]` gets one book from `gutenberg.pglaf.org`, the mirror that Project Gutenberg runs itself. Its rules send programs to a mirror and not to the website. It happens only after a press, never for robots, and only if `host_status` allows it. No text is in our database or repo.
+The answer is a stream: each chapter leaves as soon as it has arrived, so a book of 1,000 pages opens as fast as a short one. Vercel keeps the whole answer for a month, up to 10 MB. The alternative was one request for each chapter, but then a chapter that has left the cache would fetch the whole book again.
+A stream has already said "200" when something breaks. So the last line says that the book is complete, and without it the reader offers another try.
+
+## A book is text, never HTML
+
+`clean.ts` reads the HTML of a book and writes numbered blocks of plain text with a few marks, such as "i" for italics. Whatever it doesn't know is gone, so nothing from outside can run on our page. A list of forbidden tags would have to be complete, and this one doesn't.
+It needs one package, `htmlparser2`, because it can read HTML that is still arriving.
+The words of Project Gutenberg around a book are left out. Its licence asks for that when a text is shown without the licence.
+
+## Scans stay in the reader of the Internet Archive
+
+It is the frame that the Archive offers to other sites. We can't see from outside which page is open, so a scan always starts at its first page, and "Continue reading" is only for our own reader. The plain link stays beside it, because a page can't notice that a frame from another site is empty.
 
 ## Heavy things on the home page come late, or beside the page
 
