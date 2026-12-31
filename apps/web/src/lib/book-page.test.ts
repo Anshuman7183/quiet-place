@@ -78,7 +78,8 @@ describe('readWholeBook', () => {
     expect((await readWholeBook('2701'))?.authors).toEqual(['Herman Melville'])
     fetchMock.mockImplementation(() => Promise.resolve(busy()))
     await expect(readWholeBook('2701')).rejects.toThrow()
-    expect(fetchMock).toHaveBeenCalledTimes(4)
+    // 2 for the first book. The second one asks twice, each time with a second try.
+    expect(fetchMock).toHaveBeenCalledTimes(6)
   })
 
   it('looks again soon for a book that is not there yet', async () => {

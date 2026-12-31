@@ -21,6 +21,9 @@ export function SiteFooter() {
           <Link href="/#genres" className={LINK}>
             Genres
           </Link>
+          <Link href="/time" className={LINK}>
+            Walk through time
+          </Link>
           <Link href="/shelf" className={LINK}>
             My shelf
           </Link>
@@ -38,6 +41,12 @@ export function SiteFooter() {
             className={LINK}
           >
             Source code
+          </a>
+          <a
+            href="https://github.com/Anshuman7183/quiet-place/blob/main/docs/SOURCES.md"
+            className={LINK}
+          >
+            Sources and licences
           </a>
           <Link href="/status" className={LINK}>
             Status

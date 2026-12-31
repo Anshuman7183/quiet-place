@@ -9,7 +9,7 @@ const MOST_BY_ONE_WRITER = 2
 
 /**
  * Books like this one, without the book itself, other editions of it, and books by
- * its writers. This is a simple start, and Stage 7 brings a better one.
+ * its writers. It is simple, and easy to explain.
  */
 export function pick(book: ListedBook, found: SimilarBook[]): SimilarBook[] {
   const seen = new Set([sameness(book.title)])

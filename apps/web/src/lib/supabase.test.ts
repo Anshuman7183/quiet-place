@@ -53,8 +53,23 @@ it('goes on in a build if a question never gets an answer', async () => {
   expect(await second).toEqual([2])
 })
 
-it('does not let a visitor wait for a second try', async () => {
-  fetched.mockResolvedValue(busy())
-  await expect(readDatabase('books', {})).rejects.toThrow('answered 500')
+it('asks a second time for a visitor if the first try fails at once', async () => {
+  fetched
+    .mockResolvedValueOnce(busy())
+    .mockResolvedValueOnce(Response.json([1]))
+  const answer = readDatabase('books', {})
+  await vi.runAllTimersAsync()
+  expect(await answer).toEqual([1])
+})
+
+it('does not let a visitor wait for a second try after a slow failure', async () => {
+  fetched.mockImplementation(
+    () => new Promise((resolve) => setTimeout(() => resolve(busy()), 3_000)),
+  )
+  const answer = expect(readDatabase('books', {})).rejects.toThrow(
+    'answered 500',
+  )
+  await vi.runAllTimersAsync()
+  await answer
   expect(fetched).toHaveBeenCalledTimes(1)
 })

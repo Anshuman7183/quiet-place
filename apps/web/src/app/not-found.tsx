@@ -1,4 +1,7 @@
+import type { Metadata } from 'next'
 import { Notice } from '@/components/notice'
+
+export const metadata: Metadata = { title: 'Page not found · Quiet Place' }
 
 export default function NotFound() {
   return (

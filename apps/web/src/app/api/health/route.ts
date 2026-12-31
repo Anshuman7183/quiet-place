@@ -1,7 +1,10 @@
 import { connection } from 'next/server'
 import { checkDatabase } from '@/lib/database'
 
-/** For the scheduled health check: 200 if the site can read the database. */
+/**
+ * 200 if the site can read the database. Vercel asks four times a day (vercel.json),
+ * so that Supabase does not pause the project, and so does the health check on GitHub.
+ */
 export async function GET() {
   await connection()
   const database = await checkDatabase()
