@@ -41,7 +41,7 @@ Sources: [Hobby plan](https://vercel.com/docs/plans/hobby), [limits](https://ver
 
 - **Pausing:** a project with too little database activity over 7 days is paused. Supabase says a few requests a day are enough to prevent it. A paused project can be restored from the dashboard for 1 year.
 - **Backups:** there are none, so everything in the catalogue must be rebuildable by the pipeline.
-- **Size:** 500 MB has to hold the books, their search index, reader accounts and later the embeddings. A load stops by itself if the database would pass 400 MB.
+- **Size:** 500 MB has to hold the books, their search index, reader accounts and later the embeddings. A load stops by itself if the database would pass 450 MB. The owner raised it from 400 on 31 December 2026, and it may not go higher.
 - **Disk and CPU:** bursts use up a daily budget. When it is gone, the disk goes back to its slow speed, and Supabase warns that the project may stop answering. It gives no number of minutes for the budget, and no number at all for CPU, only that it is shared. Sources: [compute and disk](https://supabase.com/docs/guides/platform/compute-and-disk), [disk budget](https://supabase.com/docs/guides/troubleshooting/exhaust-disk-io)
 - **Memory for tables:** 224 MB (`shared_buffers`, measured on 29 December 2026). The database is larger, and the machine moves memory that nobody uses to its slow disk.
 - **Jobs inside the database:** Supabase offers pg_cron and advises at most 8 jobs at once and 10 minutes for each. A job may run as often as every second. Its pages don't name any plan, but on 29 December 2026 our Free project accepted and ran one. Source: [cron](https://supabase.com/docs/guides/cron)

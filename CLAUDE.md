@@ -21,7 +21,7 @@ Start by reading `docs/PROGRESS.md` (where we are) and `docs/PLAN.md` (what come
 - In `pipeline/`, use `uv run python -m pyright` and `uv run python -m pytest` on that PC, because the small `.exe` files uv makes can be blocked too.
 - Full catalogue loads run in GitHub Actions: the "Catalogue" workflow, as a rehearsal on a throwaway database or live.
 - Books from Open Library have ids from 1,000,000,000 and are refreshed by hand, at most a few times a year. See `pipeline/README.md`. The weekly Gutenberg job must never touch them.
-- A load stops if the database would pass 400 MB. Don't raise that limit without asking the owner.
+- A load stops if the database would pass 450 MB. Never raise it above that, and stay on the free plan.
 - Applied migrations are never edited. Add a new file in `supabase/migrations/`.
 
 ## Checks

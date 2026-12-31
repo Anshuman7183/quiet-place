@@ -5,7 +5,7 @@ Quiet Place is a free e-library on the web with public-domain books only. It is 
 ## Architecture
 
 - **Website:** Next.js on Vercel. It reads the catalogue straight from Supabase.
-- **Database:** Supabase Postgres, 500 MB. A load stops at 400 MB.
+- **Database:** Supabase Postgres, 500 MB. A load stops at 450 MB.
 - **Book text:** fetched from Project Gutenberg's own mirror when somebody presses "Read", and kept in Vercel's cache. A book is a list of numbered blocks (paragraph, heading, verse), never HTML. No text is in the database or the repo.
 - **Scans:** the Internet Archive's own reader, in a frame.
 - **AI service:** Python FastAPI on Render's free plan (512 MB memory, sleeps after 15 quiet minutes). Browsing and reading must keep working when it is asleep or down.
