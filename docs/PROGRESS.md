@@ -17,7 +17,7 @@ Stages 1, 2 and 2B, the clean-up of summaries and the repair of wrong scans are 
 - [ ] The Google Books key is in Vercel, and 20 books are tested for an Indian price
 - [ ] Speed measured again
 - [x] Pictures in three lights, in [docs/design](design/), named `part-3-…`. They show a test copy of the library
-- [ ] The owner says "merge"
+- [x] The owner said "merge" on 31 December 2026
 
 ## Stage 4, part 2: the pages
 
