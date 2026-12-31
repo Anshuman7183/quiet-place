@@ -1,0 +1,48 @@
+"""40 descriptions of known books, without a word of the title.
+
+Each has the last name of the writer and a pattern for the title, so every edition and
+translation of the right book counts. They were written before the first measurement.
+"""
+
+DESCRIPTIONS: list[tuple[str, str, str]] = [
+    ("A young scientist builds a living being from dead bodies and is horrified by it", "shelley", "frankenstein"),
+    ("A count from Transylvania drinks blood and travels to England", "stoker", "dracula"),
+    ("A captain hunts the white animal that bit off his leg", "melville", "moby"),
+    ("One of five sisters slowly changes her mind about a rich and haughty man", "austen", "pride and|orgueil"),
+    ("A girl falls down a rabbit hole and meets a mad hatter and an angry queen", "carroll", "alice"),
+    ("A doctor drinks a potion that turns him into his evil other self", "stevenson", "jekyll"),
+    ("A boy finds a map and sails away with pirates and their one-legged cook", "stevenson", "treasure island"),
+    ("An inventor travels to the far future and meets the Eloi and the Morlocks", "wells", "time machine"),
+    ("Martians land in England and attack with heat rays", "wells", "war of the worlds"),
+    ("A scientist makes himself impossible to see and slowly goes mad", "wells", "invisible"),
+    ("A handsome young man stays beautiful while his portrait grows old and ugly", "wilde", "dorian"),
+    ("A poor student in Saint Petersburg murders an old pawnbroker and suffers from guilt", "dosto", "crime"),
+    ("A travelling salesman wakes up one morning as a giant insect", "kafka", "metamorphosis|verwandlung"),
+    ("A miser is visited by three ghosts and becomes kind", "dickens", "carol"),
+    ("Love and sacrifice in London and Paris during the French Revolution", "dickens", "two cities"),
+    ("An orphan boy helps an escaped convict and later gets money from an unknown person", "dickens", "great expectations"),
+    ("An orphan asks for more food and falls in with a gang of child thieves in London", "dickens", "oliver"),
+    ("A governess falls in love with her employer, who hides his mad wife in the attic", "bront", "jane eyre"),
+    ("The violent love of Heathcliff and Catherine on the Yorkshire moors", "bront", "wuthering"),
+    ("A boy and a runaway slave float down the Mississippi on a raft", "twain", "huckleberry"),
+    ("A detective in Baker Street solves puzzling cases with his friend Watson", "doyle", "sherlock|memoirs of|study in scarlet|sign of the four"),
+    ("A family curse and a huge glowing dog on the moor", "doyle", "hound"),
+    ("An Englishman bets that he can circle the globe with his servant Passepartout", "verne", "eighty days|80 days|quatre-vingt"),
+    ("Captain Nemo explores the ocean in his submarine Nautilus", "verne", "thousand leagues|20,?000|vingt mille"),
+    ("A professor climbs down a volcano in Iceland and finds a hidden sea", "verne", "cent(er|re) of the earth|centre de la terre"),
+    ("A sailor is wrongly imprisoned, escapes, finds a fortune and takes revenge", "dumas", "monte"),
+    ("D'Artagnan makes friends with Athos, Porthos and Aramis", "dumas", "musketeers|mousquetaires"),
+    ("A man who stole bread is hunted by a police inspector for many years", "hugo", "mis[eé]rables"),
+    ("A deaf bell ringer in a Paris cathedral loves a gypsy dancer", "hugo", "hunchback|notre.dame"),
+    ("Russian noble families live through the invasion of Napoleon", "tolsto", "war and peace|guerre"),
+    ("A married Russian woman leaves her husband for an officer and dies under a train", "tolsto", "karenin"),
+    ("An old man has read too many tales of knights and fights against windmills", "cervantes", "quixote|quijote"),
+    ("A hero needs ten years to sail home from Troy to his faithful wife", "homer", "odyssey"),
+    ("A man lives alone in a cabin beside a pond and writes about simple life", "thoreau", "walden"),
+    ("Ancient Chinese advice for generals about strategy and spies", "sun", "art of war"),
+    ("A lonely orphan girl from India brings hidden flowers and a sick cousin back to life", "burnett", "secret garden"),
+    ("A boy who never grows up takes three children to an island with pirates and fairies", "barrie", "peter"),
+    ("A cyclone carries a girl from Kansas to a land with a scarecrow and a tin man", "baum", "wizard"),
+    ("A pet dog is stolen and has to pull sleds in the snow of the north", "london", "call of the wild"),
+    ("Religious poems by a Bengali poet who won the Nobel Prize", "tagore", "gitanjali"),
+]  # fmt: skip

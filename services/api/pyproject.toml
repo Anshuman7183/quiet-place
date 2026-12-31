@@ -6,7 +6,10 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.169.0",
     "httpx2>=2.18.2",
+    "numpy>=2.6.0",
     "pydantic-settings>=2.16.4",
+    "safetensors>=0.8.0",
+    "tokenizers~=0.22",
     "uvicorn>=0.58.0",
 ]
 
@@ -18,10 +21,12 @@ select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC", "S"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"] # tests use assert
+"meaning_test/descriptions.py" = ["E501"] # one description on each line
 
 [tool.pyright]
-include = ["app", "tests"]
+include = ["app", "tests", "meaning_test"]
 typeCheckingMode = "strict"
+pythonPlatform = "Linux"
 venvPath = "."
 venv = ".venv"
 

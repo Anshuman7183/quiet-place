@@ -1,9 +1,10 @@
 import type { Genre, SearchAnswer } from '@quiet-place/shared'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Suspense } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { BookCard, type ListedBook } from '@/components/book-card'
 import { Browse } from '@/components/browse'
+import { BooksThatFit } from '@/components/books-that-fit'
 import { BooksOnShelf } from '@/components/shelf'
 import { FindInShops } from '@/components/shops'
 import { StillLooking } from '@/components/still-looking'
@@ -67,7 +68,14 @@ function titleOf(search: Search, genres: Genre[]): string {
 async function Books(props: { search: Search; answer: SearchAnswer }) {
   const { search, answer } = props
   const { books, total, similar, spare } = answer
-  if (total === 0) return <NothingFound search={search} />
+  const thatFit = isDescription(search) && (
+    <BooksThatFit
+      key={search.query}
+      words={search.query}
+      shown={books.map(({ id }) => id)}
+    />
+  )
+  if (total === 0) return <NothingFound search={search} thatFit={thatFit} />
   // Exact matches come first, then books with nearly the same words.
   const exact = books.filter((book) => !book.is_similar)
   const nearly = books.filter((book) => book.is_similar)
@@ -91,6 +99,7 @@ async function Books(props: { search: Search; answer: SearchAnswer }) {
       <BookList search={search} books={nearly} />
       {exactTotal === 0 && <NotFree search={search} />}
       <Pages search={search} total={total - spare} />
+      {thatFit}
     </section>
   )
 }
@@ -145,7 +154,8 @@ function Pages({ search, total }: { search: Search; total: number }) {
   )
 }
 
-function NothingFound({ search }: { search: Search }) {
+function NothingFound(props: { search: Search; thatFit: ReactNode }) {
+  const { search, thatFit } = props
   return (
     <section aria-label="Books" className="py-11">
       <p role="status" className="font-read text-2xl leading-snug font-light">
@@ -158,6 +168,7 @@ function NothingFound({ search }: { search: Search }) {
           Take one of the filters away to see more.
         </p>
       )}
+      {thatFit}
       <NotFree search={search} />
       <p className="mt-6 flex flex-wrap gap-3">
         {hasFilters(search) && search.query && (
@@ -172,6 +183,12 @@ function NothingFound({ search }: { search: Search }) {
     </section>
   )
 }
+
+/** One or two words are a title or a name, and the normal search knows those best. */
+const isDescription = (search: Search) =>
+  search.query.split(/\s+/).length >= 3 &&
+  search.page === 1 &&
+  !hasFilters(search)
 
 const onlyWords = ({ query }: Search) => browseLink(parseSearch({}), { query })
 const hasFilters = (search: Search) =>

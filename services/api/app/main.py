@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from app.database import database_is_ready
 from app.logs import set_up_logging
+from app.meaning import meaning_router
 from app.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -62,6 +63,8 @@ def create_app(
         allow_origin_regex=config.allowed_origin_regex,
         allow_methods=["GET"],
     )
+
+    app.include_router(meaning_router(http, config))
 
     @app.get("/health")
     async def health() -> Health:  # pyright: ignore[reportUnusedFunction]

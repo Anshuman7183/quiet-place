@@ -1,0 +1,63 @@
+name: Meaning
+
+# Makes the vectors for "Books that fit your description" and tests them with 40
+# descriptions. It only reads the database. On main the file goes to the release
+# "book-vectors", where the AI service takes it from. New books get in with the next run.
+on:
+  schedule:
+    - cron: '0 7 2 * *' # once a month is enough, because few books are new
+  workflow_dispatch:
+  # On a branch, the label "make vectors" starts it, and nothing is published.
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write # for the file in the release
+
+concurrency: meaning
+
+jobs:
+  vectors:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'make vectors'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.14.0
+          enable-cache: true
+      - name: Read the books, and ask the normal search the 40 descriptions
+        env:
+          LIVE_DB_URL: ${{ secrets.PIPELINE_DB_URL }}
+          PGOPTIONS: -c default_transaction_read_only=on
+        run: |
+          psql "$LIVE_DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --csv --file books.sql > books.csv
+          uv run --locked python -m meaning_test.ask_by_words
+      # The same two files as in the Docker image.
+      - name: Take the model out of the Docker image
+        run: |
+          docker build --quiet --tag quiet-place-api .
+          docker create --name api quiet-place-api
+          docker cp api:/srv/model model
+      - run: uv run --locked python -m app.make_vectors
+      - run: uv run --locked python -m meaning_test.run
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vectors
+          path: |
+            services/api/vectors.npz
+            services/api/meaning_test/results.json
+          retention-days: 7
+      - name: Publish the file for the AI service
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view book-vectors > /dev/null || gh release create book-vectors \
+            --prerelease --title "Vectors for the search by meaning" \
+            --notes "Made by the workflow \"Meaning\" for the AI service. Not a version of the site."
+          gh release upload book-vectors vectors.npz --clobber

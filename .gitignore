@@ -26,3 +26,9 @@ supabase/.branches/
 
 # Gutenberg files, never committed
 data/
+
+# Search by meaning: files of a run
+services/api/model/
+services/api/books.csv
+services/api/keyword.json
+services/api/vectors.npz
