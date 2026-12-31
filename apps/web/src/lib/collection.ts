@@ -1,40 +1,40 @@
-import type { SearchResult } from '@quiet-place/shared'
+import type { ListedBooks } from '@quiet-place/shared'
 import { cacheLife } from 'next/cache'
-import { parseSearch, type Search } from './browse'
+import { parseSearch } from './browse'
 import {
   readGenres,
-  readMostRead,
   readSummaries,
+  readTopBooks,
   searchCatalogue,
   type Summary,
 } from './catalogue'
 import { languageSlug } from './names'
 
+const ON_THE_SHELF = 40
 const IN_A_ROW = 12
 
 export type Collection = {
   total: number
-  mostRead: SearchResult[]
+  mostRead: ListedBooks
   summaries: Map<number, Summary>
-  famous: SearchResult[]
-  oldest: SearchResult[]
+  famous: ListedBooks
+  oldest: ListedBooks
   genres: { id: string; name: string; books: number }[]
   languages: [code: string, books: number][]
 }
 
 /** What the page of a genre or a language shows. Null if it has no books. */
 export async function readCollection(
-  filter: Pick<Search, 'genres'> | Pick<Search, 'languages'>,
+  filter: { genre: string } | { language: string },
 ): Promise<Collection | null> {
   'use cache'
   cacheLife('days')
 
-  const search = { ...parseSearch({}), ...filter }
   const [answer, mostRead, famous, oldest, genres] = await Promise.all([
-    searchCatalogue(search),
-    readMostRead(filter, 2),
-    readMostRead({ ...filter, famous: true }),
-    searchCatalogue({ ...search, sort: 'oldest' }),
+    searchCatalogue(parseSearch(filter)),
+    readTopBooks(filter, ON_THE_SHELF),
+    readTopBooks({ ...filter, famous: true }, IN_A_ROW),
+    readTopBooks({ ...filter, oldest: true }, IN_A_ROW),
     readGenres(),
   ])
   if (!answer || answer.total === 0) return null
@@ -43,8 +43,8 @@ export async function readCollection(
     total: answer.total,
     mostRead,
     summaries: await readSummaries(mostRead.map(({ id }) => id)),
-    famous: famous.slice(0, IN_A_ROW),
-    oldest: oldest?.books.slice(0, IN_A_ROW) ?? [],
+    famous,
+    oldest,
     genres: genres
       .map((genre) => ({ ...genre, books: counts.genres?.[genre.id] ?? 0 }))
       .filter(({ books }) => books > 0)

@@ -11,6 +11,8 @@ quiet-place-pipeline open-library-summaries    only after a change in summaries.
                                                summaries away without loading the books again
 quiet-place-pipeline catalogue-corrections     only after a change in the lists of corrections.py:
                                                bring them to the books of both sources
+quiet-place-pipeline adult-genre               after that, if adult_books.csv changed: bring
+                                               the genre "Adult" to these books and no others
 quiet-place-pipeline open-library-new-rules    only after a change in the rules for genres or
                                                uncertain years: bring it to these books
 quiet-place-pipeline open-library-repair       only after a change in the rules for scans or
@@ -70,7 +72,8 @@ def main() -> None:
     summaries = commands.add_parser("open-library-summaries")
     repairs = commands.add_parser("open-library-repair")
     rules = commands.add_parser("open-library-new-rules")
-    for command in (catalogue, dump, scans, books, summaries, repairs, rules):
+    adult = commands.add_parser("adult-genre")
+    for command in (catalogue, dump, scans, books, summaries, repairs, rules, adult):
         command.add_argument("--data", type=Path, help="folder for the files")
     commands.add_parser("catalogue-corrections")
     links = commands.add_parser("check-links")
@@ -93,6 +96,8 @@ def main() -> None:
             run_repair(options.data)
         case "open-library-new-rules":
             run_new_rules(options.data, Path("new-rules.csv"))
+        case "adult-genre":
+            run_adult_genre(options.data, Path("new-rules.csv"))
         case "catalogue-corrections":
             run_corrections(Path("corrections.csv"))
         case "check-links":
@@ -155,15 +160,31 @@ def run_corrections(report_file: Path) -> None:
 def run_new_rules(data: Path, report_file: Path) -> None:
     """Work out the genres and years of the books we show again, and save what differs."""
     database_url = os.environ["PIPELINE_DB_URL"]
+    changes = sort_again(database_url, open_library_again(data, database_url))
+    tidy(database_url)
+    write_changes(changes, report_file)
+
+
+def run_adult_genre(data: Path, report_file: Path) -> None:
+    """Give the books of adult_books.csv their genre, and touch no others."""
+    database_url = os.environ["PIPELINE_DB_URL"]
+    books = [*read_gutenberg(data).books, *open_library_again(data, database_url).books]
+    for book in books:
+        if book.is_adult and book.id not in adult_books():
+            print(f"Only its subjects say that it is adult: {book.id} {book.title}")
+    changes = sort_again(database_url, Catalogue([b for b in books if b.id in adult_books()], []))
+    tidy(database_url)
+    write_changes(changes, report_file)
+
+
+def open_library_again(data: Path, database_url: str) -> Catalogue:
+    """The books of Open Library that we show, worked out again from its files."""
     shown = scans_we_open(database_url)
-    works = (
+    return open_library_books.to_catalogue(
         open_library_books.with_genres(work)
         for work in open_library_books.candidates(open_files(data))
         if shown.get(FIRST_OPEN_LIBRARY_ID + work.number) == work.scan_id
     )
-    changes = sort_again(database_url, open_library_books.to_catalogue(works))
-    tidy(database_url)
-    write_changes(changes, report_file)
 
 
 def write_changes(changes: list[Change], report_file: Path) -> None:
@@ -192,16 +213,20 @@ def load(database_url: str, catalogue: Catalogue) -> int:
     return 0
 
 
+def read_gutenberg(data: Path, limit: int | None = None) -> Catalogue:
+    print("Downloaded new files" if download(data) else "Using the saved files")
+    records = islice(read_records(data / RDF_NAME), limit)
+    return build(records, read_csv(data / CSV_NAME), datetime.now(UTC).year)
+
+
 def run(data: Path, dry_run: bool, limit: int | None) -> int:
     database_url = os.environ.get("PIPELINE_DB_URL", "")
     if not dry_run and not database_url:
         print("Set PIPELINE_DB_URL, or use --dry-run.", file=sys.stderr)
         return 1
 
-    print("Downloaded new files" if download(data) else "Using the saved files")
+    result = read_gutenberg(data, limit)
     csv_rows = read_csv(data / CSV_NAME)
-    records = islice(read_records(data / RDF_NAME), limit)
-    result = build(records, csv_rows, datetime.now(UTC).year)
     print(report.as_text(result))
     if limit is None:
         print("\n" + report.compare_with_csv(result.books, csv_rows))

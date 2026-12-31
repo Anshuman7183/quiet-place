@@ -6,6 +6,8 @@ const PAGES = {
   browse: '/browse',
   'search without a result': '/browse?q=zzzzqqq',
   shelf: '/browse?view=shelf',
+  'my shelf': '/shelf',
+  'book with editions': '/book/84',
   book: '/book/1342',
   'scanned book': '/book/1000000003',
   'missing book': '/book/999999999',
@@ -72,4 +74,18 @@ test('no page has an error in the browser', async ({ page }) => {
     await ready(page)
   }
   expect(errors).toEqual([])
+})
+
+// React holds back a part of the page that is too big. The title must not be in one.
+test('the title of a book is in the first piece of its page', async ({
+  request,
+}) => {
+  // The first visit makes the page, and the ones after it get the finished page.
+  await expect
+    .poll(async () => {
+      const page = await (await request.get('/book/84')).text()
+      const heldBack = page.indexOf('<div hidden id="S:')
+      return page.includes('<h1') && page.indexOf('<h1') < heldBack
+    })
+    .toBe(true)
 })

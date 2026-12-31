@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pick } from './similar'
+import { mixSimilar, pick } from './similar'
 
 const book = (id: number, title: string, ...authors: string[]) => ({
   id,
@@ -41,4 +41,36 @@ describe('pick', () => {
     const editions = [11, 12].map((id) => book(id, 'Kim', `Editor ${id}`))
     expect(picked(editions)).toEqual([11])
   })
+})
+
+describe('mixSimilar', () => {
+  const like = (...books: ReturnType<typeof book>[]) =>
+    books.map((other) => ({ book: other, reason: '' }))
+
+  it('takes turns, and leaves out saved books and their editions', () => {
+    const mixed = mixSimilar(
+      [
+        {
+          book: book(1, 'Moby Dick; Or, The Whale'),
+          similar: like(
+            book(3, 'Typee'),
+            book(4, 'Kim'),
+            book(5, 'Dracula: A Tale'),
+          ),
+        },
+        {
+          book: book(2, 'Dracula'),
+          similar: like(book(4, 'Kim'), book(1, 'Moby-Dick'), book(6, 'Emma')),
+        },
+      ],
+      [1, 2],
+    )
+    expect(mixed.map(({ book: { id }, reason }) => [id, reason])).toEqual([
+      [3, 'Like Moby Dick'],
+      [4, 'Like Dracula'],
+      [6, 'Like Dracula'],
+    ])
+  })
+
+  it('is empty without books', () => expect(mixSimilar([], [])).toEqual([]))
 })

@@ -138,6 +138,8 @@ def correct(
 ) -> list[Change]:
     """Bring the lists in corrections.py to the database, and touch nothing else.
 
+    A new adult book gets its mark here, and its genre from "adult-genre" right after it.
+
     It never makes an adult book a normal one again, because a load also finds adult books by
     their subjects. Returns what changed. A second time that is nothing.
     """
@@ -205,6 +207,7 @@ def sort_again(database_url: str, catalogue: Catalogue) -> list[Change]:
                 [[b.id for b in catalogue.books]],
             )
         }
+        save_genres(db)
         moved = [
             b
             for b in catalogue.books
@@ -220,9 +223,10 @@ def sort_again(database_url: str, catalogue: Catalogue) -> list[Change]:
             [[b.id for b in moved], [b.genres[0].id for b in moved]],
         )
         db.execute(
-            "update public.book_filters f set genres = new.genres"
-            " from unnest(%s::integer[], %s::bigint[]) as new(id, genres) where f.book_id = new.id",
-            [[b.id for b in moved], [genre_bits(b) for b in moved]],
+            "update public.book_filters f set genres = new.genres, is_adult = new.is_adult"
+            " from unnest(%s::integer[], %s::bigint[], %s::boolean[]) as new(id, genres, is_adult)"
+            " where f.book_id = new.id",
+            [[b.id for b in moved], [genre_bits(b) for b in moved], [b.is_adult for b in moved]],
         )
         save_search_words(db, moved)
 
@@ -244,12 +248,12 @@ def sort_again(database_url: str, catalogue: Catalogue) -> list[Change]:
 
 
 def tidy(database_url: str) -> None:
-    """Five small tables are filled anew by each load, and Postgres keeps room for the old
+    """Six small tables are filled anew by each load, and Postgres keeps room for the old
     rows. This gives about 20 MB back. A search waits for it, but only for about a second."""
     with psycopg.connect(database_url, autocommit=True) as db:
         db.execute(
             "vacuum (full, analyze) public.common_words, public.book_kinds, public.writers,"
-            " public.most_read_books, public.most_read_by_kind"
+            " public.most_read_books, public.most_read_by_kind, public.editions"
         )
 
 
@@ -333,8 +337,7 @@ def write(db: Connection, catalogue: Catalogue) -> None:
 def add(db: Connection, catalogue: Catalogue) -> None:
     """Add new books and update changed ones, with all that belongs to them."""
     books = catalogue.books
-    genres = (*GENRES, OTHER)
-    upsert(db, "genres", ["id", "name", "number"], [(g.id, g.name, g.number) for g in genres])
+    save_genres(db)
     upsert(
         db,
         "people",
@@ -350,11 +353,17 @@ def add(db: Connection, catalogue: Catalogue) -> None:
     replace_credits(db, catalogue)
 
 
+def save_genres(db: Connection) -> None:
+    genres = (*GENRES, OTHER)
+    upsert(db, "genres", ["id", "name", "number"], [(g.id, g.name, g.number) for g in genres])
+
+
 def refresh(db: Connection) -> None:
     """What is worked out from the books: small search tables, common words and totals."""
     db.execute("select public.refresh_search_tables()")
     db.execute("select public.refresh_common_words()")
     db.execute("select public.refresh_writers()")
+    db.execute("select public.refresh_editions()")  # the lists after it use them
     db.execute("select public.refresh_most_read_books()")
     db.execute("select public.refresh_most_read_by_kind()")
     db.execute(SAVE_COUNTS)
@@ -424,7 +433,7 @@ def save_search_words(db: Connection, books: Iterable[Book]) -> None:
 
 # The totals the website shows, for both sources together.
 SAVE_COUNTS = """
-    with counts as (select public.search_catalogue() -> 'counts' as by_option)
+    with counts as (select public.search_books() -> 'counts' as by_option)
     insert into public.catalogue_stats (counts)
     select jsonb_build_object(
       'books', (select count(*) from public.books),

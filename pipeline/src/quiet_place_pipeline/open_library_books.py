@@ -29,7 +29,7 @@ from quiet_place_pipeline.catalogue import (
 )
 from quiet_place_pipeline.clean import plain
 from quiet_place_pipeline.corrections import is_adult, removed_books, right_language
-from quiet_place_pipeline.genres import INDIAN_LANGUAGES, NOVELS, OTHER, Genre, genres_of
+from quiet_place_pipeline.genres import ADULT, INDIAN_LANGUAGES, NOVELS, OTHER, Genre, genres_of
 from quiet_place_pipeline.right_scan import is_right
 from quiet_place_pipeline.summaries import (
     MOST_WORKS_WITH_ONE_TEXT,
@@ -642,6 +642,7 @@ def to_catalogue(works: Iterable[Work]) -> Catalogue:
                 person_id, a.name, None, a.birth_year, a.death_year, a.years_are_guess
             )
             credits.append(Credit(person_id, "author", a.birth_year, a.death_year))
+        adult = is_adult(FIRST_OPEN_LIBRARY_ID + work.number, work.subjects)
         first = work.authors[0].name
         text = summary(work)
         books.append(
@@ -650,7 +651,7 @@ def to_catalogue(works: Iterable[Work]) -> Catalogue:
                 title=work.title,
                 language=work.language,
                 popularity=work.views,
-                genres=work.genres,
+                genres=(ADULT,) if adult else work.genres,
                 credits=tuple(dict.fromkeys(credits)),
                 writers=" ".join(a.name for a in work.authors),
                 subjects=work.subjects,
@@ -658,7 +659,7 @@ def to_catalogue(works: Iterable[Work]) -> Catalogue:
                 summary_source="open_library" if text else None,
                 writer_year=writer_year(credits),
                 author_key=first if "," in first else f"{surname(first)} {first}",
-                is_adult=is_adult(FIRST_OPEN_LIBRARY_ID + work.number, work.subjects),
+                is_adult=adult,
                 scan_id=work.scan_id,
                 print_year=work.print_year,
             )

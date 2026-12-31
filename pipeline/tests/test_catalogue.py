@@ -3,6 +3,7 @@ from dataclasses import replace
 import pytest
 
 from quiet_place_pipeline.catalogue import Book, Credit, Person, build, famous_ids, writer_year
+from quiet_place_pipeline.genres import ADULT
 from quiet_place_pipeline.gutenberg import RawBook, RawPerson
 
 RECORD = RawBook(
@@ -63,6 +64,7 @@ def test_the_weekly_job_marks_adult_books() -> None:
     ulysses = replace(RECORD, id=4300, bookshelves=["Erotic Fiction"])
     books = build([RECORD, kama_sutra, new, ulysses], [], 2026).books
     assert [book.is_adult for book in books] == [False, True, True, False]
+    assert [book.genres == (ADULT,) for book in books] == [False, True, True, False]
 
 
 def test_a_language_has_one_code() -> None:

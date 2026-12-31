@@ -5,7 +5,11 @@ import { notFound } from 'next/navigation'
 import { Suspense, type ReactNode } from 'react'
 import { BookCard, coverOf } from '@/components/book-card'
 import { ArrivingVolume, BookVolume } from '@/components/book-page/book-volume'
+import { OtherEditions } from '@/components/book-page/other-editions'
+import { ROW } from '@/components/card'
 import { Cover } from '@/components/cover'
+import { SaveButton } from '@/components/my-shelf/buttons'
+import { BuyACopy } from '@/components/shops'
 import {
   authorOf,
   readContemporaries,
@@ -22,6 +26,7 @@ import {
   lifeYears,
   readingPlace,
 } from '@/lib/names'
+import { shopWords } from '@/lib/shops'
 import { tintOf } from '@/lib/tint'
 
 // One book is ready from the start. All others are made when somebody opens them
@@ -62,12 +67,18 @@ async function Book({ id }: { id: string }) {
   const language = languageTag(book.language)
   const author = authorOf(book)
   const moreBy = author && readMoreBy(author.id, book.id)
+  // React sends a part of the page right away only while it is small, about 12 KB with
+  // the header. So everything big has a <Suspense> of its own, and the title is first.
   return (
     <>
       <Top background={tintOf(colours)}>
         <BookVolume
           title={book.title}
-          cover={<Cover book={coverOf(book)} isLive />}
+          cover={
+            <Suspense fallback={<PlainCover colour={colours[0]} />}>
+              <Cover book={coverOf(book)} isLive />
+            </Suspense>
+          }
         >
           <TitlePage book={book} />
         </BookVolume>
@@ -82,6 +93,7 @@ async function Book({ id }: { id: string }) {
             <a href={place.address} className="button button-full">
               Read it at {placeName}
             </a>
+            <SaveButton id={book.id} title={book.title} />
             <span className="text-small text-soft">
               Free, without an account. You can’t read it on this site yet.
             </span>
@@ -89,13 +101,42 @@ async function Book({ id }: { id: string }) {
         </div>
       </Top>
 
+      <Suspense>
+        {book.other_editions.length > 0 && <OtherEditions book={book} />}
+      </Suspense>
       <Suspense fallback={<ArrivingRow />}>
         <MoreBy book={book} answer={moreBy} />
       </Suspense>
       <Suspense fallback={<ArrivingRow />}>
         <Similar book={book} moreBy={moreBy} />
       </Suspense>
+      <Suspense>
+        <Buy book={book} place={place.address} />
+      </Suspense>
     </>
+  )
+}
+
+function Buy({ book, place }: { book: WholeBook; place: string }) {
+  return (
+    <section className="px-gutter py-band">
+      <div className="mx-auto max-w-310 border-t border-line pt-8">
+        <h2 className="font-read text-2xl font-light">Buy a copy</h2>
+        <p className="mt-2 mb-5 max-w-[56ch] text-soft">
+          You can{' '}
+          <a href={place} className="link">
+            read this book for free
+          </a>
+          . If you want your own copy, these shops may have one. We earn nothing
+          from it.
+        </p>
+        <BuyACopy
+          id={book.id}
+          words={shopWords(book)}
+          hasPrices={Boolean(process.env.GOOGLE_BOOKS_API_KEY)}
+        />
+      </div>
+    </section>
   )
 }
 
@@ -147,6 +188,13 @@ function Top(props: { background?: string; children: ReactNode }) {
     </section>
   )
 }
+
+const PlainCover = ({ colour }: { colour: string }) => (
+  <span
+    className="block aspect-2/3 rounded-[2px_5px_5px_2px]"
+    style={{ background: colour }}
+  />
+)
 
 /** Until the book is here. The cover that was opened is already in its place. */
 function Arriving() {
@@ -339,10 +387,10 @@ function TitlePage({ book }: { book: WholeBook }) {
 
 function Row(props: { title: string; children: ReactNode[] }) {
   return (
-    <section className="px-gutter pt-band last:pb-band">
+    <section className="px-gutter pt-band">
       <div className="mx-auto max-w-310">
         <h2 className="mb-[clamp(24px,3vw,40px)] text-part">{props.title}</h2>
-        <ul className="relative -mx-1 -mt-2.5 grid auto-cols-[clamp(142px,15.4vw,196px)] snap-x snap-proximity scroll-px-1 grid-flow-col gap-[clamp(16px,2vw,28px)] overflow-x-auto px-1 pt-2.5 pb-6">
+        <ul className={ROW}>
           {props.children.map((child, index) => (
             <li key={index} className="snap-start">
               {child}

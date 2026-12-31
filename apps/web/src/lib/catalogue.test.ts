@@ -21,7 +21,7 @@ afterEach(() => {
   fetchMock.mockReset()
 })
 
-const answer = { total: 0, similar: 0, counts: {}, books: [] }
+const answer = { total: 0, similar: 0, spare: 0, counts: {}, books: [] }
 
 describe('searchCatalogue', () => {
   it('sends only the filters that are set', async () => {
@@ -29,7 +29,7 @@ describe('searchCatalogue', () => {
     const search = parseSearch({ q: 'jane & co', genre: ['romance', 'drama'] })
     expect(await searchCatalogue(search)).toEqual(answer)
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      'https://db.test/rest/v1/rpc/search_catalogue?query=jane+%26+co&sort=best&genres=%7Bromance%2Cdrama%7D&page=1',
+      'https://db.test/rest/v1/rpc/search_books?query=jane+%26+co&sort=best&genres=%7Bromance%2Cdrama%7D&page=1',
     )
   })
 
@@ -57,15 +57,6 @@ describe('searchCatalogue', () => {
     ).toEqual(['&page=3', '&page=4'])
   })
 
-  it('asks for books for adults only if somebody wants them', async () => {
-    fetchMock.mockImplementation(() => Promise.resolve(Response.json(answer)))
-    await searchCatalogue(parseSearch({}))
-    await searchCatalogue(parseSearch({ adult: 'yes' }))
-    const [first, second] = fetchMock.mock.calls.map(([url]) => String(url))
-    expect(first).not.toContain('adult')
-    expect(second).toContain('adult=true')
-  })
-
   it('fails loudly when the database refuses', async () => {
     fetchMock.mockResolvedValue(Response.json({}, { status: 500 }))
     await expect(searchCatalogue(parseSearch({}))).rejects.toThrow(
@@ -85,7 +76,7 @@ describe('suggestBooks', () => {
     ])
   })
 
-  it('searches only if nothing begins that way, without adult books', async () => {
+  it('searches only if nothing begins that way', async () => {
     const found = {
       ...book,
       language: 'en',
@@ -95,14 +86,11 @@ describe('suggestBooks', () => {
       print_year: null,
       popularity: 1,
       is_similar: true,
-      is_adult: false,
+      editions: 1,
     }
-    fetchMock.mockResolvedValueOnce(Response.json([])).mockResolvedValueOnce(
-      Response.json({
-        ...answer,
-        books: [{ ...found, id: 1, is_adult: true }, found],
-      }),
-    )
+    fetchMock
+      .mockResolvedValueOnce(Response.json([]))
+      .mockResolvedValueOnce(Response.json({ ...answer, books: [found] }))
     expect((await suggestBooks('dracual')).map(({ id }) => id)).toEqual([345])
   })
 })

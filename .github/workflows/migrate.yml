@@ -47,4 +47,6 @@ jobs:
           psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/writers_speed.sql
           psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/suggestions_speed.sql
           psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/book_page_speed.sql
+          psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/editions_speed.sql
+          psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/top_books.sql
           psql --quiet --set ON_ERROR_STOP=1 --file supabase/checks/summaries.sql

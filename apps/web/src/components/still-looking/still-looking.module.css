@@ -1,0 +1,46 @@
+/* A fast search ends before anybody sees this. The second is a delay of the
+   transition, so it needs no JavaScript and works while the page is loading. */
+.looking {
+  position: fixed;
+  top: 84px;
+  right: 20px; /* beside the title */
+  z-index: 30;
+  overflow: hidden;
+  padding: 12px 24px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--page);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: opacity 0.2s 1s;
+}
+@media (min-width: 801px) {
+  .looking {
+    right: 50%;
+    translate: 50%;
+  }
+}
+@starting-style {
+  .looking {
+    opacity: 0;
+  }
+}
+/* A line that runs along the lower edge. */
+.looking::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  height: 3px;
+  background: currentColor;
+  animation: run 1.4s ease-in-out infinite;
+}
+@keyframes run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}

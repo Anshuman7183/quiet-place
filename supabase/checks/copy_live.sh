@@ -7,9 +7,10 @@ set -euo pipefail
 run() { psql --no-psqlrc --set ON_ERROR_STOP=1 --quiet "$@"; }
 
 # The tables and columns are those of the live database. The throwaway one may have
-# newer ones, and fills them with their defaults.
+# newer ones, and fills them with their defaults. The two left out hold no books.
 tables=$(run "$LIVE_DB_URL" --tuples-only --no-align --command \
-  "select tablename from pg_tables where schemaname = 'public' and tablename <> 'pipeline_runs'")
+  "select tablename from pg_tables where schemaname = 'public'
+    and tablename not in ('pipeline_runs', 'questions_for_google')")
 for table in $tables; do
   # Postgres fills generated columns by itself.
   columns=$(run "$LIVE_DB_URL" --tuples-only --no-align --command "select string_agg(quote_ident(attname), ', ' order by attnum)

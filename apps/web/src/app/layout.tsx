@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Instrument_Sans, Literata } from 'next/font/google'
 import type { ReactNode } from 'react'
+import { ShelfNote } from '@/components/my-shelf/shelf-note'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { LIGHT_SCRIPT } from '@/lib/light'
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
         </div>
         <SiteFooter />
+        <ShelfNote />
       </body>
     </html>
   )

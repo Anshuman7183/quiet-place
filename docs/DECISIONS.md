@@ -182,17 +182,36 @@ The 50 thousandths are an estimate. The real use is in Vercel's own statistics.
 ## Lists that people have read decide about adult books
 
 Subjects alone are not enough: Venus in Furs has the same ones as pornography. So `adult_books.csv`, `not_adult_books.csv` and `removed_books.csv` were read by hand, and subjects only decide about new books. Every load uses these files, so the weekly job cannot bring a book back.
-An adult book has a mark in the database. Lists, suggestions and similar books leave it out. A direct search and "Show adult books" in Browse find it. Erotic books about children are not on the site at all.
+An adult book has a mark in the database, and "Adult" is its only genre, whatever its subjects say. So all of them are in one place, and lists, searches and suggestions show them like other books. Only the rows of the home page, "Surprise me" and "Books like it" of other books leave them out. Erotic books about children are not on the site at all.
 
 ## Suggestions treat the last word as unfinished
 
 The search corrects spelling, so it turned "sherl" into something else. The suggestions now have their own function, `suggest_books`: every word must be in the title or a writer's name, and the last one only has to begin that way. The most read books come first. The search with its similar spellings is asked only if nothing begins that way.
 Short beginnings such as "an" fit thousands of books, so the 20,000 most read ones have a small table of their own, `most_read_books`. Only if it gives fewer than 6 books, all books are searched.
 
+## Editions of a book share one card, if we are sure
+
+Two cards for one book are better than one card for two books. So the language, all authors and the title must be equal, without capitals, accents, signs and "the", "a", "an" and "or". A subtitle may be missing if it only describes the book ("Or, The Whale", "A Story"). Volumes, plays, sequels, titles such as "Poems" and books without a known author stay apart.
+An author is the same person if the last name and both years of life are the same. The rule is in `refresh_editions`, and runs after each load. Nothing is deleted: the table `editions` says which books belong together, and the search shows the most read one that passes the filters.
+
+## My shelf lives in the browser
+
+The ids of the saved books are in `localStorage`, and nowhere else. To show them, the browser sends the ids in the body of a request and not in the address, because addresses are kept in logs. The server keeps nothing. "From your shelf" uses the last saved books and the same similar books as the book page.
+
+## Prices come from Google, after a press, and are never kept
+
+Amazon and Flipkart don't allow reading their pages, so they are plain search links. A price comes only from the official Google Books API, only for India, and only if Google calls it that. Google's terms allow no copy beyond its cache header, so we make none.
+Vercel runs many small servers that don't know of each other, so one number in the database counts the questions of the day and stops at 800. Each server also lets one visitor ask 6 times a minute. Without a key or an answer, the shop links are still there.
+
 ## A book page comes in pieces
 
 On Vercel, `use cache` keeps an answer only in the memory of one server, so on most first visits nothing was there. Next.js offers a shared cache, but it can cost money. So the shared answers are in the database: `most_read_by_kind` has the 40 most read books for each genre, language and time, and is filled after each load.
 The book itself is one small question, asked a second time if it fails. "More by", "Books like it" and the writers of the same time follow, each on its own. If one fails, only that piece is missing. It is kept for "seconds", which makes Next.js leave it out of the stored page and ask again for the next visitor.
+
+## A build must not slow down the visitors
+
+The live site, every preview and every build on Vercel share one small database. A build asked up to nine full searches at once, each of which counts the whole catalogue. In December 2026 a visitor's search then took 10 seconds and more, with the old search and with the new one.
+So the rows of the home, genre and language pages ask `top_books`, which counts nothing, and a build asks one question at a time (`supabase.ts`). A search that still takes longer than a second says "Looking for books…".
 
 ## Heavy things on the home page come late, or beside the page
 
@@ -208,9 +227,9 @@ The title of the work does not decide. "Братья Карамазовы" can o
 
 The catalogues write "1661?" or "ca. 1340". `years_are_guess` keeps that. These writers are on the line of years too, with "about" before their years. Only people with a missing or impossible year are left out.
 
-## Five small tables are packed after each load
+## Six small tables are packed after each load
 
-`common_words`, `book_kinds`, `writers`, `most_read_books` and `most_read_by_kind` are filled anew every week, and Postgres keeps the room of the old rows. The pipeline runs `vacuum full` on them after each load, which gives about 12 MB back. The free database has 500 MB, and we stop at 400.
+`common_words`, `book_kinds`, `writers`, `editions`, `most_read_books` and `most_read_by_kind` are filled anew every week, and Postgres keeps the room of the old rows. The pipeline runs `vacuum full` on them after each load, which gives about 12 MB back. The free database has 500 MB, and we stop at 400.
 
 ## When the writer lived
 

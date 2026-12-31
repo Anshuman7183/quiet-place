@@ -10,8 +10,7 @@ import { readWriters, type Writer } from './writers'
 export type Work = ListedBook & { role: string; print_year: number | null }
 
 export type AuthorPage = z.infer<typeof personSchema> & {
-  works: Work[] // the most read first, without books for adults
-  forAdults: number
+  works: Work[] // the most read first
   onShelf: Work[]
   summaries: Map<number, Summary>
   sameTime: Writer[]
@@ -26,7 +25,7 @@ const worksSchema = z.array(
     books: listedSchema.and(
       z.object({
         print_year: z.int().nullable(),
-        book_filters: z.object({ popularity: z.int(), is_adult: z.boolean() }),
+        book_filters: z.object({ popularity: z.int() }),
       }),
     ),
   }),
@@ -53,7 +52,7 @@ export async function readAuthor(id: string): Promise<AuthorPage | null> {
 
   const [rows, writers, sameName] = await Promise.all([
     readDatabase('book_people', {
-      select: `role,books(${LISTED},print_year,book_filters(popularity,is_adult))`,
+      select: `role,books(${LISTED},print_year,book_filters(popularity))`,
       person_id: `eq.${person.id}`,
     }),
     readWriters(),
@@ -64,11 +63,10 @@ export async function readAuthor(id: string): Promise<AuthorPage | null> {
       limit: '10',
     }),
   ])
-  const all = worksSchema
+  const works = worksSchema
     .parse(rows ?? [])
     .map(({ role, books }) => ({ ...books, role }))
     .sort((a, b) => b.book_filters.popularity - a.book_filters.popularity)
-  const works = all.filter(({ book_filters }) => !book_filters.is_adult)
   const onShelf = works
     .filter(({ role }) => role === 'author')
     .filter(isFirst)
@@ -77,7 +75,6 @@ export async function readAuthor(id: string): Promise<AuthorPage | null> {
   return {
     ...person,
     works,
-    forAdults: all.length - works.length,
     onShelf,
     summaries: await readSummaries(onShelf.map(({ id }) => id)),
     sameTime:

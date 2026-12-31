@@ -17,9 +17,11 @@ import {
   PRINTED,
   SORTS,
   browseLink,
+  parseSearch,
   type Search,
 } from '@/lib/browse'
 import { count } from '@/lib/names'
+import { StillLooking } from '../still-looking'
 import styles from './browse.module.css'
 
 type Counts = SearchAnswer['counts']
@@ -147,7 +149,12 @@ export function Browse(props: Props) {
           <ViewSwitch shown={shown} change={change} />
         </div>
 
-        <GenreRow shown={shown} counts={counts.genres ?? {}} genres={genres} />
+        <GenreRow
+          shown={shown}
+          counts={counts.genres ?? {}}
+          genres={genres}
+          change={change}
+        />
 
         <details className="mb-3.5 rounded-[14px] border border-line">
           <summary className="min-h-11.5 px-4 py-3 font-medium">
@@ -194,14 +201,6 @@ export function Browse(props: Props) {
                 onChange={(famous) => change({ famous })}
               />
             </Group>
-            <Group title="Usually hidden">
-              <Tick
-                label="Show adult books"
-                books={counts.extras?.adult}
-                isOn={shown.adult}
-                onChange={(adult) => change({ adult })}
-              />
-            </Group>
           </div>
         </details>
       </form>
@@ -210,6 +209,7 @@ export function Browse(props: Props) {
         shown={shown}
         genres={genres}
         languageNames={languageNames}
+        change={change}
       />
       <div
         className={`${styles.results} ${isWaiting ? styles.isWaiting : ''}`}
@@ -217,7 +217,7 @@ export function Browse(props: Props) {
       >
         {children}
       </div>
-      {isWaiting && <div className={styles.waiting} aria-hidden />}
+      <div role="status">{isWaiting && <StillLooking />}</div>
     </>
   )
 }
@@ -251,8 +251,9 @@ function GenreRow(props: {
   shown: Search
   counts: Record<string, number>
   genres: Genre[]
+  change: Change
 }) {
-  const { shown, counts, genres } = props
+  const { shown, counts, genres, change } = props
   const row = useRef<HTMLUListElement>(null)
   const chosen = shown.genres.join()
   useEffect(() => {
@@ -271,17 +272,20 @@ function GenreRow(props: {
         <Pill
           isOn={shown.genres.length === 0}
           address={browseLink(shown, { genres: [] })}
+          onChoose={() => change({ genres: [] })}
         >
           All genres
         </Pill>
         {genres.map(({ id, name }) => {
           const isOn = shown.genres.includes(id)
+          const chosen = { genres: isOn ? [] : [id] }
           return (
             <Pill
               key={id}
               isOn={isOn}
               books={counts[id] ?? 0}
-              address={browseLink(shown, { genres: isOn ? [] : [id] })}
+              address={browseLink(shown, chosen)}
+              onChoose={() => change(chosen)}
             >
               {name}
             </Pill>
@@ -295,10 +299,11 @@ function GenreRow(props: {
 function Pill(props: {
   isOn: boolean
   address: string
+  onChoose: () => void
   books?: number
   children: ReactNode
 }) {
-  const { isOn, address, books, children } = props
+  const { isOn, address, onChoose, books, children } = props
   const look =
     'inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-4'
   if (books === 0 && !isOn)
@@ -309,9 +314,9 @@ function Pill(props: {
     )
   return (
     <li className="flex-none">
-      <Link
-        href={address}
-        scroll={false}
+      <ChangeLink
+        address={address}
+        onChoose={onChoose}
         aria-current={isOn || undefined}
         className={`${look} ${isOn ? 'border-ink bg-ink text-page' : 'border-line hover:border-edge'}`}
       >
@@ -321,8 +326,31 @@ function Pill(props: {
             {count(books)}
           </small>
         )}
-      </Link>
+      </ChangeLink>
     </li>
+  )
+}
+
+/** A real link, so it opens in a new tab too. A normal click shows the change at
+ * once, like the other filters, and tells the visitor if it takes long. */
+function ChangeLink(props: {
+  address: string
+  onChoose: () => void
+  className: string
+  children: ReactNode
+  'aria-current'?: true
+}) {
+  const { address, onChoose, ...others } = props
+  return (
+    <Link
+      {...others}
+      href={address}
+      scroll={false}
+      onNavigate={(event) => {
+        event.preventDefault()
+        onChoose()
+      }}
+    />
   )
 }
 
@@ -391,46 +419,44 @@ function filtersOf(props: ChosenProps) {
       ])
   if (shown.summary) on.push(['Books with a summary', { summary: false }])
   if (shown.famous) on.push(['Famous books', { famous: false }])
-  if (shown.adult) on.push(['Adult books too', { adult: false }])
   return on
 }
 
 function Chosen({ shown }: { shown: Search }) {
-  const { lived, printed, places, ease, summary, famous, adult } = shown
+  const { lived, printed, places, ease, summary, famous } = shown
   const chosen =
     [lived, printed, places, ease].flat().length +
     Number(summary) +
-    Number(famous) +
-    Number(adult)
+    Number(famous)
   return chosen > 0 ? <span className="ml-2">({chosen})</span> : null
 }
 
-function ChosenFilters(props: ChosenProps) {
+function ChosenFilters(props: ChosenProps & { change: Change }) {
   const filters = filtersOf(props)
   if (filters.length === 0) return null
   return (
     <ul aria-label="Chosen filters" className="mb-2.5 flex flex-wrap gap-2">
       {filters.map(([name, changes]) => (
         <li key={name}>
-          <Link
-            href={browseLink(props.shown, changes)}
-            scroll={false}
+          <ChangeLink
+            address={browseLink(props.shown, changes)}
+            onChoose={() => props.change(changes)}
             className="inline-flex min-h-11 items-center gap-2 rounded-full bg-mist px-3.5 hover:bg-line"
           >
             <span className="sr-only">Remove filter</span>
             {name}
             <span aria-hidden>×</span>
-          </Link>
+          </ChangeLink>
         </li>
       ))}
       <li>
-        <Link
-          href="/browse"
-          scroll={false}
+        <ChangeLink
+          address="/browse"
+          onChoose={() => props.change(parseSearch({}))}
           className="inline-flex min-h-11 items-center px-3.5 link"
         >
           Clear all
-        </Link>
+        </ChangeLink>
       </li>
     </ul>
   )

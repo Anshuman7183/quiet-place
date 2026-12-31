@@ -10,7 +10,7 @@ import {
   oval,
   repeat,
 } from '../shapes'
-import { bird, moon, oneOf, star } from './parts'
+import { bird, moon, oneOf, star, times } from './parts'
 import type { Colours, Drawing, Style } from './style'
 
 // --------------------------------------- inspiration and self-improvement
@@ -962,6 +962,75 @@ const bookshelf: Drawing = {
   },
 }
 
+// --------------------------------------------------------------- adult
+
+/** A fan of folded paper that opens a little and closes again. */
+const paperFan: Drawing = {
+  top: 172,
+  draw: ([, ink, main, second]) => [
+    ...times(9, (index) => {
+      const turn = -64 + index * 16
+      return moving(
+        { seconds: 3, to: { turn: turn * -0.14 }, around: [100, 282] },
+        line(ink, 3, `M100 282L${at(100, 282, turn, 64)}`),
+        fill(
+          index % 2 ? second : main,
+          `M${at(100, 282, turn - 9, 48)}L${at(100, 282, turn - 9, 92)}L${at(100, 282, turn, 97)}L${at(100, 282, turn + 9, 92)}L${at(100, 282, turn + 9, 48)}Z`,
+        ),
+      )
+    }),
+    fill(ink, circle(100, 282, 7)),
+  ],
+}
+
+/** A book with a lock, and its key on a ribbon. */
+const lockedBook: Drawing = {
+  top: 140,
+  draw: ([back, ink, main, second]) => [
+    fill(second, box(38, 156, 104, 132)),
+    fill(main, box(30, 150, 104, 132)),
+    line(back, 3, 'M44 150V282'),
+    fill(second, box(90, 202, 60, 24)),
+    fill(ink, circle(112, 214, 15)),
+    fill(back, circle(112, 211, 4), 'M110 212h4l2 11h-8Z'),
+    moving(
+      { seconds: 2, from: { turn: -9 }, to: { turn: 9 }, around: [164, 168] },
+      line(second, 3, 'M164 168V204'),
+      line(ink, 5, circle(164, 213, 9), 'M164 222V256M164 246h9M164 255h9'),
+    ),
+    line(second, 3, 'M134 168H164'),
+  ],
+}
+
+/** A window late at night. The curtains are closed, and there is still light. */
+const closedCurtains: Drawing = {
+  top: 140,
+  draw: ([, ink, main, second]) => [
+    fill(ink, box(46, 156, 108, 132)),
+    moving(
+      {
+        seconds: 3.4,
+        from: { widen: 1 },
+        to: { widen: 0.94 },
+        around: [40, 220],
+      },
+      fill(main, 'M40 156H97Q92 222 98 288H40Z'),
+      line(second, 3, 'M56 160V286M70 160V286M84 160V286'),
+    ),
+    moving(
+      {
+        seconds: 3.4,
+        from: { widen: 1 },
+        to: { widen: 0.94 },
+        around: [160, 220],
+      },
+      fill(main, 'M160 156H103Q108 222 102 288H160Z'),
+      line(second, 3, 'M144 160V286M130 160V286M116 160V286'),
+    ),
+    line(second, 7, 'M32 152H168'),
+  ],
+}
+
 // ------------------------------------------------------------- the styles
 
 const colours = (...sets: Colours[]) => sets
@@ -1093,6 +1162,19 @@ export const LIFE = {
       ['#5c2f2a', '#fff3e4', '#f4b860', '#8f4f45'],
     ),
     drawings: [street, crowd],
+  },
+  adult: {
+    font: 'playfair',
+    size: 13.5,
+    colours: colours(
+      ['#2b1526', '#fbeadf', '#c9576b', '#7a3553'],
+      ['#f3e4e1', '#3a1424', '#94324f', '#cf9a8f'],
+      ['#1f1c33', '#f4ecd8', '#c9a45c', '#5d5686'],
+      ['#6b1d33', '#ffeedd', '#e9a987', '#a14560'],
+      ['#e6e0ec', '#2c1b3a', '#6d4a86', '#b59ac4'],
+    ),
+    drawings: [paperFan, lockedBook, closedCurtains],
+    shuffle: 94,
   },
   other: {
     font: 'literata',

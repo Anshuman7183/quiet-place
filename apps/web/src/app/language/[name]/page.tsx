@@ -35,7 +35,7 @@ export default function LanguagePage({
 async function Language({ slug }: { slug: string }) {
   const code = await findLanguage(slug)
   if (!code) notFound()
-  const collection = await readCollection({ languages: [code] })
+  const collection = await readCollection({ language: code })
   if (!collection) notFound()
   const address = `/browse?language=${code}`
   const ownName = ownLanguageName(code)

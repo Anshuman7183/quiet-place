@@ -62,6 +62,7 @@ describe('searchAnswerSchema', () => {
     const answer = {
       total: 0,
       similar: 0,
+      spare: 0,
       counts: { genres: { poetry: 3 } },
       books: [],
     }

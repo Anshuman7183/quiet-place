@@ -48,8 +48,8 @@ export default function AuthorPage({ params }: PageProps<'/author/[id]'>) {
 
 async function Author({ id }: { id: string }) {
   const author = await readAuthor(id)
-  if (!author || author.works.length + author.forAdults === 0) notFound()
-  const { name, works, onShelf, forAdults } = author
+  if (!author || author.works.length === 0) notFound()
+  const { name, works, onShelf } = author
   const years = lifeYears(
     author.birth_year,
     author.death_year,
@@ -74,12 +74,6 @@ async function Author({ id }: { id: string }) {
           )}{' '}
           {count(total)} {total === 1 ? 'book' : 'books'} here.
         </p>
-        {forAdults > 0 && (
-          <p className="mt-3 text-soft">
-            Books for adults are not in this list. A search for the title finds
-            them.
-          </p>
-        )}
         {author.sameTime.length > 0 && (
           <p className="mt-6 max-w-[60ch]">
             <span className="text-soft">Alive at the same time: </span>

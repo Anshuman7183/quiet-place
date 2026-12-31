@@ -39,7 +39,7 @@ export default function GenrePage({ params }: PageProps<'/genre/[id]'>) {
 async function Genre({ id }: { id: string }) {
   const name = await nameOf(id)
   if (!name) notFound()
-  const collection = await readCollection({ genres: [id] })
+  const collection = await readCollection({ genre: id })
   if (!collection) notFound()
   const address = `/browse?genre=${id}`
   const colours = STYLES[id]?.colours[0]

@@ -18,6 +18,15 @@ export function SiteFooter() {
           <Link href="/browse" className={LINK}>
             Browse
           </Link>
+          <Link href="/#genres" className={LINK}>
+            Genres
+          </Link>
+          <Link href="/shelf" className={LINK}>
+            My shelf
+          </Link>
+          <a href="/surprise" className={LINK}>
+            Surprise me
+          </a>
           <Link href="/free-comics" className={LINK}>
             More free comics
           </Link>

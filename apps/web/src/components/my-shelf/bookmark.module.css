@@ -1,0 +1,26 @@
+/* One element for each card and the drawing here, because a page has many cards. */
+.bookmark {
+  position: absolute;
+  top: -7px;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 21 31'%3E%3Cpath d='M1 0h15v25l-7.500-6L1 25Z' fill='%230b202466' stroke='%23fff' stroke-width='2.500'/%3E%3C/svg%3E")
+    center top / 21px 31px no-repeat;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.bookmark[aria-pressed='true'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 21 31'%3E%3Cpath d='M1 0h15v25l-7.500-6L1 25Z' fill='%23fff' stroke='%230b2024' stroke-width='2.500'/%3E%3C/svg%3E");
+}
+.bookmark[aria-pressed='true'],
+.bookmark:focus-visible,
+:hover > .bookmark {
+  opacity: 1;
+}
+/* A finger can't point, so on a phone it is always there. */
+@media (hover: none) {
+  .bookmark {
+    opacity: 1;
+  }
+}

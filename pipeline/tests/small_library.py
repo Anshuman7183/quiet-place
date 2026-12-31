@@ -9,7 +9,7 @@ from dataclasses import replace
 
 from quiet_place_pipeline import report
 from quiet_place_pipeline.catalogue import FIRST_OPEN_LIBRARY_ID, Book, Catalogue, Credit, Person
-from quiet_place_pipeline.genres import BY_ID, GENRES
+from quiet_place_pipeline.genres import ADULT, BY_ID, GENRES
 from quiet_place_pipeline.load import save
 
 # id, title, writer, born, died, main genre
@@ -67,8 +67,19 @@ def gutenberg() -> Catalogue:
                 reading_ease=65.0,
             )
         )
+    # A second edition of Frankenstein, with a subtitle.
+    books.append(
+        replace(
+            books[1],
+            id=41_445,
+            title="Frankenstein; Or, The Modern Prometheus",
+            popularity=600,
+            is_famous=False,
+        )
+    )
+    genres = [genre for genre in GENRES if genre is not ADULT]
     for number in range(1, FILLERS + 1):
-        genre = GENRES[number % len(GENRES)]
+        genre = genres[number % len(genres)]
         name = f"Writer {number}"
         # The years of the first one are uncertain, as if a catalogue had "1800?".
         writer = Person(1000 + number, name, None, 1800, 1870, years_are_guess=number == 1)
@@ -97,7 +108,7 @@ def gutenberg() -> Catalogue:
             books[0],
             id=91_000,
             title="An invented book for adults",
-            genres=(BY_ID["poetry"],),
+            genres=(ADULT,),
             is_adult=True,
             is_famous=False,
         )

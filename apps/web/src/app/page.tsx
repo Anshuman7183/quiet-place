@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { BookRow } from '@/components/book-card'
 import { ClockLine } from '@/components/clock-line'
 import { GenreShelves } from '@/components/genre-shelves'
+import { FromYourShelf } from '@/components/my-shelf/from-your-shelf'
 import { LitWall } from '@/components/lit-wall'
 import { SearchBox } from '@/components/search-box'
 import { BooksOnShelf } from '@/components/shelf'
@@ -46,6 +47,8 @@ export default async function Home() {
           startsWith={home.shelf[TAKEN_OUT]?.id}
         />
       </Part>
+
+      <FromYourShelf />
 
       <Part
         id="time"

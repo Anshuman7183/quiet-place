@@ -9,6 +9,7 @@ import pytest
 
 from quiet_place_pipeline import cli
 from quiet_place_pipeline.catalogue import Catalogue
+from quiet_place_pipeline.genres import ADULT
 from quiet_place_pipeline.load import Change
 from quiet_place_pipeline.open_library_books import (
     CAME_OUT_LATER,
@@ -77,6 +78,7 @@ def test_marks_adult_books() -> None:
     satyricon = replace(GOOD, number=16869516, subjects=("Greek Erotic literature",))
     books = to_catalogue([GOOD, kama_sutra, new, satyricon]).books
     assert [book.is_adult for book in books] == [False, True, True, False]
+    assert [book.genres == (ADULT,) for book in books] == [False, True, True, False]
 
 
 def test_an_old_canadian_book_may_have_an_isbn() -> None:
