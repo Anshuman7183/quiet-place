@@ -88,7 +88,9 @@ class Assistant:
                     blocks,
                     question.question,
                 )
-        except ModelBusy:
+        except ModelBusy as error:
+            details = {"limit": str(error)[:300]}
+            logger.warning("Free limit reached", extra={"details": details})
             return Answer(status="limit")
         except (BookNotThere, ModelFailed, httpx2.HTTPError, ValueError) as error:
             # Never the question itself. Readers can write private things.

@@ -254,9 +254,13 @@ type Asked = {
 
 /** The assistant is invented too. No test asks Google. */
 async function withAssistant(page: Page, answer: unknown, isAwake = true) {
-  await page.addInitScript(
-    (code) => localStorage.setItem('access-code', code),
-    CODE,
+  // This reader is 18 or older and has said yes.
+  await page.addInitScript(() => localStorage.setItem('assistant', 'yes'))
+  await page.route('**/door', (route) =>
+    route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: { mode: 'open' },
+    }),
   )
   const asked: Asked[] = []
   await page.route('**/health', (route) =>
@@ -310,7 +314,7 @@ test('a question gets an answer, and its quote leads to the place', async ({
 
   // Nothing after the place of the reader is sent, and no words of the book.
   expect(asked[0]?.read_until).toBe(30)
-  expect(asked[0]?.code).toBe(CODE)
+  expect(asked[0]?.code).toBe('')
   expect(Math.max(...(asked[0]?.passages.flat() ?? []))).toBeLessThanOrEqual(30)
   expect(JSON.stringify(asked[0])).not.toContain('These words')
 
@@ -379,8 +383,10 @@ test('a limit that is reached leaves the passages', async ({ page }) => {
   ).toBeVisible()
 })
 
-/** Counts everything that goes to the service, and answers for the access code. */
-async function withDoor(page: Page, status: number) {
+type Door = { mode: 'open' | 'code' | 'off'; status?: number }
+
+/** Counts everything that goes to the service. `status` answers an access code. */
+async function withDoor(page: Page, { mode, status = 204 }: Door) {
   const calls: { path: string; address: string; body: unknown }[] = []
   await page.route('http://localhost:8000/**', (route) => {
     const headers = {
@@ -397,37 +403,99 @@ async function withDoor(page: Page, status: number) {
       body: request.method() === 'POST' ? request.postDataJSON() : null,
     })
     if (path === '/health') return route.fulfill({ headers, json: {} })
+    if (path === '/door') return route.fulfill({ headers, json: { mode } })
     if (path === '/code') return route.fulfill({ headers, status })
     return route.fulfill({
       headers,
       json: { status: 'not_in_book', answer: '', quotes: [] },
     })
   })
-  return calls
+  const typed = () => calls.filter(({ body }) => body !== null)
+  return { calls, typed }
 }
-async function openAsk(page: Page) {
+async function openReader(page: Page) {
   await withText(page)
   await page.goto(`${BOOK}/read`)
   await page.getByRole('button', { name: 'Next chapter: Two' }).click()
   await expect(heading(page, 'Two')).toBeFocused()
   return page.getByRole('dialog', { name: 'Ask this book' })
 }
-async function enterCode(panel: Locator, code: string) {
-  await panel.getByRole('button', { name: 'I have an access code' }).click()
-  await expect(panel.getByLabel('Access code')).toBeFocused()
-  await panel.getByLabel('Access code').fill(code)
-  await panel.getByRole('button', { name: 'Turn the assistant on' }).click()
-}
+const openPanel = (page: Page) =>
+  page.getByRole('button', { name: 'Ask', exact: true }).first().click()
+const passages = (panel: Locator) =>
+  panel.getByRole('button', { name: /Go to this place/ })
+const kept = (page: Page, name: string) =>
+  page.evaluate((key) => localStorage.getItem(key), name)
 
-test('without a code there are passages at once, and nothing leaves the browser', async ({
+test('open: the assistant starts only after a yes, and asks for it once', async ({
   page,
 }) => {
-  const calls = await withDoor(page, 204)
-  const panel = await openAsk(page)
+  const { typed } = await withDoor(page, { mode: 'open' })
+  const panel = await openReader(page)
   await ask(page, 'Which paragraph was invented?')
+  // Without a yes there are passages at once, and the question stays here.
+  await expect(passages(panel)).toHaveCount(3)
+  for (const words of [/Google/, /private/, /can be wrong/, /18 and older/])
+    await expect(panel.getByRole('listitem').getByText(words)).toBeVisible()
+  await expect(panel.getByText('I have an access code')).toHaveCount(0)
+  await isEasyToUse(page)
+  expect(typed()).toEqual([])
+
+  // The yes sends the question that is already there.
+  await panel.getByRole('button', { name: /I am 18 or older/ }).click()
+  await expect(panel.getByText('The book doesn’t say')).toBeVisible()
+  expect(typed()).toMatchObject([{ path: '/ask', body: { code: '' } }])
+  await expect(panel).toContainText('AI service of Google')
+  await isEasyToUse(page)
+
+  await page.reload()
+  await openPanel(page)
+  await expect(panel.getByText('The assistant is on.')).toBeVisible()
   await expect(
-    panel.getByRole('button', { name: /Go to this place/ }),
-  ).toHaveCount(3)
+    panel.getByRole('button', { name: /I am 18 or older/ }),
+  ).toHaveCount(0)
+
+  await panel.getByRole('button', { name: 'Turn the assistant off' }).click()
+  await panel.getByLabel('Your question').fill('Which paragraph was invented?')
+  await panel.getByRole('button', { name: 'Ask', exact: true }).click()
+  await expect(passages(panel).first()).toBeVisible()
+  expect(typed()).toHaveLength(1)
+})
+
+test('open: a no is remembered, and nothing typed leaves the browser', async ({
+  page,
+}) => {
+  const { typed } = await withDoor(page, { mode: 'open' })
+  const panel = await openReader(page)
+  await openPanel(page)
+  await panel.getByRole('button', { name: 'Only passages' }).click()
+  await expect(panel).not.toContainText('Google')
+  await page.reload()
+  await ask(page, 'Which paragraph was invented?')
+  await expect(passages(panel).first()).toBeVisible()
+  await expect(panel).not.toContainText('Google')
+  await isEasyToUse(page)
+  expect(typed()).toEqual([])
+  await panel.getByRole('button', { name: 'Turn the AI assistant on' }).click()
+  await expect(
+    panel.getByRole('button', { name: /I am 18 or older/ }),
+  ).toBeVisible()
+})
+
+test('with a code set, everybody else gets passages and no word of Google', async ({
+  page,
+}) => {
+  const { typed } = await withDoor(page, { mode: 'code' })
+  // Even somebody who said yes while it was open.
+  await page.addInitScript(() => localStorage.setItem('assistant', 'yes'))
+  const panel = await openReader(page)
+  await openPanel(page)
+  await expect(
+    panel.getByRole('button', { name: 'I have an access code' }),
+  ).toBeVisible()
+  await panel.getByLabel('Your question').fill('Which paragraph was invented?')
+  await panel.getByRole('button', { name: 'Ask', exact: true }).click()
+  await expect(passages(panel)).toHaveCount(3)
   await expect(panel).not.toContainText('Google')
   await isEasyToUse(page)
 
@@ -436,16 +504,17 @@ test('without a code there are passages at once, and nothing leaves the browser'
   await expect(panel.getByRole('status')).toContainText(
     'No passage has words from your question',
   )
-  expect(calls).toEqual([])
+  expect(typed()).toEqual([])
 })
 
 test('the right code turns the assistant on, until it is removed', async ({
   page,
 }) => {
-  const calls = await withDoor(page, 204)
-  let panel = await openAsk(page)
-  await page.getByRole('button', { name: 'Ask', exact: true }).first().click()
+  const { calls, typed } = await withDoor(page, { mode: 'code' })
+  const panel = await openReader(page)
+  await openPanel(page)
   await panel.getByRole('button', { name: 'I have an access code' }).click()
+  await expect(panel.getByLabel('Access code')).toBeFocused()
   await expect(panel).toContainText('AI service of Google')
   await expect(panel).toContainText('18 and older')
   await isEasyToUse(page)
@@ -454,30 +523,27 @@ test('the right code turns the assistant on, until it is removed', async ({
   await expect(panel.getByText('The assistant is on.')).toBeFocused()
   await expect(panel).toContainText('AI service of Google')
   await isEasyToUse(page)
-  expect(calls.at(-1)).toMatchObject({ path: '/code', body: { code: CODE } })
+  expect(typed()).toMatchObject([{ path: '/code', body: { code: CODE } }])
 
   // It is still there after the page was opened again.
   await page.reload()
+  await openPanel(page)
+  await expect(panel.getByText('The assistant is on.')).toBeVisible()
   await expect(
-    page.getByRole('button', { name: 'Next chapter: Three' }),
+    panel.getByRole('button', { name: 'Remove my access code' }),
   ).toBeVisible()
-  await ask(page, 'Which paragraph was invented?')
-  panel = page.getByRole('dialog', { name: 'Ask this book' })
+  await panel.getByLabel('Your question').fill('Which paragraph was invented?')
+  await panel.getByRole('button', { name: 'Ask', exact: true }).click()
   await expect(panel.getByText('The book doesn’t say')).toBeVisible()
-  expect(calls.at(-1)).toMatchObject({ path: '/ask', body: { code: CODE } })
+  expect(typed()[1]).toMatchObject({ path: '/ask', body: { code: CODE } })
   expect(calls.map(({ address }) => address).join()).not.toContain(CODE)
 
-  const before = calls.length
   await panel.getByRole('button', { name: 'Remove my access code' }).click()
   await panel.getByRole('button', { name: 'Ask', exact: true }).click()
-  await expect(
-    panel.getByRole('button', { name: /Go to this place/ }).first(),
-  ).toBeVisible()
+  await expect(passages(panel).first()).toBeVisible()
   await expect(panel).not.toContainText('Google')
-  expect(calls).toHaveLength(before)
-  expect(
-    await page.evaluate(() => localStorage.getItem('access-code')),
-  ).toBeNull()
+  expect(typed()).toHaveLength(2)
+  expect(await kept(page, 'access-code')).toBeNull()
 })
 
 for (const [status, message] of [
@@ -488,19 +554,19 @@ for (const [status, message] of [
   test(`a code that is refused with ${status} gets a clear message`, async ({
     page,
   }) => {
-    await withDoor(page, status)
-    const panel = await openAsk(page)
-    await page.getByRole('button', { name: 'Ask', exact: true }).first().click()
-    await enterCode(panel, 'wrong')
+    await withDoor(page, { mode: 'code', status })
+    const panel = await openReader(page)
+    await openPanel(page)
+    await panel.getByRole('button', { name: 'I have an access code' }).click()
+    await panel.getByLabel('Access code').fill('wrong')
+    await panel.getByRole('button', { name: 'Turn the assistant on' }).click()
     await expect(panel.getByRole('status')).toContainText(message)
     await expect(panel.getByText('The assistant is on.')).toHaveCount(0)
     await isEasyToUse(page)
-    expect(
-      await page.evaluate(() => localStorage.getItem('access-code')),
-    ).toBeNull()
+    expect(await kept(page, 'access-code')).toBeNull()
   })
 
-test('a code that was changed is removed, and the passages stay', async ({
+test('a code that is set while somebody reads is asked for', async ({
   page,
 }) => {
   await withAssistant(page, null)
@@ -513,25 +579,40 @@ test('a code that was changed is removed, and the passages stay', async ({
       },
     }),
   )
-  const panel = await openAsk(page)
+  const panel = await openReader(page)
   await ask(page, 'Which paragraph was invented?')
-  await expect(panel.getByText(/no longer works/)).toBeVisible()
-  await expect(
-    panel.getByRole('button', { name: /Go to this place/ }).first(),
-  ).toBeVisible()
+  await expect(panel.getByText(/needs an access code now/)).toBeVisible()
+  await expect(passages(panel).first()).toBeVisible()
   await expect(
     panel.getByRole('button', { name: 'I have an access code' }),
   ).toBeVisible()
 })
 
-test('in a blocked country a code is not even sent', async ({ page }) => {
+test('without a key for the AI there are only passages', async ({ page }) => {
+  const { typed } = await withDoor(page, { mode: 'off' })
+  const panel = await openReader(page)
+  await openPanel(page)
+  await expect(panel).toContainText('Your question stays in this browser')
+  await expect(panel).not.toContainText('Google')
+  await panel.getByLabel('Your question').fill('Which paragraph was invented?')
+  await panel.getByRole('button', { name: 'Ask', exact: true }).click()
+  await expect(passages(panel)).toHaveCount(3)
+  expect(typed()).toEqual([])
+})
+
+test('in a blocked country our service is not even called', async ({
+  page,
+}) => {
   await page.route('**/api/assistant', (route) =>
     route.fulfill({ json: { isAllowed: false } }),
   )
-  const calls = await withDoor(page, 204)
-  const panel = await openAsk(page)
-  await page.getByRole('button', { name: 'Ask', exact: true }).first().click()
-  await enterCode(panel, CODE)
-  await expect(panel.getByRole('status')).toContainText('in your country')
+  await page.addInitScript(() => localStorage.setItem('assistant', 'yes'))
+  const { calls } = await withDoor(page, { mode: 'open' })
+  const panel = await openReader(page)
+  await openPanel(page)
+  await expect(panel).toContainText('in your country')
+  await panel.getByLabel('Your question').fill('Which paragraph was invented?')
+  await panel.getByRole('button', { name: 'Ask', exact: true }).click()
+  await expect(passages(panel)).toHaveCount(3)
   expect(calls).toEqual([])
 })

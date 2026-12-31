@@ -239,15 +239,15 @@ Passages after the reader's place are left out twice: in the browser, and again 
 The model must give 1 to 3 quotes with their block. `quotes.py` looks for each one word for word in that block; only the shape of quotation marks and dashes may differ. A wrong quote is thrown away, and an answer without a good one is never shown. A sentence in a book that gives orders to the AI therefore can't do much: it is sent as data, and what comes back needs a quote.
 This proves that the quote is real. It doesn't prove that the answer follows from it, so the panel says that answers can be wrong.
 
-## The AI needs an access code
+## The AI is open for now, and one setting locks it
 
-Google's free plan is not for sites that people under 18 are likely to use, and a public library can't know who is reading. So the owner gives a code to adults, and the service checks it before it fetches a book or asks Google. Everybody else gets the passages, which the browser finds by itself.
-It is one code for all, `ASK_ACCESS_CODE` in Render's settings. Accounts would need a database of people, for a handful of users. To shut somebody out, the owner changes the code. The browser sends it in the body, because addresses are written into logs, and keeps it until it is removed.
+While `ASK_ACCESS_CODE` is empty in Render's settings, every reader of 18 and older can turn the AI on, after a notice and a "yes". With a code there, only people who know it get the AI, and nobody else reads that anything goes to Google. The panel asks the service which of the two is true (`/door`), so locking it needs no new version of the site. The owner chose to begin open, knowing Google's terms, see [LIMITS](LIMITS.md).
+The service checks the code before it fetches a book or asks Google. It is one code for all: accounts would need a database of people, for a handful of users. The browser sends it in the body, because addresses are written into logs.
 The service compares two SHA-256 digests with `hmac.compare_digest`, so the time says nothing about the code. After too many wrong ones even the right code is refused for a while. Otherwise somebody could go on guessing.
 
 ## Limits for the assistant are counted in memory
 
-5 questions a minute and 40 a day for one visitor, 300 a day for all. A restart of the service forgets them, but there is no card at Google, so the worst case is that the free limit is used up. Then readers get the passages alone. Questions are never written to a log.
+5 questions a minute and 40 a day for one visitor, 40 a day for all. A restart of the service forgets them, but there is no card at Google, so the worst case is that the free limit is used up. Then readers get the passages alone. Questions are never written to a log.
 
 ## A book is text, never HTML
 

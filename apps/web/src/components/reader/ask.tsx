@@ -1,23 +1,30 @@
 'use client'
 
-import { useEffect, useRef, type FormEvent } from 'react'
-import { useAccessCode, writeAccessCode } from '@/lib/access-code'
-import { askAssistant, type Answer, type NoAnswer } from '@/lib/assistant'
+import { useEffect, useRef, useState } from 'react'
+import {
+  askAssistant,
+  readMode,
+  type Answer,
+  type Mode,
+  type NoAnswer,
+} from '@/lib/assistant'
 import {
   cutPassages,
   findPassages,
   type Passage,
 } from '@/lib/book-text/find-passages'
 import type { Part } from '@/lib/book-text/format'
+import { accessCode, consent } from '@/lib/remembered'
 import { AccessCode } from './access-code'
+import { Consent } from './consent'
 
 /** The last question. The reader keeps it while the panel is closed. */
 export type Asked = {
   question: string
   isWholeBook: boolean
   passages: Passage[] // the best ones for the question
-  // "no-code": only the passages. This question never left the browser.
-  state: 'not-asked' | 'no-code' | 'asking' | 'waking' | Answer | NoAnswer
+  // "passages-only": this question never left the browser.
+  state: 'not-asked' | 'passages-only' | 'asking' | 'waking' | Answer | NoAnswer
 }
 /** The panel was closed: a question without an answer yet is stopped. */
 export const stopAsking = (asked: Asked): Asked =>
@@ -31,6 +38,7 @@ export const NOT_ASKED: Asked = {
   state: 'not-asked',
 }
 
+let lastMode: Mode = 'open' // known from the last time the panel was open
 const SHOWN = 3
 const EXCERPT = 260
 
@@ -47,20 +55,34 @@ type Props = {
 
 /**
  * A question about the book. Everybody gets the best passages, found in the browser.
- * Only with an access code does the question go to the assistant.
+ * The question goes to the assistant only if the reader has turned it on.
  */
 export function AskPanel(props: Props) {
   const { id, parts, place, isWhole, asked, onAsked } = props
-  const code = useAccessCode()
+  const code = accessCode.useIt()
+  const isWanted = consent.useIt() === 'yes'
+  const form = useRef<HTMLFormElement>(null)
+  // Until the service has answered: as the last time, or open.
+  const [mode, setMode] = useState<Mode>(lastMode)
+  const isOn = mode === 'code' ? Boolean(code) : mode === 'open' && isWanted
   const question = useRef<AbortController>(null)
   useEffect(() => () => question.current?.abort(), [])
 
-  async function ask(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    const words = String(form.get('question')).trim()
+  const know = (next: Mode) => setMode((lastMode = next))
+  useEffect(() => {
+    const cancel = new AbortController()
+    void readMode(cancel.signal).then((next) => {
+      if (next && !cancel.signal.aborted) setMode((lastMode = next))
+    })
+    return () => cancel.abort()
+  }, [])
+
+  async function ask(mayLeave: boolean) {
+    if (!form.current) return
+    const typed = new FormData(form.current)
+    const words = String(typed.get('question')).trim()
     if (words.length < 3) return
-    const isWholeBook = form.has('whole')
+    const isWholeBook = typed.has('whole')
     question.current?.abort()
     const cancel = (question.current = new AbortController())
 
@@ -70,7 +92,7 @@ export function AskPanel(props: Props) {
       cutPassages(parts, isWholeBook ? Infinity : place),
     )
     const now = { question: words, isWholeBook, passages }
-    if (!code) return onAsked({ ...now, state: 'no-code' })
+    if (!mayLeave) return onAsked({ ...now, state: 'passages-only' })
     if (passages.length === 0)
       return onAsked({
         ...now,
@@ -79,7 +101,7 @@ export function AskPanel(props: Props) {
     onAsked({ ...now, state: 'asking' })
     const state = await askAssistant(
       {
-        code,
+        code: mode === 'code' ? (code ?? '') : '',
         id,
         question: words,
         passages,
@@ -91,13 +113,21 @@ export function AskPanel(props: Props) {
       },
     )
     if (cancel.signal.aborted) return
-    if (state === 'wrong-code') writeAccessCode(null) // it was changed
+    if (state === 'wrong-code') accessCode.write(null) // it was changed
+    if (state === 'needs-code') know('code') // the owner has just set one
+    if (state === 'elsewhere') know('elsewhere')
     onAsked({ ...now, state })
   }
 
   return (
     <>
-      <form onSubmit={(event) => void ask(event)}>
+      <form
+        ref={form}
+        onSubmit={(event) => {
+          event.preventDefault()
+          void ask(isOn)
+        }}
+      >
         <label htmlFor="question" className="block">
           Your question
         </label>
@@ -133,13 +163,23 @@ export function AskPanel(props: Props) {
         </label>
         <button className="mt-2 button button-full">Ask</button>
       </form>
-      <AccessCode />
+      {mode === 'code' && <AccessCode />}
+      {mode === 'open' && <Consent onYes={() => void ask(true)} />}
+      {(mode === 'off' || mode === 'elsewhere') && (
+        <p className="mt-4 text-small text-soft">
+          Shows the places in the book that have your words. Your question stays
+          in this browser.
+          {mode === 'elsewhere' &&
+            ' The AI assistant can’t answer in your country.'}
+        </p>
+      )}
       <Result {...props} />
     </>
   )
 }
 
 const MESSAGES: Record<NoAnswer | 'passages' | 'limit', string> = {
+  'needs-code': 'The assistant needs an access code now.',
   'wrong-code':
     'Your access code no longer works, so it was removed. Perhaps there is a new one.',
   'too-many-tries':
@@ -181,7 +221,7 @@ function Result({ language, asked, go }: Props) {
           : 'The book doesn’t say, as far as you have read.'}
       </p>
     )
-  if (state === 'no-code' && passages.length === 0)
+  if (state === 'passages-only' && passages.length === 0)
     return (
       <p role="status" className="mt-6 text-lead">
         {asked.isWholeBook
@@ -190,12 +230,12 @@ function Result({ language, asked, go }: Props) {
       </p>
     )
   const found = 'These passages have words from your question'
-  if (state === 'no-code')
+  if (state === 'passages-only')
     return (
       <section aria-label="Passages" className="mt-6">
-        <h3 role="status" className="text-small text-soft">
+        <p role="status" className="text-small text-soft">
           {found}
-        </h3>
+        </p>
         <Best language={language} go={go} passages={passages} />
       </section>
     )

@@ -77,13 +77,15 @@ Read on 31 December 2026. The old addresses at ai.google.dev lead to aistudio.go
 | Age             | Not for sites that are "directed towards or is likely to be accessed by individuals under the age of 18"                 |
 | Purpose         | "for professional or business purposes, not for consumer use"                                                            |
 
-What we do, decided by the owner on 31 December 2026: the AI is not open to the public. Only adults to whom the owner gives an access code can use it. Everybody else gets passages, and nothing they type goes to Google. The panel says "18 and older" and warns about private things where the code is entered and while the AI is in use. In those countries of Europe the code doesn't help.
+What we do, decided by the owner on 31 December 2026: for now the AI answers are open without an access code. The owner knows what the last two rows say, and will add a code later. Before the first question in a browser, a notice says that the question goes to Google, that people may read it, that answers can be wrong, and that it is only for people of 18 and older. Without a "yes" a reader gets passages, and nothing they type leaves the browser. We can't check the age. In those countries of Europe nobody gets the AI.
 
-This is our reading of the rules and not an answer from Google. The site itself stays open to everybody, and the last row leaves room for doubt. Without `ASK_ACCESS_CODE` or `GEMINI_API_KEY` in Render's settings, the AI is off for everybody.
+This is our reading of the rules and not an answer from Google. How to lock the AI: [AFTER-A-BREAK](AFTER-A-BREAK.md).
+
+The free limit is not printed anywhere, so 40 a day for all is a careful guess until the owner has looked it up. If Google refuses a question, the service writes the name and the number of the limit into its log on Render.
 
 | Our own limits     | One visitor          | All together |
 | ------------------ | -------------------- | ------------ |
-| Questions          | 5 a minute, 40 a day | 300 a day    |
+| Questions          | 5 a minute, 40 a day | 40 a day     |
 | Wrong access codes | 5 a minute, 20 a day | 500 a day    |
 
 Sources: [models](https://ai.google.dev/gemini-api/docs/models), [prices](https://ai.google.dev/gemini-api/docs/pricing), [limits](https://ai.google.dev/gemini-api/docs/rate-limits), [terms](https://ai.google.dev/gemini-api/terms), [when models end](https://ai.google.dev/gemini-api/docs/deprecations)

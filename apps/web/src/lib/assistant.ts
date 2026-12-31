@@ -10,11 +10,18 @@ const answerSchema = z.object({
 })
 export type Answer = z.infer<typeof answerSchema>
 // Why nobody answered: the service, the country of the reader, or the access code.
-export type NoAnswer = 'asleep' | 'elsewhere' | 'wrong-code' | 'too-many-tries'
-type Refusal = Exclude<NoAnswer, 'elsewhere'>
+export type NoAnswer =
+  'asleep' | 'elsewhere' | 'needs-code' | 'wrong-code' | 'too-many-tries'
+
+/**
+ * Who may use the assistant: everybody, only people with an access code, or nobody.
+ * "elsewhere" is a country in which Google doesn't allow its free plan.
+ */
+export type Mode = 'open' | 'code' | 'off' | 'elsewhere'
+const doorSchema = z.object({ mode: z.enum(['open', 'code', 'off']) })
 
 type Question = {
-  code: string // only adults who got one from the owner have it
+  code: string // empty while none is needed
   id: number
   question: string
   passages: Passage[]
@@ -23,20 +30,22 @@ type Question = {
 
 const url = process.env.NEXT_PUBLIC_AI_SERVICE_URL
 
-const refusal = (response: Response): Refusal =>
+const refusal = (response: Response, code: string): NoAnswer =>
   response.status === 401
-    ? 'wrong-code'
+    ? code
+      ? 'wrong-code'
+      : 'needs-code'
     : response.status === 429
       ? 'too-many-tries'
       : 'asleep'
 
 /**
- * Sends something to our service, and wakes it first. The access code is in the body
- * and never in an address, because addresses are written into logs.
+ * Calls our service, and wakes it first. What a reader types is in the body and never
+ * in an address, because addresses are written into logs.
  */
-async function send(
-  path: '/ask' | '/code',
-  body: object,
+async function call(
+  path: '/ask' | '/code' | '/door',
+  body: object | null,
   cancel: AbortSignal,
   onWaking: () => void,
 ): Promise<Response | 'asleep' | 'elsewhere'> {
@@ -52,9 +61,11 @@ async function send(
     clearTimeout(slow)
     if (!isAwake) return 'asleep'
     return await fetch(`${url}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      ...(body && {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
       signal: AbortSignal.any([cancel, AbortSignal.timeout(90_000)]),
     })
   } catch {
@@ -64,15 +75,24 @@ async function send(
   }
 }
 
+/** Null if the service doesn't answer. Sends nothing that a reader typed. */
+export async function readMode(cancel: AbortSignal): Promise<Mode | null> {
+  const response = await call('/door', null, cancel, () => {})
+  if (response === 'elsewhere') return 'elsewhere'
+  if (typeof response === 'string' || !response.ok) return null
+  const door = doorSchema.safeParse(await response.json().catch(() => null))
+  return door.success ? door.data.mode : null
+}
+
 /** Asks our service whether an access code is right. */
 export async function checkCode(
   code: string,
   cancel: AbortSignal,
   onWaking: () => void,
 ): Promise<'right' | NoAnswer> {
-  const response = await send('/code', { code }, cancel, onWaking)
+  const response = await call('/code', { code }, cancel, onWaking)
   if (typeof response === 'string') return response
-  return response.ok ? 'right' : refusal(response)
+  return response.ok ? 'right' : refusal(response, code)
 }
 
 /**
@@ -91,9 +111,9 @@ export async function askAssistant(
     passages: passages.map(({ first, last }) => [first, last]),
     read_until: readUntil,
   }
-  const response = await send('/ask', body, cancel, onWaking)
+  const response = await call('/ask', body, cancel, onWaking)
   if (typeof response === 'string') return response
-  if (!response.ok) return refusal(response)
+  if (!response.ok) return refusal(response, code)
   const answer = answerSchema.safeParse(await response.json().catch(() => null))
   return answer.success ? answer.data : 'asleep'
 }

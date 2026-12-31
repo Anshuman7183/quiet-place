@@ -6,8 +6,8 @@ import { QUESTIONS, type TestQuestion } from './questions'
 
 /**
  * Asks the real service about real books. Not a part of the automatic tests.
- * README.md in this folder has the command. The access code comes from ASK_CODE and is
- * never printed. Without ASK_URL it only checks whether the right passages are found.
+ * README.md in this folder has the command. The access code, if one is set, comes from
+ * ASK_CODE and is never printed. Without ASK_URL it only checks whether the right passages are found.
  */
 const SITE = 'https://quiet-place-eight.vercel.app'
 const service = process.env.ASK_URL
@@ -34,8 +34,7 @@ async function openDoor(): Promise<number> {
   const { status } = await send('/code', {})
   if (status === 401) throw new Error('This access code is not right.')
   if (status === 429) throw new Error('Too many wrong codes. Try later.')
-  if (status === 503)
-    throw new Error('GEMINI_API_KEY or ASK_ACCESS_CODE is not set in Render.')
+  if (status === 503) throw new Error('GEMINI_API_KEY is not set in Render.')
   if (status !== 204) throw new Error(`The service answered ${status}`)
   return wokeAfter
 }
