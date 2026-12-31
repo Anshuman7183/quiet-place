@@ -9,9 +9,12 @@ const answerSchema = z.object({
   quotes: z.array(z.object({ block: z.number().int(), text: z.string() })),
 })
 export type Answer = z.infer<typeof answerSchema>
-export type NoAnswer = 'asleep' | 'elsewhere' // the service, or the reader
+// Why nobody answered: the service, the country of the reader, or the access code.
+export type NoAnswer = 'asleep' | 'elsewhere' | 'wrong-code' | 'too-many-tries'
+type Refusal = Exclude<NoAnswer, 'elsewhere'>
 
 type Question = {
+  code: string // only adults who got one from the owner have it
   id: number
   question: string
   passages: Passage[]
@@ -20,15 +23,23 @@ type Question = {
 
 const url = process.env.NEXT_PUBLIC_AI_SERVICE_URL
 
+const refusal = (response: Response): Refusal =>
+  response.status === 401
+    ? 'wrong-code'
+    : response.status === 429
+      ? 'too-many-tries'
+      : 'asleep'
+
 /**
- * Asks our service. It gets only the numbers of the passages and takes their words
- * from the book itself. `onWaking` is called if it was asleep.
+ * Sends something to our service, and wakes it first. The access code is in the body
+ * and never in an address, because addresses are written into logs.
  */
-export async function askAssistant(
-  { id, question, passages, readUntil }: Question,
+async function send(
+  path: '/ask' | '/code',
+  body: object,
   cancel: AbortSignal,
   onWaking: () => void,
-): Promise<Answer | NoAnswer> {
+): Promise<Response | 'asleep' | 'elsewhere'> {
   if (!url) return 'asleep'
   const slow = setTimeout(onWaking, 3_000)
   try {
@@ -40,21 +51,49 @@ export async function askAssistant(
     })
     clearTimeout(slow)
     if (!isAwake) return 'asleep'
-    const response = await fetch(`${url}/ask`, {
+    return await fetch(`${url}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        book: id,
-        question,
-        passages: passages.map(({ first, last }) => [first, last]),
-        read_until: readUntil,
-      }),
+      body: JSON.stringify(body),
       signal: AbortSignal.any([cancel, AbortSignal.timeout(90_000)]),
     })
-    return response.ok ? answerSchema.parse(await response.json()) : 'asleep'
   } catch {
     return 'asleep'
   } finally {
     clearTimeout(slow)
   }
+}
+
+/** Asks our service whether an access code is right. */
+export async function checkCode(
+  code: string,
+  cancel: AbortSignal,
+  onWaking: () => void,
+): Promise<'right' | NoAnswer> {
+  const response = await send('/code', { code }, cancel, onWaking)
+  if (typeof response === 'string') return response
+  return response.ok ? 'right' : refusal(response)
+}
+
+/**
+ * Asks our service. It gets only the numbers of the passages and takes their words
+ * from the book itself. `onWaking` is called if it was asleep.
+ */
+export async function askAssistant(
+  { code, id, question, passages, readUntil }: Question,
+  cancel: AbortSignal,
+  onWaking: () => void,
+): Promise<Answer | NoAnswer> {
+  const body = {
+    code,
+    book: id,
+    question,
+    passages: passages.map(({ first, last }) => [first, last]),
+    read_until: readUntil,
+  }
+  const response = await send('/ask', body, cancel, onWaking)
+  if (typeof response === 'string') return response
+  if (!response.ok) return refusal(response)
+  const answer = answerSchema.safeParse(await response.json().catch(() => null))
+  return answer.success ? answer.data : 'asleep'
 }

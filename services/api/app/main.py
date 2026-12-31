@@ -10,7 +10,8 @@ from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from app.ask import Answer, Assistant, Question
+from app.access import Door
+from app.ask import Answer, Assistant, Code, Question
 from app.database import database_is_ready
 from app.limits import Limits
 from app.logs import set_up_logging
@@ -23,6 +24,10 @@ LARGEST_QUESTION = 4_000  # bytes of the whole request
 
 class Health(BaseModel):
     status: Literal["ok"] = "ok"
+
+
+class Entry(BaseModel):
+    code: Code
 
 
 class Readiness(BaseModel):
@@ -103,13 +108,24 @@ def create_app(
         config.questions_a_minute, config.questions_a_day, config.all_questions_a_day
     )
 
+    door = Door(config)
+
+    def visitor_of(request: Request) -> str:
+        # Cloudflare stands before Render and writes this header itself.
+        return request.headers.get("cf-connecting-ip") or (
+            request.client.host if request.client else ""
+        )
+
+    @app.post("/code", status_code=status.HTTP_204_NO_CONTENT)
+    async def code(entry: Entry, request: Request) -> None:  # pyright: ignore[reportUnusedFunction]
+        """Whether an access code is right."""
+        door.check(entry.code, visitor_of(request))
+
     @app.post("/ask")
     async def ask(question: Question, request: Request) -> Answer:  # pyright: ignore[reportUnusedFunction]
         """An answer from the book, with quotes that were checked."""
-        # Cloudflare stands before Render and writes this header itself.
-        visitor = request.headers.get("cf-connecting-ip") or (
-            request.client.host if request.client else ""
-        )
+        visitor = visitor_of(request)
+        door.check(question.code, visitor)
         if not limits.allows(visitor):
             return Answer(status="limit")
         return await assistant.answer(question)

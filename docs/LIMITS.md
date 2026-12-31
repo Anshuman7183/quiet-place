@@ -77,7 +77,14 @@ Read on 31 December 2026. The old addresses at ai.google.dev lead to aistudio.go
 | Age             | Not for sites that are "directed towards or is likely to be accessed by individuals under the age of 18"                 |
 | Purpose         | "for professional or business purposes, not for consumer use"                                                            |
 
-What we do: readers in those countries of Europe get the passages without the assistant, the panel says "18 and older" and warns about private things. Whether a public library fits the last two rows is a decision of the owner.
+What we do, decided by the owner on 31 December 2026: the AI is not open to the public. Only adults to whom the owner gives an access code can use it. Everybody else gets passages, and nothing they type goes to Google. The panel says "18 and older" and warns about private things where the code is entered and while the AI is in use. In those countries of Europe the code doesn't help.
+
+This is our reading of the rules and not an answer from Google. The site itself stays open to everybody, and the last row leaves room for doubt. Without `ASK_ACCESS_CODE` or `GEMINI_API_KEY` in Render's settings, the AI is off for everybody.
+
+| Our own limits     | One visitor          | All together |
+| ------------------ | -------------------- | ------------ |
+| Questions          | 5 a minute, 40 a day | 300 a day    |
+| Wrong access codes | 5 a minute, 20 a day | 500 a day    |
 
 Sources: [models](https://ai.google.dev/gemini-api/docs/models), [prices](https://ai.google.dev/gemini-api/docs/pricing), [limits](https://ai.google.dev/gemini-api/docs/rate-limits), [terms](https://ai.google.dev/gemini-api/terms), [when models end](https://ai.google.dev/gemini-api/docs/deprecations)
 

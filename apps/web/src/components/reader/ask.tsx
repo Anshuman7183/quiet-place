@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, type FormEvent } from 'react'
+import { useAccessCode, writeAccessCode } from '@/lib/access-code'
 import { askAssistant, type Answer, type NoAnswer } from '@/lib/assistant'
 import {
   cutPassages,
@@ -8,13 +9,15 @@ import {
   type Passage,
 } from '@/lib/book-text/find-passages'
 import type { Part } from '@/lib/book-text/format'
+import { AccessCode } from './access-code'
 
 /** The last question. The reader keeps it while the panel is closed. */
 export type Asked = {
   question: string
   isWholeBook: boolean
   passages: Passage[] // the best ones for the question
-  state: 'not-asked' | 'asking' | 'waking' | Answer | NoAnswer
+  // "no-code": only the passages. This question never left the browser.
+  state: 'not-asked' | 'no-code' | 'asking' | 'waking' | Answer | NoAnswer
 }
 /** The panel was closed: a question without an answer yet is stopped. */
 export const stopAsking = (asked: Asked): Asked =>
@@ -42,9 +45,13 @@ type Props = {
   go: (block: number) => void
 }
 
-/** A question about the book. Without the assistant it still finds passages. */
+/**
+ * A question about the book. Everybody gets the best passages, found in the browser.
+ * Only with an access code does the question go to the assistant.
+ */
 export function AskPanel(props: Props) {
   const { id, parts, place, isWhole, asked, onAsked } = props
+  const code = useAccessCode()
   const question = useRef<AbortController>(null)
   useEffect(() => () => question.current?.abort(), [])
 
@@ -63,6 +70,7 @@ export function AskPanel(props: Props) {
       cutPassages(parts, isWholeBook ? Infinity : place),
     )
     const now = { question: words, isWholeBook, passages }
+    if (!code) return onAsked({ ...now, state: 'no-code' })
     if (passages.length === 0)
       return onAsked({
         ...now,
@@ -71,6 +79,7 @@ export function AskPanel(props: Props) {
     onAsked({ ...now, state: 'asking' })
     const state = await askAssistant(
       {
+        code,
         id,
         question: words,
         passages,
@@ -81,7 +90,9 @@ export function AskPanel(props: Props) {
         if (!cancel.signal.aborted) onAsked({ ...now, state: 'waking' })
       },
     )
-    if (!cancel.signal.aborted) onAsked({ ...now, state })
+    if (cancel.signal.aborted) return
+    if (state === 'wrong-code') writeAccessCode(null) // it was changed
+    onAsked({ ...now, state })
   }
 
   return (
@@ -122,16 +133,17 @@ export function AskPanel(props: Props) {
         </label>
         <button className="mt-2 button button-full">Ask</button>
       </form>
-      <p className="mt-4 text-small text-soft">
-        Your question goes to an AI service of Google, so don’t type private
-        things. For readers of 18 and older. Answers can be wrong.
-      </p>
+      <AccessCode />
       <Result {...props} />
     </>
   )
 }
 
 const MESSAGES: Record<NoAnswer | 'passages' | 'limit', string> = {
+  'wrong-code':
+    'Your access code no longer works, so it was removed. Perhaps there is a new one.',
+  'too-many-tries':
+    'There were too many wrong access codes. Please try again later.',
   asleep: 'The assistant is not answering now.',
   elsewhere: 'The assistant can’t answer in your country.',
   passages: 'The assistant found no answer that it can prove.',
@@ -169,6 +181,24 @@ function Result({ language, asked, go }: Props) {
           : 'The book doesn’t say, as far as you have read.'}
       </p>
     )
+  if (state === 'no-code' && passages.length === 0)
+    return (
+      <p role="status" className="mt-6 text-lead">
+        {asked.isWholeBook
+          ? 'No passage has words from your question. Try other words.'
+          : 'No passage has words from your question, as far as you have read.'}
+      </p>
+    )
+  const found = 'These passages have words from your question'
+  if (state === 'no-code')
+    return (
+      <section aria-label="Passages" className="mt-6">
+        <h3 role="status" className="text-small text-soft">
+          {found}
+        </h3>
+        <Best language={language} go={go} passages={passages} />
+      </section>
+    )
   const message =
     state === 'waking'
       ? 'Waking the assistant, this can take a minute…'
@@ -180,21 +210,25 @@ function Result({ language, asked, go }: Props) {
       <p role="status">{message}</p>
       {state !== 'asking' && (
         <>
-          <h3 className="mt-5 text-small text-soft">
-            These passages have words from your question
-          </h3>
-          <List
-            language={language}
-            go={go}
-            items={passages
-              .slice(0, SHOWN)
-              .map(({ first, text }) => [first, excerpt(text)])}
-          />
+          <h3 className="mt-5 text-small text-soft">{found}</h3>
+          <Best language={language} go={go} passages={passages} />
         </>
       )}
     </section>
   )
 }
+
+const Best = ({
+  passages,
+  ...rest
+}: Pick<Props, 'language' | 'go'> & { passages: Passage[] }) => (
+  <List
+    {...rest}
+    items={passages
+      .slice(0, SHOWN)
+      .map(({ first, text }) => [first, excerpt(text)])}
+  />
+)
 
 /** Places in the book. A tap goes there. */
 const List = (props: {

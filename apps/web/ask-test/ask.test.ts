@@ -6,12 +6,39 @@ import { QUESTIONS, type TestQuestion } from './questions'
 
 /**
  * Asks the real service about real books. Not a part of the automatic tests.
- *   $env:ASK_URL = "https://quiet-place-ai.onrender.com"; pnpm --filter web ask-test
- * Without ASK_URL it only checks whether the right passages are found.
+ * README.md in this folder has the command. The access code comes from ASK_CODE and is
+ * never printed. Without ASK_URL it only checks whether the right passages are found.
  */
 const SITE = 'https://quiet-place-eight.vercel.app'
 const service = process.env.ASK_URL
+const code = process.env.ASK_CODE?.trim() ?? ''
 const PAUSE = 13_000 // the service allows 5 questions a minute
+const TRIES = 3 // if a limit is reached
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const send = (path: string, body: object) =>
+  fetch(`${service}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: SITE },
+    body: JSON.stringify({ code, ...body }),
+  })
+
+/** Wakes the service and tries the code. Returns how long the waking took. */
+async function openDoor(): Promise<number> {
+  const start = Date.now()
+  while (!(await fetch(`${service}/health`).catch(() => null))?.ok) {
+    if (Date.now() - start > 300_000) throw new Error('The service is asleep.')
+    await wait(1_000)
+  }
+  const wokeAfter = Date.now() - start
+  const { status } = await send('/code', {})
+  if (status === 401) throw new Error('This access code is not right.')
+  if (status === 429) throw new Error('Too many wrong codes. Try later.')
+  if (status === 503)
+    throw new Error('GEMINI_API_KEY or ASK_ACCESS_CODE is not set in Render.')
+  if (status !== 204) throw new Error(`The service answered ${status}`)
+  return wokeAfter
+}
 
 const books = new Map<number, Part[]>()
 async function readBook(id: number): Promise<Part[]> {
@@ -61,23 +88,25 @@ async function ask(asked: TestQuestion) {
     passages.some(({ text }) =>
       text.replace(/\s+/g, ' ').includes(asked.phrase),
     )
-  if (!service) return { until, passages, hasProof, reply: null }
+  if (!service) return { until, passages, hasProof, reply: null, ms: null }
   let reply: Reply = { status: 'not_in_book', answer: '', quotes: [] }
-  if (passages.length > 0) {
-    await new Promise((resolve) => setTimeout(resolve, PAUSE))
-    const response = await fetch(`${service}/ask`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: SITE },
-      body: JSON.stringify({
+  let ms: number | null = null // null: the AI was not needed
+  if (passages.length > 0)
+    for (let tried = 1; tried <= TRIES; tried++) {
+      await wait(tried === 1 ? PAUSE : 60_000)
+      const start = Date.now()
+      const response = await send('/ask', {
         book: asked.book,
         question: asked.question,
         passages: passages.map(({ first, last }) => [first, last]),
         read_until: until,
-      }),
-    })
-    if (!response.ok) throw new Error(`The service answered ${response.status}`)
-    reply = (await response.json()) as Reply
-  }
+      })
+      if (!response.ok)
+        throw new Error(`The service answered ${response.status}`)
+      reply = (await response.json()) as Reply
+      ms = Date.now() - start
+      if (reply.status !== 'limit') break
+    }
   // Checked again here, apart from the service.
   const blocks = parts.flatMap((part) => part.blocks)
   const falseQuotes = reply.quotes.filter(
@@ -85,13 +114,24 @@ async function ask(asked: TestQuestion) {
       !plainText(blocks[block]?.runs).includes(text) ||
       (until !== null && block > until),
   )
-  return { until, passages, hasProof, reply, falseQuotes: falseQuotes.length }
+  return {
+    until,
+    passages,
+    hasProof,
+    reply,
+    ms,
+    falseQuotes: falseQuotes.length,
+  }
 }
 
-it('asks every question', { timeout: 1_200_000 }, async () => {
+it('asks every question', { timeout: 3_600_000 }, async () => {
   const results = []
+  const wokeAfter = service ? await openDoor() : null
+  const file = `ask-test/results/${service ? 'answers' : 'passages'}.json`
+  mkdirSync('ask-test/results', { recursive: true })
   for (const asked of QUESTIONS) {
-    const { until, passages, hasProof, reply, falseQuotes } = await ask(asked)
+    const { until, passages, hasProof, reply, ms, falseQuotes } =
+      await ask(asked)
     const says = asked.words?.test(reply?.answer ?? '') ?? false
     results.push({
       book: asked.book,
@@ -102,6 +142,7 @@ it('asks every question', { timeout: 1_200_000 }, async () => {
       passages: passages.length,
       ...(reply && {
         status: reply.status,
+        ms,
         answer: reply.answer,
         quotes: reply.quotes,
         falseQuotes,
@@ -114,12 +155,12 @@ it('asks every question', { timeout: 1_200_000 }, async () => {
               : !says,
       }),
     })
-    console.log(JSON.stringify(results.at(-1)))
+    console.log(`${results.length} of ${QUESTIONS.length}`, asked.question)
+    // After each question, so that a broken run keeps what it has.
+    const content = service
+      ? { asked: new Date().toISOString(), wokeAfterMs: wokeAfter, results }
+      : results
+    writeFileSync(file, `${JSON.stringify(content, null, 2)}\n`)
   }
-  mkdirSync('ask-test/results', { recursive: true })
-  writeFileSync(
-    `ask-test/results/${service ? 'answers' : 'passages'}.json`,
-    `${JSON.stringify(results, null, 2)}\n`,
-  )
   expect(results).toHaveLength(30)
 })

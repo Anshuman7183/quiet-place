@@ -14,8 +14,8 @@ class Limits:
         self._all_a_day = all_a_day
         self._questions: deque[tuple[float, str]] = deque()  # of the last 24 hours
 
-    def allows(self, visitor: str, now: float | None = None) -> bool:
-        """Counts the question if it is allowed."""
+    def has_room(self, visitor: str, now: float | None = None) -> bool:
+        """Whether one more is allowed. Counts nothing."""
         now = time.monotonic() if now is None else now
         while self._questions and now - self._questions[0][0] >= DAY:
             self._questions.popleft()
@@ -25,7 +25,12 @@ class Limits:
         lately = sum(
             who == visitor and now - at < MINUTE for at, who in self._questions
         )
-        if counts[visitor] >= self._a_day or lately >= self._a_minute:
+        return counts[visitor] < self._a_day and lately < self._a_minute
+
+    def allows(self, visitor: str, now: float | None = None) -> bool:
+        """Counts the question if it is allowed."""
+        now = time.monotonic() if now is None else now
+        if not self.has_room(visitor, now):
             return False
         self._questions.append((now, visitor))
         return True

@@ -21,7 +21,7 @@ These are pictures of the live site from 31 December 2026.
 - **Read on the site:** books from Project Gutenberg in our own reader, with chapters, four kinds of light, text settings and a place that is remembered. Scans open in the Internet Archive's own reader
 - **Drawn covers** for every book, made from its title and genre. No image files are stored
 - **Walk through time:** see which writers were alive in the same year
-- **Ask this book:** an answer from the pages you have read, with quotes that our own code has checked word for word. It never sends later pages to the AI
+- **Ask this book:** shows the passages that have the words of your question, up to the page you have reached. Adults with an access code from the owner also get an answer from an AI, with quotes that our own code has checked word for word
 - **My shelf** and "Continue reading", saved only in the visitor's browser
 - **37 subject genres**, a page for each writer and language, similar books, several editions on one card, and "Surprise me"
 - **Buy a copy:** links to Indian shops, and a price from Google Books when somebody asks for it. We earn nothing from it
@@ -35,11 +35,11 @@ flowchart LR
     web -- "one book, after Read" --> mirror[Project Gutenberg's<br/>mirror]
     reader -- "scans, in a frame" --> archive[Internet Archive]
     pipeline[Pipeline<br/>Python in GitHub Actions] -- "every Monday" --> db
-    reader -- "a question" --> ai[AI service<br/>FastAPI on Render]
+    reader -- "a question, only<br/>with an access code" --> ai[AI service<br/>FastAPI on Render]
     ai -- "passages" --> gemini[Gemini,<br/>free plan]
 ```
 
-The website doesn't need the AI service. When it sleeps, reading goes on, and "Ask" shows the best passages alone.
+The website doesn't need the AI service. "Ask" finds the best passages in the browser, for everybody. Only an answer in words needs the service, and an access code.
 
 ## Why these tools
 
@@ -66,7 +66,7 @@ Everything runs on free plans. The reasons for each big decision are in [DECISIO
 | Scans that opened and turned pages        | 20 of 20                                                                                                       | In Chrome, in 8 to 25 seconds, because the Archive is slow                                |
 | Lighthouse, phone: home, Browse, a book   | 97, 91, 99; accessibility 100                                                                                  | Middle of 5 runs on a GitHub computer against the live site, 31 December 2026             |
 | Books with a price in rupees              | 13 of 20                                                                                                       | 18 well-known books and 2 scans, asked through the live site, 31 December 2026            |
-| Automatic tests                           | 202 + 177 for the website, 291 for the pipeline, 32 for the AI service, and browser tests on desktop and phone | On every pull request                                                                     |
+| Automatic tests                           | 204 + 177 for the website, 291 for the pipeline, 48 for the AI service, and browser tests on desktop and phone | On every pull request                                                                     |
 
 ## Run it
 
@@ -114,7 +114,7 @@ GitHub Actions runs these on every pull request and on `main`. It also runs the 
 - Our own reader opens a book only if its writers, translators and editors died long enough ago. The others keep their link to Project Gutenberg
 - Scans always start at their first page and load slowly. Hindi books are only here as scans
 - Genres come from rules, so some are wrong. Most summaries were written by a computer at Project Gutenberg, and the site says so
-- "Ask" works only in our own reader, looks for the words of the question, and its answers can be wrong. It is not offered in the European Economic Area, Switzerland and the UK, because of Google's rules for its free plan
+- "Ask" works only in our own reader and looks for the words of the question. Answers from the AI can be wrong, and they need an access code. The reason: Google doesn't allow its free plan on sites that people under 18 are likely to use, and a public library is such a site. So the owner gives the code to adults only. Without it nothing you type leaves your browser. In the European Economic Area, Switzerland and the UK there are no AI answers at all, because Google asks for a paid plan there
 - The shelf and the reading places live in one browser and don't move to another device
 
 ## Future improvements

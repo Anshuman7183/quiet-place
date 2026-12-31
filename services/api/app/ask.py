@@ -5,7 +5,7 @@ import logging
 from typing import Annotated, Literal
 
 import httpx2
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, SecretStr, StringConstraints
 
 from app.books import BookNotThere, Books
 from app.gemini import ModelBusy, ModelFailed, Quote, ask_gemini
@@ -20,7 +20,12 @@ MOST_BLOCKS = 40  # in one passage
 Number = Annotated[int, Field(ge=0, le=10_000_000)]
 
 
+# Secret, so that it can't get into a log by accident.
+Code = Annotated[SecretStr, Field(max_length=200)]
+
+
 class Question(BaseModel):
+    code: Code = SecretStr("")
     book: Annotated[int, Field(ge=1, le=999_999_999)]
     question: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)

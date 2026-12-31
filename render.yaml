@@ -15,8 +15,11 @@ services:
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY
         sync: false
-      # Gemini, free plan. Without it, readers get the best passages only.
+      # Gemini, free plan. Without one of these two, nobody gets the AI.
       - key: GEMINI_API_KEY
+        sync: false
+      # The code that the owner gives to adults.
+      - key: ASK_ACCESS_CODE
         sync: false
       # The only site that may call this service from a browser.
       - key: ALLOWED_ORIGINS

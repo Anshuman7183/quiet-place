@@ -8,9 +8,10 @@ On the branch `ask-the-book`, [pull request 12](https://github.com/Anshuman7183/
 
 - [x] Passages, the panel in the reader, the service, checked quotes, limits, all with tests and a fake model
 - [x] 15 questions with a known proof in the book: it is among the passages for 14
-- [ ] The 30 questions with the real model: `pnpm --filter web ask-test`. The service on Render must run this branch first
-- [ ] The owner decides about Google's rules for age and purpose, see [LIMITS](LIMITS.md)
-- [ ] The owner says "merge"
+- [x] The owner decided about Google's rules: AI answers only for adults with an access code, see [LIMITS](LIMITS.md)
+- [x] The access code: in the service, in the panel, with tests
+- [ ] `ASK_ACCESS_CODE` in Render's settings, set by the owner
+- [ ] The 30 questions with the real model, see [ask-test](../apps/web/ask-test/README.md), and the true numbers in README
 
 ## Finished
 
