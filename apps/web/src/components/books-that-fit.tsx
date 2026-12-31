@@ -34,7 +34,7 @@ export function BooksThatFit(props: { words: string; shown: number[] }) {
 
   if (state === 'gone') return null
   return (
-    <section aria-labelledby="books-that-fit" className="mt-14">
+    <section aria-labelledby="books-that-fit" className="mt-10">
       <h2 id="books-that-fit" className="font-read text-2xl font-light">
         Books that fit your description
       </h2>
