@@ -1,10 +1,10 @@
 """40 descriptions of known books, without a word of the title.
 
 Each has the last name of the writer and a pattern for the title, so every edition and
-translation of the right book counts.
+translation of the right book counts. They were written before the first measurement.
 """
 
-DESCRIPTIONS = [
+DESCRIPTIONS: list[tuple[str, str, str]] = [
     ("A young scientist builds a living being from dead bodies and is horrified by it", "shelley", "frankenstein"),
     ("A count from Transylvania drinks blood and travels to England", "stoker", "dracula"),
     ("A captain hunts the white animal that bit off his leg", "melville", "moby"),

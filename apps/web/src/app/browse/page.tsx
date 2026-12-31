@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 import { BookCard, type ListedBook } from '@/components/book-card'
 import { Browse } from '@/components/browse'
+import { BooksThatFit } from '@/components/books-that-fit'
 import { BooksOnShelf } from '@/components/shelf'
 import { FindInShops } from '@/components/shops'
 import { StillLooking } from '@/components/still-looking'
@@ -49,6 +50,13 @@ async function Results(props: {
         languageNames={Object.fromEntries(languages)}
       >
         <Books search={search} answer={answer} />
+        {isDescription(search) && (
+          <BooksThatFit
+            key={search.query}
+            words={search.query}
+            shown={answer.books.map(({ id }) => id)}
+          />
+        )}
       </Browse>
     </>
   )
@@ -172,6 +180,12 @@ function NothingFound({ search }: { search: Search }) {
     </section>
   )
 }
+
+/** One or two words are a title or a name, and the normal search knows those best. */
+const isDescription = (search: Search) =>
+  search.query.split(/\s+/).length >= 3 &&
+  search.page === 1 &&
+  !hasFilters(search)
 
 const onlyWords = ({ query }: Search) => browseLink(parseSearch({}), { query })
 const hasFilters = (search: Search) =>

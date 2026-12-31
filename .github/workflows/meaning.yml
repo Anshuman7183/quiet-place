@@ -1,104 +1,63 @@
 name: Meaning
 
-# Compares models for "search by meaning". It only reads the live database, once.
+# Makes the vectors for "Books that fit your description" and tests them with 40
+# descriptions. It only reads the database. On main the file goes to the release
+# "book-vectors", where the AI service takes it from. New books get in with the next run.
 on:
-  push:
-    branches: [search-by-meaning]
-    paths: ['pipeline/meaning/**', '.github/workflows/meaning.yml']
+  schedule:
+    - cron: '0 7 2 * *' # once a month is enough, because few books are new
+  workflow_dispatch:
+  # On a branch, the label "make vectors" starts it, and nothing is published.
+  pull_request:
+    types: [labeled]
 
 permissions:
-  contents: read
-  actions: read # the files of the first job
+  contents: write # for the file in the release
+
+concurrency: meaning
 
 jobs:
-  # Only when asked, so that the live database is not read for every small change.
-  copy:
-    if: contains(github.event.head_commit.message, '[copy]')
+  vectors:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'make vectors'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    services:
-      postgres:
-        image: pgvector/pgvector:0.8.7-pg17
-        env:
-          POSTGRES_HOST_AUTH_METHOD: trust
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd pg_isready --health-interval 2s
-          --health-timeout 5s --health-retries 15
-    env:
-      PGHOST: localhost
-      PGUSER: postgres
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Copy the live catalogue into a throwaway database
-        env:
-          LIVE_DB_URL: ${{ secrets.PIPELINE_DB_URL }}
-        run: |
-          bash supabase/checks/prepare.sh
-          bash supabase/checks/copy_live.sh
-          psql --quiet --command "vacuum analyze" --file supabase/checks/sizes.sql
-      - name: Ask the search of today, and save the books
-        run: |
-          cd pipeline/meaning
-          python3 - <<'PY'
-          import json, subprocess
-          from descriptions import DESCRIPTIONS
-          def psql(query, **words):
-              names = [part for k, v in words.items() for part in ("--set", f"{k}={v}")]
-              return subprocess.run(["psql", "-X", "-At", *names], input=query, capture_output=True, text=True, check=True).stdout
-          found = []
-          for words, *_ in DESCRIPTIONS:
-              answer = json.loads(psql("select public.search_books(query => :'words');", words=words))
-              found.append([book["id"] for book in answer["books"]])
-          json.dump(found, open("keyword.json", "w"))
-          print([len(f) for f in found])
-          PY
-          psql -X --quiet --command "\copy (select b.id, b.title, coalesce((select string_agg(p.name, ', ') from public.book_people bp join public.people p on p.id = bp.person_id where bp.book_id = b.id), '') as writers, coalesce(b.subjects, '') as subjects, coalesce(b.summary, '') as summary from public.books b order by b.id) to 'books.csv' with (format csv, header)"
-          ls -l
-      - name: Room for the vectors in the database
-        run: |
-          psql -X <<'SQL'
-          select pg_size_pretty(pg_database_size(current_database())) as database_now;
-          create table all_books as select id, repeat('01', 128)::bit(256) as meaning from public.books;
-          alter table all_books add primary key (id);
-          create table all_384 as select id, repeat('01', 192)::bit(384) as meaning from public.books;
-          alter table all_384 add primary key (id);
-          create table with_summary as select id, repeat('01', 192)::bit(384) as meaning from public.books where summary is not null;
-          alter table with_summary add primary key (id);
-          select t, pg_size_pretty(pg_total_relation_size(t::regclass)) from unnest(array['all_books','all_384','with_summary']) t;
-          SQL
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: books
-          path: |
-            pipeline/meaning/books.csv
-            pipeline/meaning/keyword.json
-          retention-days: 2
-
-  model:
-    needs: copy
-    if: always() && needs.copy.result != 'failure'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        model: [potion, potion-many, minilm, e5]
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/api
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: 0.14.0
-      - name: Take the newest copy of the books
+          enable-cache: true
+      - name: Read the books, and ask the normal search the 40 descriptions
+        env:
+          LIVE_DB_URL: ${{ secrets.PIPELINE_DB_URL }}
+          PGOPTIONS: -c default_transaction_read_only=on
         run: |
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=books" \
-            --jq '[.artifacts[] | select(.expired | not)] | max_by(.created_at) | .workflow_run.id')
-          gh run download "$run" --name books --dir pipeline/meaning
+          psql "$LIVE_DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --csv --file books.sql > books.csv
+          uv run --locked python -m meaning_test.ask_by_words
+      # The same two files as in the Docker image.
+      - name: Take the model out of the Docker image
+        run: |
+          docker build --quiet --tag quiet-place-api .
+          docker create --name api quiet-place-api
+          docker cp api:/srv/model model
+      - run: uv run --locked python -m app.make_vectors
+      - run: uv run --locked python -m meaning_test.run
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vectors
+          path: |
+            services/api/vectors.npz
+            services/api/meaning_test/results.json
+          retention-days: 7
+      - name: Publish the file for the AI service
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
-      - name: Make the vectors and look for the 40 books
-        working-directory: pipeline/meaning
         run: |
-          python="uv run --no-project --with numpy --with onnxruntime --with tokenizers~=0.22 --with huggingface-hub --with model2vec python"
-          $python measure.py embed ${{ matrix.model }}
-          $python measure.py ask ${{ matrix.model }}
+          gh release view book-vectors > /dev/null || gh release create book-vectors \
+            --prerelease --title "Vectors for the search by meaning" \
+            --notes "Made by the workflow \"Meaning\" for the AI service. Not a version of the site."
+          gh release upload book-vectors vectors.npz --clobber
