@@ -275,7 +275,7 @@ The catalogues write "1661?" or "ca. 1340". `years_are_guess` keeps that. These 
 
 ## Six small tables are packed after each load
 
-`common_words`, `book_kinds`, `writers`, `editions`, `most_read_books` and `most_read_by_kind` are filled anew every week, and Postgres keeps the room of the old rows. The pipeline runs `vacuum full` on them after each load, which gives about 12 MB back. The free database has 500 MB, and we stop at 400.
+`common_words`, `book_kinds`, `writers`, `editions`, `most_read_books` and `most_read_by_kind` are filled anew every week, and Postgres keeps the room of the old rows. The pipeline runs `vacuum full` on them after each load, which gives about 12 MB back. The free database has 500 MB, and we stop at 450.
 
 ## When the writer lived
 
