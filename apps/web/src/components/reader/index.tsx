@@ -44,6 +44,7 @@ export function Reader({ id, title, language, original }: Props) {
   const [panel, setPanel] = useState<'chapters' | 'settings' | null>(null)
   const [isReading, setIsReading] = useState(false)
   const text = useRef<HTMLDivElement>(null)
+  const lastTop = useRef(0) // where the page was, to see which way it scrolls
   const look = useLook()
 
   useEffect(() => {
@@ -90,6 +91,7 @@ export function Reader({ id, title, language, original }: Props) {
     if (!target || !part) return
     if (goal === part.first) scrollTo({ top: 0, behavior: 'instant' })
     else target.scrollIntoView({ block: 'start', behavior: 'instant' })
+    lastTop.current = scrollY // this jump was not somebody reading on
     if (wanted?.focus) {
       target.tabIndex = -1
       target.focus({ preventScroll: true })
@@ -106,7 +108,6 @@ export function Reader({ id, title, language, original }: Props) {
 
   // While scrolling: remember the place, and let the bars fade on the way down.
   useEffect(() => {
-    let before = scrollY
     let timer: ReturnType<typeof setTimeout> | undefined
     function measure() {
       timer = undefined
@@ -119,10 +120,10 @@ export function Reader({ id, title, language, original }: Props) {
       if (first) setBlock(Number(first.dataset.n))
     }
     function onScroll() {
-      const moved = scrollY - before
+      const moved = scrollY - lastTop.current
       if (Math.abs(moved) > 8) {
         setIsReading(moved > 0 && scrollY > 80)
-        before = scrollY
+        lastTop.current = scrollY
       }
       timer ??= setTimeout(measure, 200)
     }
@@ -181,7 +182,7 @@ export function Reader({ id, title, language, original }: Props) {
     <div
       data-reader
       data-theme={look.theme ?? 'site'}
-      className={`${styles.reader} ${isReading ? styles.isReading : ''}`}
+      className={`${styles.reader} ${isReading && back === null ? styles.isReading : ''}`}
       style={
         {
           '--size': `${look.size / 16}rem`,

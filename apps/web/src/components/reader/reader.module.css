@@ -122,7 +122,7 @@
 .text :global([data-n]) {
   margin: 0 0 0.85em;
   white-space: pre-line;
-  scroll-margin-top: 84px;
+  scroll-margin-top: 4px; /* and the 80px of the page itself */
 }
 .text h2,
 .text h3,

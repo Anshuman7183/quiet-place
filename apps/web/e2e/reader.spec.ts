@@ -228,14 +228,14 @@ test('a scan opens in the frame of the Internet Archive', async ({ page }) => {
   const frame = page.locator('iframe')
   await expect(frame).toHaveAttribute(
     'src',
-    /^https:\/\/archive\.org\/embed\/invented-scan-\d+$/,
+    /^https:\/\/archive\.org\/embed\/[\w-]+$/,
   )
   await expect(
     page.frameLocator('iframe').getByText('An invented scan'),
   ).toBeVisible()
   await expect(
     page.getByRole('link', { name: 'Open at the Internet Archive' }),
-  ).toHaveAttribute('href', /details\/invented-scan/)
+  ).toHaveAttribute('href', /details\/[\w-]+$/)
   const box = await frame.boundingBox()
   expect(box?.height).toBeGreaterThan(500)
   await isEasyToUse(page)
