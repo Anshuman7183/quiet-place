@@ -18,6 +18,7 @@ These are pictures of the live site from 31 December 2026.
 ## What it can do
 
 - **Search** titles, writers and subjects, with spelling help, filters and the number of books behind each filter
+- **Search by meaning:** describe a book, and books whose summaries fit come below the normal results
 - **Read on the site:** books from Project Gutenberg in our own reader, with chapters, four kinds of light, text settings and a place that is remembered. Scans open in the Internet Archive's own reader
 - **Drawn covers** for every book, made from its title and genre. No image files are stored
 - **Walk through time:** see which writers were alive in the same year
@@ -34,11 +35,12 @@ flowchart LR
     web -- "one book, after Read" --> mirror[Project Gutenberg's<br/>mirror]
     reader -- "scans, in a frame" --> archive[Internet Archive]
     pipeline[Pipeline<br/>Python in GitHub Actions] -- "every Monday" --> db
-    reader -.-> ai[AI service<br/>FastAPI on Render]
+    reader -. "a description" .-> ai[AI service<br/>FastAPI on Render]
+    pipeline -- "numbers for each summary,<br/>every month" --> ai
     ai --> db
 ```
 
-The website doesn't need the AI service. That service is small today: it only reports whether it can reach the database.
+The website doesn't need the AI service. If it sleeps, only the search by meaning is missing.
 
 ## Why these tools
 
@@ -48,24 +50,25 @@ The website doesn't need the AI service. That service is small today: it only re
 | Look       | Tailwind CSS 4 and CSS modules           | Colours and sizes are defined once, for three kinds of light                                  |
 | Database   | Supabase Postgres                        | Its own full-text search is enough, so there is no search service to run                      |
 | Catalogue  | Python, run by GitHub Actions            | Good at large files, and a heavy job never slows the website                                  |
-| AI service | FastAPI on Render                        | Python for later AI features, apart from the website, so the site works while it sleeps       |
+| AI service | FastAPI on Render                        | Python for the language model, apart from the website, so the site works while it sleeps      |
 | Checks     | Vitest, Playwright, axe, pytest, pyright | The whole path is tested, also in a real browser against a real database with invented books  |
 
 Everything runs on free plans. The reasons for each big decision are in [DECISIONS.md](docs/DECISIONS.md).
 
 ## Numbers
 
-| What                                      | Result                                                                                                         | How it was measured                                                                       |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Books                                     | 229,708                                                                                                        | Counted in the live database on 30 December 2026                                          |
-| Of them, books our own reader may open    | 55,455                                                                                                         | The same count. 151,165 are scans, and the rest only have a link                          |
-| Size of the database                      | about 380 MB of 500                                                                                            | The same day                                                                              |
-| Real books that opened in our reader      | 40 of 40                                                                                                       | In Chrome on a PC, 31 December 2026. The first words came after 1.9 seconds in the middle |
-| Books with a reader page on the live site | 9 of 9, first words after 1.6 to 4.1 s; about 1 s from the cache                                               | In Chrome, desktop and phone sizes, 31 December 2026                                      |
-| Scans that opened and turned pages        | 20 of 20                                                                                                       | In Chrome, in 8 to 25 seconds, because the Archive is slow                                |
-| Lighthouse, phone: home, Browse, a book   | 97, 91, 99; accessibility 100                                                                                  | Middle of 5 runs on a GitHub computer against the live site, 31 December 2026             |
-| Books with a price in rupees              | 13 of 20                                                                                                       | 18 well-known books and 2 scans, asked through the live site, 31 December 2026            |
-| Automatic tests                           | 195 + 177 for the website, 291 for the pipeline, 10 for the AI service, and browser tests on desktop and phone | On every pull request                                                                     |
+| What                                         | Result                                                                                                         | How it was measured                                                                                                    |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Books                                        | 229,708                                                                                                        | Counted in the live database on 30 December 2026                                                                       |
+| Of them, books our own reader may open       | 55,455                                                                                                         | The same count. 151,165 are scans, and the rest only have a link                                                       |
+| Size of the database                         | about 380 MB of 500                                                                                            | The same day                                                                                                           |
+| Real books that opened in our reader         | 40 of 40                                                                                                       | In Chrome on a PC, 31 December 2026. The first words came after 1.9 seconds in the middle                              |
+| Books with a reader page on the live site    | 9 of 9, first words after 1.6 to 4.1 s; about 1 s from the cache                                               | In Chrome, desktop and phone sizes, 31 December 2026                                                                   |
+| Scans that opened and turned pages           | 20 of 20                                                                                                       | In Chrome, in 8 to 25 seconds, because the Archive is slow                                                             |
+| Lighthouse, phone: home, Browse, a book      | 97, 91, 99; accessibility 100                                                                                  | Middle of 5 runs on a GitHub computer against the live site, 31 December 2026                                          |
+| Books with a price in rupees                 | 13 of 20                                                                                                       | 18 well-known books and 2 scans, asked through the live site, 31 December 2026                                         |
+| Right book in the first 10 for a description | 25 of 40; the normal search 0 of 40                                                                            | 40 [descriptions of known books](services/api/meaning_test/results.json) without a word of the title, 31 December 2026 |
+| Automatic tests                              | 195 + 177 for the website, 291 for the pipeline, 19 for the AI service, and browser tests on desktop and phone | On every pull request                                                                                                  |
 
 ## Run it
 
@@ -84,7 +87,7 @@ AI service, at http://localhost:8000:
 cd services/api
 $env:SUPABASE_URL = "https://your-project-ref.supabase.co"
 $env:SUPABASE_PUBLISHABLE_KEY = "sb_publishable_your_key"
-uv run uvicorn app.main:create_app --factory --port 8000
+uv run uvicorn app.main:create_app --factory --port 8000 --no-access-log
 ```
 
 Catalogue pipeline. This downloads about 150 MB from Project Gutenberg, at most once a week, and changes no database:
@@ -108,7 +111,7 @@ GitHub Actions runs these on every pull request and on `main`. It also runs the 
 
 ## Known limits
 
-- The search looks for words, not for meaning. The first broad search after a quiet time, such as "history", can take some seconds
+- The normal search needs every word to match. The search by meaning is for descriptions of three words or more in English, knows only the 82,000 books with a summary, and misses more than a third of the books in our test. The first broad search after a quiet time, such as "history", can take some seconds
 - The free database can stop answering for a moment. The site then offers "Try again"
 - Our own reader opens a book only if its writers, translators and editors died long enough ago. The others keep their link to Project Gutenberg
 - Scans always start at their first page and load slowly. Hindi books are only here as scans

@@ -15,6 +15,28 @@
 | Reading on the site: our own reader and the reader of the Internet Archive           | [10](https://github.com/Anshuman7183/quiet-place/pull/10)                                                                                                                 |
 | Every page checked, README, daily checks on Vercel, this file                        | [11](https://github.com/Anshuman7183/quiet-place/pull/11)                                                                                                                 |
 
+## Search by meaning, [pull request 13](https://github.com/Anshuman7183/quiet-place/pull/13)
+
+Built and tested. It goes live when the owner says "merge". Then three things are left:
+
+1. Run the workflow "Meaning" on `main` once. It makes the release `book-vectors`, and without that file the part stays hidden
+2. Wait until Render has the new version, and search the live site for "a boy finds a map and sails away with pirates"
+3. Write into this file that it is live
+
+40 descriptions of known books, without a word of the title. "In the first 10" is the number that counts. The first four rows compare books with a summary only:
+
+| Way                                      | In the first 10 | Memory for a question |
+| ---------------------------------------- | --------------- | --------------------- |
+| potion-base-8M, chosen                   | 25              | 218 MB                |
+| multilingual-e5-small                    | 22              | 628 MB, too much      |
+| all-MiniLM-L6-v2                         | 20              | 259 MB                |
+| potion-multilingual-128M                 | 13              | 2,466 MB, too much    |
+| The chosen one with all books            | 20              |                       |
+| The chosen one with short binary numbers | 15              |                       |
+| The normal search                        | 0               |                       |
+
+The memory was measured with the numbers of all 229,708 books, so the real service needs less. Room in the database, had we used it: 9.5 MB for the books with a summary, 22 to 25 MB for all.
+
 ## Checked on the live site on 31 December 2026
 
 - 9 of 9 books that pass the copyright rule opened, the first words after 1.6 to 4.1 seconds. The second time all came from Vercel's cache, after about 1 second. Books that don't pass have only their link, and the server refuses their text too
@@ -37,11 +59,12 @@ For about a minute that afternoon the free database did not answer, and Browse, 
 | Job               | Where          | When                                         | If it stops                                       |
 | ----------------- | -------------- | -------------------------------------------- | ------------------------------------------------- |
 | Catalogue         | GitHub Actions | Mondays                                      | No new books and old reader numbers. Nothing else |
+| Meaning           | GitHub Actions | On the 2nd of each month                     | New books are missing in the search by meaning    |
 | Health check      | GitHub Actions | Four times a day                             | Nobody is warned                                  |
 | Daily checks      | Vercel         | Four times a day, within 1, 7, 13 and 19 UTC | Supabase may pause after a quiet week             |
 | Keep search awake | The database   | Every minute                                 | The first search after a quiet time is slow       |
 
-GitHub stops its two after 60 days without a change in the repo. The first weekly run that knows the genre "Adult" is on 4 January 2027.
+GitHub stops its three after 60 days without a change in the repo. The first weekly run that knows the genre "Adult" is on 4 January 2027.
 
 ## Known limits
 

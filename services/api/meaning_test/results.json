@@ -1,0 +1,293 @@
+{
+  "books": 81916,
+  "right book in the first 10": {
+    "keywords": 0,
+    "meaning": 25,
+    "both": 25
+  },
+  "ms for one question": 14.4,
+  "MB of memory": 305,
+  "place 999": "not among the first 40",
+  "descriptions": [
+    {
+      "description": "A young scientist builds a living being from dead bodies and is horrified by it",
+      "right_books": 4,
+      "keywords": 999,
+      "meaning": 8,
+      "both": 8
+    },
+    {
+      "description": "A count from Transylvania drinks blood and travels to England",
+      "right_books": 2,
+      "keywords": 999,
+      "meaning": 6,
+      "both": 6
+    },
+    {
+      "description": "A captain hunts the white animal that bit off his leg",
+      "right_books": 1,
+      "keywords": 999,
+      "meaning": 32,
+      "both": 32
+    },
+    {
+      "description": "One of five sisters slowly changes her mind about a rich and haughty man",
+      "right_books": 3,
+      "keywords": 999,
+      "meaning": 999,
+      "both": 999
+    },
+    {
+      "description": "A girl falls down a rabbit hole and meets a mad hatter and an angry queen",
+      "right_books": 11,
+      "keywords": 999,
+      "meaning": 6,
+      "both": 6
+    },
+    {
+      "description": "A doctor drinks a potion that turns him into his evil other self",
+      "right_books": 4,
+      "keywords": 999,
+      "meaning": 3,
+      "both": 3
+    },
+    {
+      "description": "A boy finds a map and sails away with pirates and their one-legged cook",
+      "right_books": 1,
+      "keywords": 999,
+      "meaning": 1,
+      "both": 1
+    },
+    {
+      "description": "An inventor travels to the far future and meets the Eloi and the Morlocks",
+      "right_books": 1,
+      "keywords": 999,
+      "meaning": 3,
+      "both": 3
+    },
+    {
+      "description": "Martians land in England and attack with heat rays",
+      "right_books": 1,
+      "keywords": 999,
+      "meaning": 9,
+      "both": 9
+    },
+    {
+      "description": "A scientist makes himself impossible to see and slowly goes mad",
+      "right_books": 2,
+      "keywords": 999,
+      "meaning": 24,
+      "both": 24
+    },
+    {
+      "description": "A handsome young man stays beautiful while his portrait grows old and ugly",
+      "right_books": 5,
+      "keywords": 999,
+      "meaning": 1,
+      "both": 1
+    },
+    {
+      "description": "A poor student in Saint Petersburg murders an old pawnbroker and suffers from guilt",
+      "right_books": 2,
+      "keywords": 999,
+      "meaning": 7,
+      "both": 7
+    },
+    {
+      "description": "A travelling salesman wakes up one morning as a giant insect",
+      "right_books": 2,
+      "keywords": 999,
+      "meaning": 999,
+      "both": 999
+    },
+    {
+      "description": "A miser is visited by three ghosts and becomes kind",
+      "right_books": 5,
+      "keywords": 999,
+      "meaning": 14,
+      "both": 14
+    },
+    {
+      "description": "Love and sacrifice in London and Paris during the French Revolution",
+      "right_books": 1,
+      "keywords": 999,
+      "meaning": 18,
+      "both": 18
+    },
+    {
+      "description": "An orphan boy helps an escaped convict and later gets money from an unknown person",
+      "right_books": 1,
+      "keywords": 999,
+      "meaning": 999,
+      "both": 999
+    },
+    {
+      "description": "An orphan asks for more food and falls in with a gang of child thieves in London",
+      "right_books": 7,
+      "keywords": 999,
+      "meaning": 1,
+      "both": 1
+    },
+    {
+      "description": "A governess falls in love with her employer, who hides his mad wife in the attic",
+      "right_books": 3,
+      "keywords": 999,
+      "meaning": 999,
+      "both": 999
+    },
+    {
+      "description": "The violent love of Heathcliff and Catherine on the Yorkshire moors",
+      "right_books": 1,
+      "keywords": 999,
+      "meaning": 2,
+      "both": 2
+    },
+    {
+      "description": "A boy and a runaway slave float down the Mississippi on a raft",
+      "right_books": 14,
+      "keywords": 999,
+      "meaning": 27,
+      "both": 27
+    },
+    {
+      "description": "A detective in Baker Street solves puzzling cases with his friend Watson",
+      "right_books": 14,
+      "keywords": 999,
+      "meaning": 1,
+      "both": 1
+    },
+    {
+      "description": "A family curse and a huge glowing dog on the moor",
+      "right_books": 1,
+      "keywords": 999,
+      "meaning": 8,
+      "both": 8
+    },
+    {
+      "description": "An Englishman bets that he can circle the globe with his servant Passepartout",
+      "right_books": 4,
+      "keywords": 999,
+      "meaning": 1,
+      "both": 1
+    },
+    {
+      "description": "Captain Nemo explores the ocean in his submarine Nautilus",
+      "right_books": 6,
+      "keywords": 999,
+      "meaning": 1,
+      "both": 1
+    },
+    {
+      "description": "A professor climbs down a volcano in Iceland and finds a hidden sea",
+      "right_books": 2,
+      "keywords": 999,
+      "meaning": 4,
+      "both": 4
+    },
+    {
+      "description": "A sailor is wrongly imprisoned, escapes, finds a fortune and takes revenge",
+      "right_books": 9,
+      "keywords": 999,
+      "meaning": 40,
+      "both": 40
+    },
+    {
+      "description": "D'Artagnan makes friends with Athos, Porthos and Aramis",
+      "right_books": 4,
+      "keywords": 999,
+      "meaning": 4,
+      "both": 4
+    },
+    {
+      "description": "A man who stole bread is hunted by a police inspector for many years",
+      "right_books": 13,
+      "keywords": 999,
+      "meaning": 999,
+      "both": 999
+    },
+    {
+      "description": "A deaf bell ringer in a Paris cathedral loves a gypsy dancer",
+      "right_books": 5,
+      "keywords": 999,
+      "meaning": 1,
+      "both": 1
+    },
+    {
+      "description": "Russian noble families live through the invasion of Napoleon",
+      "right_books": 4,
+      "keywords": 999,
+      "meaning": 999,
+      "both": 999
+    },
+    {
+      "description": "A married Russian woman leaves her husband for an officer and dies under a train",
+      "right_books": 5,
+      "keywords": 999,
+      "meaning": 33,
+      "both": 33
+    },
+    {
+      "description": "An old man has read too many tales of knights and fights against windmills",
+      "right_books": 58,
+      "keywords": 999,
+      "meaning": 999,
+      "both": 999
+    },
+    {
+      "description": "A hero needs ten years to sail home from Troy to his faithful wife",
+      "right_books": 5,
+      "keywords": 999,
+      "meaning": 1,
+      "both": 1
+    },
+    {
+      "description": "A man lives alone in a cabin beside a pond and writes about simple life",
+      "right_books": 2,
+      "keywords": 999,
+      "meaning": 15,
+      "both": 15
+    },
+    {
+      "description": "Ancient Chinese advice for generals about strategy and spies",
+      "right_books": 2,
+      "keywords": 999,
+      "meaning": 10,
+      "both": 10
+    },
+    {
+      "description": "A lonely orphan girl from India brings hidden flowers and a sick cousin back to life",
+      "right_books": 1,
+      "keywords": 999,
+      "meaning": 1,
+      "both": 1
+    },
+    {
+      "description": "A boy who never grows up takes three children to an island with pirates and fairies",
+      "right_books": 7,
+      "keywords": 999,
+      "meaning": 1,
+      "both": 1
+    },
+    {
+      "description": "A cyclone carries a girl from Kansas to a land with a scarecrow and a tin man",
+      "right_books": 4,
+      "keywords": 999,
+      "meaning": 4,
+      "both": 4
+    },
+    {
+      "description": "A pet dog is stolen and has to pull sleds in the snow of the north",
+      "right_books": 1,
+      "keywords": 999,
+      "meaning": 1,
+      "both": 1
+    },
+    {
+      "description": "Religious poems by a Bengali poet who won the Nobel Prize",
+      "right_books": 2,
+      "keywords": 999,
+      "meaning": 10,
+      "both": 10
+    }
+  ]
+}

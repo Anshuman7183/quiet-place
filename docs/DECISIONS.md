@@ -228,6 +228,13 @@ So the rows of the home, genre and language pages ask `top_books`, which counts 
 The answer is a stream: each chapter leaves as soon as it has arrived, so a book of 1,000 pages opens as fast as a short one. Vercel keeps the whole answer for a month, up to 10 MB. The alternative was one request for each chapter, but then a chapter that has left the cache would fetch the whole book again.
 A stream has already said "200" when something breaks. So the last line says that the book is complete, and without it the reader offers another try.
 
+## Search by meaning lives in the AI service, not in the database
+
+A small model gives every summary 256 numbers. Texts about the same things get similar numbers, so the service compares a description with all summaries at once. We tried four models with 40 descriptions of known books. `potion-base-8M` (MIT licence, 30 MB) found the most and was the quickest. Two of the others need more than the 512 MB that Render gives.
+Only books with a summary are in. With all books, the right one was in the first 10 less often: 20 instead of 25 of 40, because a title alone says little.
+The plan was short binary numbers in the database. They found only 15 of 40, and the room there is small: 9.5 MB with 384 bits for each summary. The service keeps the full file in its memory instead, so the database did not change.
+The workflow "Meaning" makes the file once a month and puts it into the release `book-vectors`. The words of a search go to our own service and to no AI company.
+
 ## A book is text, never HTML
 
 `clean.ts` reads the HTML of a book and writes numbered blocks of plain text with a few marks, such as "i" for italics. Whatever it doesn't know is gone, so nothing from outside can run on our page. A list of forbidden tags would have to be complete, and this one doesn't.
