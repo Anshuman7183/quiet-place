@@ -33,7 +33,7 @@ Rules read on 27 December 2026 from [offline catalogs](https://www.gutenberg.org
 | Downloads in the last 30 days            | no  | yes | `book_filters`                                                 |
 | Reading ease score                       | no  | yes | `reading_ease`. Missing for about 5%                           |
 | Summary                                  | no  | yes | Missing for about 2%. 98% are marked "automatically generated" |
-| Word count                               | no  | no  | Left empty until Stage 3                                       |
+| Word count                               | no  | no  | Left empty                                                     |
 
 **The two files disagree about uncertain years.** The CSV writes "1931?", but the RDF file writes a plain number for the same person. For 77 people that would make a guess look like a fact, so a death year counts as known only if both files give the same year without a question mark.
 
