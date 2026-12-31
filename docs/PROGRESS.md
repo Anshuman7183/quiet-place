@@ -10,7 +10,7 @@ Stages 1, 2 and 2B, the clean-up of summaries and the repair of wrong scans are 
 - [x] Our own reader for the books of Project Gutenberg that pass the copyright rule
 - [x] Four kinds of light, text settings, chapters, the place in each book, and "Continue reading"
 - [x] Unit tests for the cleaning, browser and axe tests for the reader
-- [ ] 40 real books tested
+- [x] 40 real books tested on the PC: all open, the first words after about 2 seconds, the longest (the Bible) complete after 38. No Hindi one, because Project Gutenberg has none in our catalogue
 - [ ] The owner says "merge"
 
 ## Stage 4, part 3: my shelf, surprise me, editions, shops
