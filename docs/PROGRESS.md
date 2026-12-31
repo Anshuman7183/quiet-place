@@ -17,7 +17,15 @@
 
 ## Search by meaning, [pull request 13](https://github.com/Anshuman7183/quiet-place/pull/13)
 
-Built and tested. It goes live when the owner says "merge". Then three things are left:
+**Paused by the owner on 31 December 2026.** Built and tested, not live. Finished: the service part (`services/api/app/meaning.py`), the file with the numbers (`make_vectors.py`, `books.sql`, the workflow "Meaning"), the part on the search page (`books-that-fit.tsx`, `lib/meaning.ts`), and tests for all of them. The database did not change and needs no migration. The preview can't show the new part, because Render runs `main`.
+
+To go on:
+
+1. Merge `main` into this branch. Pull request 12 changes `services/api/app/main.py` and `settings.py` too, so keep both sides
+2. Let all checks run again. Render's 512 MB must be enough for both parts together. This part alone took 305 MB in the test
+3. The owner decides about the release `book-vectors`, and says "merge"
+
+After the merge:
 
 1. Run the workflow "Meaning" on `main` once. It makes the release `book-vectors`, and without that file the part stays hidden
 2. Wait until Render has the new version, and search the live site for "a boy finds a map and sails away with pirates"
