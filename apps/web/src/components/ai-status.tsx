@@ -32,7 +32,7 @@ export function AiStatus() {
   if (!url) {
     return (
       <StatusLine name="AI service" tone="bad">
-        Not set up yet
+        Not connected
       </StatusLine>
     )
   }

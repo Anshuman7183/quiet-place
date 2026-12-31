@@ -22,6 +22,8 @@ Past a limit, the feature stops for up to 30 days, and Vercel can pause the acco
 
 Sources: [Hobby plan](https://vercel.com/docs/plans/hobby), [limits](https://vercel.com/docs/limits), [regions](https://vercel.com/docs/functions/configuring-functions/region), [terms, section 4](https://vercel.com/legal/terms)
 
+**Daily jobs (cron):** read on 31 December 2026. 100 jobs for each project. On Hobby each may run once a day, at some time within the hour. A failed run is not repeated, and a run can be missed. Each run counts as a function call. The page says nothing about an end after a quiet time. Vercel calls these jobs "a legacy feature" that "will be migrated to Schedules in the future". Source: [cron jobs](https://vercel.com/docs/cron-jobs/usage-and-pricing)
+
 ## Supabase, Free plan
 
 | Limit                       | Amount                                           |

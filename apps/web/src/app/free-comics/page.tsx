@@ -15,7 +15,7 @@ export default function FreeComics() {
   return (
     <main className="mx-auto w-full max-w-3xl px-gutter py-12">
       <Link href="/browse" className="text-soft link">
-        Catalogue
+        Browse
       </Link>
       <h1 className="mt-2 text-title">More free comics</h1>
       <p className="mt-4 max-w-[60ch] text-lg">
@@ -32,7 +32,7 @@ export default function FreeComics() {
         ))}
       </ul>
       <p className="mt-6">
-        Our own old cartoons and caricatures are in the catalogue, under{' '}
+        Our own old cartoons and caricatures are in our library, under{' '}
         <Link href="/browse?genre=comics-and-cartoons" className="link">
           Comics and Cartoons
         </Link>

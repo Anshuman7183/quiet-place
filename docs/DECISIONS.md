@@ -3,7 +3,7 @@
 ## Covers are drawn from data, not stored
 
 `describeCover` in `packages/shared` turns id, title, author and genre into plain data: colours, font, lines of text and shapes. Every choice comes from the id, so a book always has the same cover, and nothing is stored.
-The website draws this data as SVG and text, and the mobile app can do the same later. There are no image files for 229,748 books and no image service.
+The website draws this data as SVG and text. There are no image files for 229,748 books and no image service.
 The function breaks the title into lines itself, with the measured width of each letter in each font. So a unit test can prove that a title fits, without a browser.
 Chinese and Japanese titles use the font of the visitor's own system, because a web font with all their letters is several megabytes.
 
@@ -44,7 +44,7 @@ It is started by hand, after CI has run the same files on an empty Postgres and 
 ## No secrets in the web app or the AI service
 
 Both read the database through Supabase's Data API with the publishable key, which is made to be public. Row-level security limits it to reading.
-Only the pipeline will hold a key that can write. If Vercel or Render leaked every setting, nobody could change the catalogue.
+Only the pipeline has a password that can write. If Vercel or Render leaked every setting, nobody could change the catalogue.
 
 ## The browser asks the AI service directly
 
@@ -84,11 +84,20 @@ Popularity is in this table too, because it changes every week, and Postgres cop
 With Poetry chosen, the other genres still show how many books they would add. Otherwise they would all show 0. The other filters do count, so an option with 0 really leads nowhere and can be grey.
 The counts are exact and come from the same query as the books.
 
+## The database is asked from two places, so it does not pause
+
+Supabase pauses a free project after a week with too little use, and GitHub stops scheduled jobs after 60 days without a change in the repo. So Vercel asks too: four daily jobs in `vercel.json` open `/api/health`, which reads one row. The free plan allows daily jobs, at a time that is right to the hour. A run can be missed, so there are four.
+The address needs no secret, because it shows only "working" and everybody may read the catalogue.
+
+## A refused question is asked again, a slow one is not
+
+On 31 December 2026 the free database refused questions for about a minute, and pages showed an error at once. Now a question that fails within 2 seconds is asked again after half a second. After a slow failure the visitor has waited long enough and sees "Try again".
+
 ## Search inside Postgres
 
 `search_catalogue` first looks for books with every word, using Postgres full-text search. With fewer than 20 hits it looks for each word with one wrong letter (two in long words) in the table `known_words`, which holds the words of all titles and names.
 Before, similar spellings were found with trigrams, which look at pieces of words. That is why "premchand" gave Pride and Prejudice. Now an unknown word finds nothing, and the site says so.
-There is no extra search service to run or pay for. It does not understand meaning. That comes in Stage 7.
+There is no extra search service to run or pay for. It does not understand meaning.
 
 ## The most common words have their list of books ready
 
@@ -134,10 +143,10 @@ No rule finds them all: Open Library sometimes mixes two books in one record, an
 A text with an e-mail address is a message from a reader and is never shown.
 Together this removes 1,349 of 6,717 summaries. By a sample, two thirds of the ones the rule removes were right. An empty place is better than a wrong summary. The rule does not change which books are listed.
 
-## Similar books, until Stage 7
+## Similar books by plain rules
 
 `similar.ts` takes the most read books of the same genre and language, first the ones by a writer of the same time. Each book says why it is there, and no writer appears more than twice.
-Stage 7 brings real recommendations. Then only this one file changes.
+If better recommendations come, only this one file changes.
 
 ## Covers that rarely look the same
 

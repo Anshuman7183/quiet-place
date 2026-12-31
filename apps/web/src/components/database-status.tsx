@@ -16,7 +16,7 @@ export async function DatabaseStatus() {
   }
   return (
     <StatusLine name="Database" tone="bad">
-      {state === 'down' ? 'Not answering' : 'Not set up yet'}
+      {state === 'down' ? 'Not answering' : 'Not connected'}
     </StatusLine>
   )
 }
