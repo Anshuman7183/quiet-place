@@ -231,6 +231,11 @@
   margin: 12px 12px auto auto;
   border-radius: 18px;
 }
+.asking {
+  width: min(480px, 100vw);
+  height: 100dvh;
+  margin: 0 0 0 auto;
+}
 .choices {
   display: grid;
   grid-auto-columns: 1fr;

@@ -15,6 +15,9 @@ services:
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY
         sync: false
+      # Gemini, free plan. Without it, readers get the best passages only.
+      - key: GEMINI_API_KEY
+        sync: false
       # The only site that may call this service from a browser.
       - key: ALLOWED_ORIGINS
         value: https://quiet-place-eight.vercel.app

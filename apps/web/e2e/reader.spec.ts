@@ -242,3 +242,132 @@ test('a scan opens in the frame of the Internet Archive', async ({ page }) => {
   await page.getByRole('link', { name: /^Back to the page of/ }).click()
   await expect(page).toHaveURL(/\/book\/\d+$/)
 })
+
+const QUOTE = 'Two, paragraph 3. These words were invented for a test.'
+type Asked = {
+  question: string
+  passages: number[][]
+  read_until: number | null
+}
+
+/** The assistant is invented too. No test asks Google. */
+async function withAssistant(page: Page, answer: unknown, isAwake = true) {
+  const asked: Asked[] = []
+  await page.route('**/health', (route) =>
+    route.fulfill({
+      status: isAwake ? 200 : 502,
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: {},
+    }),
+  )
+  await page.route('**/ask', (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': '*',
+    }
+    if (route.request().method() === 'OPTIONS')
+      return route.fulfill({ status: 204, headers })
+    asked.push(route.request().postDataJSON() as Asked)
+    return route.fulfill({ headers, json: answer })
+  })
+  return asked
+}
+async function ask(page: Page, question: string) {
+  await page.getByRole('button', { name: 'Ask', exact: true }).first().click()
+  await page.getByLabel('Your question').fill(question)
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Ask', exact: true })
+    .click()
+}
+
+test('a question gets an answer, and its quote leads to the place', async ({
+  page,
+}) => {
+  await withText(page)
+  const asked = await withAssistant(page, {
+    status: 'answer',
+    answer: 'They were invented.',
+    quotes: [{ block: 23, text: QUOTE }],
+  })
+  await page.goto(`${BOOK}/read`)
+  await page.getByRole('button', { name: 'Next chapter: Two' }).click()
+  await page.locator('[data-n="30"]').evaluate((e) => e.scrollIntoView())
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('places')))
+    .toContain('"block":30')
+  await page.locator('[data-n="30"]').click() // brings the bars back
+  await ask(page, 'Which paragraph was invented?')
+  const panel = page.getByRole('dialog', { name: 'Ask this book' })
+  await expect(panel.getByRole('status')).toHaveText('They were invented.')
+  await isEasyToUse(page)
+
+  // Nothing after the place of the reader is sent, and no words of the book.
+  expect(asked[0]?.read_until).toBe(30)
+  expect(Math.max(...(asked[0]?.passages.flat() ?? []))).toBeLessThanOrEqual(30)
+  expect(JSON.stringify(asked[0])).not.toContain('These words')
+
+  await panel.getByRole('button', { name: /Go to this place/ }).click()
+  await expect(page.locator('[data-n="23"]')).toBeFocused()
+  await page.getByRole('button', { name: 'Back to where you were' }).click()
+  await expect(page.locator('[data-n="30"]')).toBeFocused()
+})
+
+test('the whole book is searched only if the reader wants it', async ({
+  page,
+}) => {
+  await withText(page)
+  const asked = await withAssistant(page, {
+    status: 'not_in_book',
+    answer: '',
+    quotes: [],
+  })
+  await page.goto(`${BOOK}/read`)
+  await expect(heading(page, 'One')).toBeVisible()
+  await ask(page, 'What is in chapter Three?')
+  const status = page.getByRole('dialog').getByRole('status')
+  await expect(status).toHaveText(
+    'The book doesn’t say, as far as you have read.',
+  )
+  expect(asked).toEqual([])
+  await page.getByLabel(/Search the whole book/).check()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(status).toHaveText('The book doesn’t say.')
+  expect(asked[0]?.read_until).toBeNull()
+})
+
+test('while the assistant sleeps, the best passages are there', async ({
+  page,
+}) => {
+  await withText(page)
+  await withAssistant(page, null, false)
+  await page.goto(`${BOOK}/read`)
+  await page.getByRole('button', { name: 'Next chapter: Two' }).click()
+  await expect(heading(page, 'Two')).toBeFocused()
+  await ask(page, 'Which paragraph was invented?')
+  const panel = page.getByRole('dialog')
+  await expect(panel.getByRole('status')).toHaveText(
+    'Waking the assistant, this can take a minute…',
+  )
+  await expect(
+    panel.getByRole('button', { name: /Go to this place/ }).first(),
+  ).toBeVisible()
+  await isEasyToUse(page)
+  await page.keyboard.press('Escape')
+  await expect(heading(page, 'Two')).toBeVisible()
+})
+
+test('a limit that is reached leaves the passages', async ({ page }) => {
+  await withText(page)
+  await withAssistant(page, { status: 'limit', answer: '', quotes: [] })
+  await page.goto(`${BOOK}/read`)
+  await page.getByRole('button', { name: 'Next chapter: Two' }).click()
+  await expect(heading(page, 'Two')).toBeFocused()
+  await ask(page, 'Which paragraph was invented?')
+  const panel = page.getByRole('dialog')
+  await expect(panel.getByRole('status')).toContainText('free limit')
+  await expect(
+    panel.getByRole('button', { name: /Go to this place/ }).first(),
+  ).toBeVisible()
+})
