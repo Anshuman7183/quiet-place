@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { useAccessCode, writeAccessCode } from '@/lib/access-code'
 import { checkCode, type NoAnswer } from '@/lib/assistant'
+import { accessCode } from '@/lib/remembered'
 
 const Notice = () => (
   <p className="text-small text-soft">
@@ -17,15 +17,16 @@ const MESSAGES: Record<NoAnswer | 'checking' | 'waking', string> = {
   waking: 'Waking the assistant, this can take a minute…',
   'wrong-code':
     'This code is not right. Please look at it again: capital letters count.',
+  'needs-code': 'Please enter the code.',
   'too-many-tries': 'There were too many wrong codes. Please try again later.',
   asleep:
     'The assistant is not answering now, so the code could not be checked. The passages still work.',
   elsewhere: 'The assistant can’t answer in your country, even with a code.',
 }
 
-/** Turns the assistant on and off. Without a code, only the passages are shown. */
+/** For the time when the owner has set a code. Without it, only passages are shown. */
 export function AccessCode() {
-  const code = useAccessCode()
+  const code = accessCode.useIt()
   const [isOpen, setIsOpen] = useState(false)
   const [state, setState] = useState<keyof typeof MESSAGES | null>(null)
   const field = useRef<HTMLInputElement>(null)
@@ -52,7 +53,7 @@ export function AccessCode() {
       field.current?.focus()
       return
     }
-    writeAccessCode(typed)
+    accessCode.write(typed)
     setState(null)
     setIsOpen(false)
     // The field is gone, so the focus needs a new place.
@@ -68,7 +69,7 @@ export function AccessCode() {
         <Notice />
         <button
           type="button"
-          onClick={() => writeAccessCode(null)}
+          onClick={() => accessCode.write(null)}
           className="min-h-11 link"
         >
           Remove my access code

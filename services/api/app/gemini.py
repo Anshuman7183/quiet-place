@@ -57,7 +57,19 @@ class ModelAnswer(BaseModel):
 
 
 class ModelBusy(Exception):
-    """The free limit is reached."""
+    """The free limit is reached. The text says which one."""
+
+
+def reached_limit(response: httpx2.Response) -> str:
+    """Google's name and number of the limit. Nothing of the question is in it."""
+    try:
+        return ", ".join(
+            f"{limit['quotaId']}: {limit.get('quotaValue', '?')}"
+            for detail in response.json()["error"]["details"]
+            for limit in detail.get("violations", [])
+        )
+    except (LookupError, TypeError, ValueError, AttributeError):
+        return "unknown"
 
 
 class ModelFailed(Exception):
@@ -101,7 +113,7 @@ async def ask_gemini(
         except httpx2.HTTPError as error:
             raise ModelFailed(repr(error)) from error
         if response.status_code == 429:
-            raise ModelBusy
+            raise ModelBusy(reached_limit(response))
         if response.status_code < 500 or last_try:
             break
         await asyncio.sleep(1)

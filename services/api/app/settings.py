@@ -17,13 +17,14 @@ class Settings(BaseSettings):
     site_url: HttpUrl = HttpUrl("https://quiet-place-eight.vercel.app")
     # Secret, so only in Render's settings. Without it, nobody gets the AI.
     gemini_api_key: SecretStr | None = None
-    # Secret too. The owner gives it to adults. Without it, nobody gets the AI.
+    # Secret too. If it is set, only people who know it get the AI.
     ask_access_code: SecretStr | None = None
     gemini_model: str = "gemini-3.5-flash-lite"
-    # Limits for one visitor, and for all of them together.
+    # Limits for one visitor, and for all of them together. The last one must stay below
+    # the free limit of Google, which only the owner can see.
     questions_a_minute: int = 5
     questions_a_day: int = 40
-    all_questions_a_day: int = 300
+    all_questions_a_day: int = 40
     # The same for wrong access codes.
     wrong_codes_a_minute: int = 5
     wrong_codes_a_day: int = 20

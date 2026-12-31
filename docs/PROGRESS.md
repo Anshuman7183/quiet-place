@@ -8,9 +8,9 @@ On the branch `ask-the-book`, [pull request 12](https://github.com/Anshuman7183/
 
 - [x] Passages, the panel in the reader, the service, checked quotes, limits, all with tests and a fake model
 - [x] 15 questions with a known proof in the book: it is among the passages for 14
-- [x] The owner decided about Google's rules: AI answers only for adults with an access code, see [LIMITS](LIMITS.md)
-- [x] The access code: in the service, in the panel, with tests
-- [ ] `ASK_ACCESS_CODE` in Render's settings, set by the owner
+- [x] The owner decided about Google's rules: the AI is open for now, after a notice and a "yes" from readers of 18 and older, see [LIMITS](LIMITS.md)
+- [x] The access code is built and tested. It is off until the owner sets it, see [AFTER-A-BREAK](AFTER-A-BREAK.md)
+- [ ] The owner looks up the free limit of Google and compares it with ours, 40 questions a day
 - [ ] The 30 questions with the real model, see [ask-test](../apps/web/ask-test/README.md), and the true numbers in README
 
 ## Finished

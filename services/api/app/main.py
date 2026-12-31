@@ -10,7 +10,7 @@ from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from app.access import Door
+from app.access import Door, Mode
 from app.ask import Answer, Assistant, Code, Question
 from app.database import database_is_ready
 from app.limits import Limits
@@ -28,6 +28,10 @@ class Health(BaseModel):
 
 class Entry(BaseModel):
     code: Code
+
+
+class DoorState(BaseModel):
+    mode: Mode
 
 
 class Readiness(BaseModel):
@@ -115,6 +119,11 @@ def create_app(
         return request.headers.get("cf-connecting-ip") or (
             request.client.host if request.client else ""
         )
+
+    @app.get("/door")
+    async def door_state() -> DoorState:  # pyright: ignore[reportUnusedFunction]
+        """Whether a reader needs an access code."""
+        return DoorState(mode=door.mode)
 
     @app.post("/code", status_code=status.HTTP_204_NO_CONTENT)
     async def code(entry: Entry, request: Request) -> None:  # pyright: ignore[reportUnusedFunction]

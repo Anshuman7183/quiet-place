@@ -1,5 +1,4 @@
 import json
-import logging
 from collections.abc import Callable
 from typing import Any
 
@@ -100,6 +99,9 @@ class Service:
             json=question | changes,
             headers={"Origin": origin, "CF-Connecting-IP": "203.0.113.1"},
         )
+
+    def mode(self) -> str:
+        return self.client.get("/door").json()["mode"]
 
     def enter(self, code: str, visitor: str = "203.0.113.1") -> httpx2.Response:
         headers = {"Origin": SITE, "CF-Connecting-IP": visitor}
@@ -218,6 +220,17 @@ def slow(_: dict[str, object]) -> httpx2.Response:
     raise httpx2.ReadTimeout("too slow")
 
 
+def test_the_log_says_which_free_limit_was_reached(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    limit = {"quotaId": "RequestsPerDay-FreeTier", "quotaValue": "20"}
+    error = {"error": {"details": [{"violations": [limit]}, {"retryDelay": "9s"}]}}
+    answer = Service(lambda _: httpx2.Response(429, json=error)).ask()
+    assert answer.json()["status"] == "limit"
+    logged = capsys.readouterr().err
+    assert "RequestsPerDay-FreeTier: 20" in logged and "bees" not in logged
+
+
 @pytest.mark.parametrize(
     ("model", "status"),
     [(busy, "limit"), (broken, "passages"), (blocked, "passages"), (slow, "passages")],
@@ -226,16 +239,48 @@ def test_a_problem_with_the_model_shows_the_passages(model: Model, status: str) 
     assert Service(model).ask().json()["status"] == status
 
 
-@pytest.mark.parametrize("missing", ["key", "code"])
-@pytest.mark.parametrize("value", [None, "", "  "])
-def test_without_a_key_or_a_code_nobody_gets_the_ai(
-    missing: str, value: str | None
+@pytest.mark.parametrize("key", [None, "", "  "])
+@pytest.mark.parametrize("set_code", [None, CODE])
+def test_without_a_key_nobody_gets_the_ai(
+    key: str | None, set_code: str | None
 ) -> None:
-    service = Service(says(True), **{missing: value})  # pyright: ignore[reportArgumentType]
+    service = Service(says(True), key=key, code=set_code)
+    assert service.mode() == "off"
     for code in (CODE, "", "  "):
         assert service.ask(code=code).status_code == 503
         assert service.enter(code).status_code == 503
     assert service.asked == [] and service.books == 0
+
+
+@pytest.mark.parametrize("unset", [None, "", "  "])
+def test_while_no_code_is_set_the_ai_is_open(unset: str | None) -> None:
+    service = Service(says(True, "Tom did.", (2, "nine hives of them")), code=unset)
+    assert service.mode() == "open"
+    # An old code that a browser still has does no harm.
+    for code in ("", "an-old-code"):
+        assert service.ask(code=code).json()["status"] == "answer"
+    assert len(service.asked) == 2
+
+
+def test_open_keeps_every_other_protection() -> None:
+    service = Service(says(True, "He left.", (4, "Tom sold the house")), code=None)
+    assert service.ask(origin="https://evil.test").status_code == 403
+    assert service.ask(question="x" * 301).status_code == 422
+    assert service.asked == []
+    # The later block is not sent, and a quote from it is worth nothing.
+    assert service.ask().json()["status"] == "passages"
+    assert "sailed away" not in json.dumps(service.asked)
+
+    service = Service(says(False), code=None, all_questions_a_day=1)
+    assert [service.ask().json()["status"] for _ in range(2)] == [
+        "not_in_book",
+        "limit",
+    ]
+    assert len(service.asked) == 1
+
+
+def test_a_code_that_is_set_is_needed() -> None:
+    assert Service(says(True)).mode() == "code"
 
 
 @pytest.mark.parametrize("code", ["", "  ", "wrong", CODE[:-1], CODE.upper(), "ü" * 9])
@@ -282,15 +327,15 @@ def test_right_codes_and_missing_ones_are_no_wrong_tries() -> None:
     assert service.enter(CODE).status_code == 204
 
 
-def test_a_code_is_never_in_the_log(caplog: pytest.LogCaptureFixture) -> None:
-    with caplog.at_level(logging.DEBUG):
-        service = Service(broken)
-        service.enter("a-wrong-code")
-        service.ask(code="a-wrong-code")
-        service.enter(CODE)
-        service.ask()
-        service.ask(code="x" * 201)
-    logged = caplog.text + str([vars(record) for record in caplog.records])
+def test_a_code_is_never_in_the_log(capsys: pytest.CaptureFixture[str]) -> None:
+    service = Service(broken)
+    service.enter("a-wrong-code")
+    service.ask(code="a-wrong-code")
+    service.enter(CODE)
+    service.ask()
+    service.ask(code="x" * 201)
+    logged = capsys.readouterr().err
+    assert logged.count('"/ask"') == 3 and logged.count('"/code"') == 2
     assert "a-wrong-code" not in logged and CODE not in logged
     assert "x" * 201 not in logged
 
@@ -310,10 +355,12 @@ def test_the_limits_for_a_minute_and_for_everybody() -> None:
     assert limits.allows("d", now=DAY + 71)
 
 
-def test_a_question_is_never_in_the_log(caplog: pytest.LogCaptureFixture) -> None:
-    with caplog.at_level(logging.INFO):
-        Service(blocked).ask(question="My private secret?")
-    assert "secret" not in caplog.text
+def test_a_question_is_never_in_the_log(capsys: pytest.CaptureFixture[str]) -> None:
+    # The service writes its log to stderr, as on Render.
+    Service(blocked).ask(question="My private secret?")
+    logged = capsys.readouterr().err
+    assert "No answer" in logged and "/ask" in logged
+    assert "secret" not in logged
 
 
 @pytest.mark.parametrize(
