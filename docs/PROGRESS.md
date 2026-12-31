@@ -1,8 +1,17 @@
 # Progress
 
-**Now: Stage 4, part 3**, on the branch `stage-4-extras` ([pull request 9](https://github.com/Anshuman7183/quiet-place/pull/9)). Parts 1 and 2 and the faster pages are live.
+**Now: reading books on our own site**, on the branch `read-in-site` ([pull request 10](https://github.com/Anshuman7183/quiet-place/pull/10)). Stage 4 is live.
 
 Stages 1, 2 and 2B, the clean-up of summaries and the repair of wrong scans are finished and on `main` (pull requests [1](https://github.com/Anshuman7183/quiet-place/pull/1), [2](https://github.com/Anshuman7183/quiet-place/pull/2), [3](https://github.com/Anshuman7183/quiet-place/pull/3), [4](https://github.com/Anshuman7183/quiet-place/pull/4) and [5](https://github.com/Anshuman7183/quiet-place/pull/5)). The site is live at https://quiet-place-eight.vercel.app and the AI service at https://quiet-place-ai.onrender.com.
+
+## Read books inside Quiet Place
+
+- [x] Scans in the Internet Archive's own reader. 20 random ones were tested: all open and turn pages
+- [x] Our own reader for the books of Project Gutenberg that pass the copyright rule
+- [x] Four kinds of light, text settings, chapters, the place in each book, and "Continue reading"
+- [x] Unit tests for the cleaning, browser and axe tests for the reader
+- [ ] 40 real books tested
+- [ ] The owner says "merge"
 
 ## Stage 4, part 3: my shelf, surprise me, editions, shops
 
@@ -14,7 +23,7 @@ Stages 1, 2 and 2B, the clean-up of summaries and the repair of wrong scans are 
 - [x] The new tables and functions are in the live database since 30 December: 378 MB. No book was changed
 - [x] Searches stay fast while Vercel builds a preview. Before, they took up to 26 seconds then, with the old search and the new one. During the build of 30 December at 18:15 UTC, 73 searches on the live site took 0.4 seconds in the middle and 3.1 at most. A search that takes longer than a second says so
 - [x] The 44 adult books are no longer hidden. They have a genre of their own, "Adult". After a rehearsal on a copy, exactly these 44 books changed in the live database on 30 December 2026. What an undo needs is kept with run 52839678193 until 30 March 2027
-- [ ] The Google Books key is in Vercel, and 20 books are tested for an Indian price
+- [ ] The Google Books key works on the live site. The first test found no price for 20 books, because Google's filter for paid e-books finds nothing for India. The search without it is in pull request 10
 - [ ] Speed measured again
 - [x] Pictures in three lights, in [docs/design](design/), named `part-3-…`. They show a test copy of the library
 - [x] The owner said "merge" on 31 December 2026
