@@ -14,7 +14,7 @@ from app.settings import Settings
 
 logger = logging.getLogger(__name__)
 
-MOST_LETTERS = 16_000  # that go to the model with one question
+MOST_LETTERS = 20_000  # that go to the model with one question
 MOST_BLOCKS = 40  # in one passage
 
 Number = Annotated[int, Field(ge=0, le=10_000_000)]
@@ -27,7 +27,7 @@ class Question(BaseModel):
     ]
     # The browser finds the passages and sends only their numbers. So nobody can send
     # another text to the model.
-    passages: Annotated[list[tuple[Number, Number]], Field(min_length=1, max_length=10)]
+    passages: Annotated[list[tuple[Number, Number]], Field(min_length=1, max_length=14)]
     # The last block that the reader has read. None means "search the whole book".
     read_until: Number | None
 

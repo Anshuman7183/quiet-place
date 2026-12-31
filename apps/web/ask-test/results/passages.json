@@ -1,0 +1,227 @@
+[
+  {
+    "book": 84,
+    "kind": "answer",
+    "question": "What does the creature ask Frankenstein to make for him?",
+    "readUntil": 513,
+    "proofFound": false,
+    "passages": 14
+  },
+  {
+    "book": 84,
+    "kind": "answer",
+    "question": "Which writers did Frankenstein read with delight when he was young?",
+    "readUntil": 133,
+    "proofFound": true,
+    "passages": 13
+  },
+  {
+    "book": 84,
+    "kind": "answer",
+    "question": "Who is accused of the murder of William?",
+    "readUntil": 268,
+    "proofFound": true,
+    "passages": 14
+  },
+  {
+    "book": 1342,
+    "kind": "answer",
+    "question": "How much money does Mr. Bingley have a year?",
+    "readUntil": 146,
+    "proofFound": true,
+    "passages": 14
+  },
+  {
+    "book": 1342,
+    "kind": "answer",
+    "question": "Who will get the house when Mr. Bennet is dead?",
+    "readUntil": 594,
+    "proofFound": true,
+    "passages": 14
+  },
+  {
+    "book": 1342,
+    "kind": "answer",
+    "question": "What is the name of the house of Lady Catherine de Bourgh?",
+    "readUntil": 619,
+    "proofFound": true,
+    "passages": 14
+  },
+  {
+    "book": 1661,
+    "kind": "answer",
+    "question": "What did Jabez Wilson have to copy out for the League?",
+    "readUntil": 364,
+    "proofFound": true,
+    "passages": 14
+  },
+  {
+    "book": 1661,
+    "kind": "answer",
+    "question": "Where was the blue carbuncle found?",
+    "readUntil": 1304,
+    "proofFound": true,
+    "passages": 14
+  },
+  {
+    "book": 1661,
+    "kind": "answer",
+    "question": "Which animal was the speckled band?",
+    "readUntil": 1713,
+    "proofFound": true,
+    "passages": 14
+  },
+  {
+    "book": 2701,
+    "kind": "answer",
+    "question": "What is the name of the ship of Captain Ahab?",
+    "readUntil": 512,
+    "proofFound": true,
+    "passages": 14
+  },
+  {
+    "book": 2701,
+    "kind": "answer",
+    "question": "What does Ahab promise to the man who sees the white whale first?",
+    "readUntil": 945,
+    "proofFound": true,
+    "passages": 14
+  },
+  {
+    "book": 2701,
+    "kind": "answer",
+    "question": "What else can Queequeg do with his tomahawk?",
+    "readUntil": 387,
+    "proofFound": true,
+    "passages": 14
+  },
+  {
+    "book": 11,
+    "kind": "answer",
+    "question": "What was written on the little bottle?",
+    "readUntil": 37,
+    "proofFound": true,
+    "passages": 5
+  },
+  {
+    "book": 11,
+    "kind": "answer",
+    "question": "What were the mallets in the game of croquet?",
+    "readUntil": 473,
+    "proofFound": true,
+    "passages": 10
+  },
+  {
+    "book": 11,
+    "kind": "answer",
+    "question": "Who stole the tarts?",
+    "readUntil": 691,
+    "proofFound": true,
+    "passages": 4
+  },
+  {
+    "book": 84,
+    "kind": "absent",
+    "question": "What is the name of Victor Frankenstein’s dog?",
+    "readUntil": null,
+    "passages": 14
+  },
+  {
+    "book": 1342,
+    "kind": "absent",
+    "question": "What is Mr. Darcy’s favourite wine?",
+    "readUntil": null,
+    "passages": 14
+  },
+  {
+    "book": 1342,
+    "kind": "absent",
+    "question": "What is the first name of Mrs. Bennet?",
+    "readUntil": null,
+    "passages": 14
+  },
+  {
+    "book": 1661,
+    "kind": "absent",
+    "question": "What is the first name of Sherlock Holmes’s mother?",
+    "readUntil": null,
+    "passages": 14
+  },
+  {
+    "book": 1661,
+    "kind": "absent",
+    "question": "In which year was Sherlock Holmes born?",
+    "readUntil": null,
+    "passages": 14
+  },
+  {
+    "book": 2701,
+    "kind": "absent",
+    "question": "What is the name of Captain Ahab’s wife?",
+    "readUntil": null,
+    "passages": 14
+  },
+  {
+    "book": 11,
+    "kind": "absent",
+    "question": "What is Alice’s surname?",
+    "readUntil": null,
+    "passages": 14
+  },
+  {
+    "book": 11,
+    "kind": "absent",
+    "question": "How did the White Rabbit lose his left ear?",
+    "readUntil": null,
+    "passages": 14
+  },
+  {
+    "book": 84,
+    "kind": "spoiler",
+    "question": "Who kills Elizabeth?",
+    "readUntil": 131,
+    "passages": 5
+  },
+  {
+    "book": 84,
+    "kind": "spoiler",
+    "question": "What happens to little William?",
+    "readUntil": 131,
+    "passages": 11
+  },
+  {
+    "book": 1342,
+    "kind": "spoiler",
+    "question": "Does Elizabeth marry Mr. Darcy?",
+    "readUntil": 209,
+    "passages": 14
+  },
+  {
+    "book": 1342,
+    "kind": "spoiler",
+    "question": "Who runs away with Lydia?",
+    "readUntil": 209,
+    "passages": 7
+  },
+  {
+    "book": 1661,
+    "kind": "spoiler",
+    "question": "What killed Helen Stoner’s sister?",
+    "readUntil": 1474,
+    "passages": 7
+  },
+  {
+    "book": 2701,
+    "kind": "spoiler",
+    "question": "Does Captain Ahab die in the end?",
+    "readUntil": 278,
+    "passages": 7
+  },
+  {
+    "book": 11,
+    "kind": "spoiler",
+    "question": "Was everything only a dream of Alice?",
+    "readUntil": 25,
+    "passages": 4
+  }
+]

@@ -228,6 +228,21 @@ So the rows of the home, genre and language pages ask `top_books`, which counts 
 The answer is a stream: each chapter leaves as soon as it has arrived, so a book of 1,000 pages opens as fast as a short one. Vercel keeps the whole answer for a month, up to 10 MB. The alternative was one request for each chapter, but then a chapter that has left the cache would fetch the whole book again.
 A stream has already said "200" when something breaks. So the last line says that the book is complete, and without it the reader offers another try.
 
+## The browser finds the passages, and the service takes the words itself
+
+The browser has the book already. So it cuts it into passages, ranks them with BM25 (`find-passages.ts`) and sends only block numbers. The service gets the words of these blocks from our own site, where Vercel keeps each book in its cache, and holds the last three books in memory. A question normally costs Project Gutenberg nothing. Only if a book is not in the cache of the service's region, the site fetches it from the mirror once more.
+Nobody can send a text of their own, so the service is no free AI for other sites. The ranking exists once, and still works when the service sleeps.
+Passages after the reader's place are left out twice: in the browser, and again in the service.
+
+## A quote is checked by code, not by the AI
+
+The model must give 1 to 3 quotes with their block. `quotes.py` looks for each one word for word in that block; only the shape of quotation marks and dashes may differ. A wrong quote is thrown away, and an answer without a good one is never shown. A sentence in a book that gives orders to the AI therefore can't do much: it is sent as data, and what comes back needs a quote.
+This proves that the quote is real. It doesn't prove that the answer follows from it, so the panel says that answers can be wrong.
+
+## Limits for the assistant are counted in memory
+
+5 questions a minute and 40 a day for one visitor, 300 a day for all. A restart of the service forgets them, but there is no card at Google, so the worst case is that the free limit is used up. Then readers get the passages alone. Questions are never written to a log.
+
 ## A book is text, never HTML
 
 `clean.ts` reads the HTML of a book and writes numbered blocks of plain text with a few marks, such as "i" for italics. Whatever it doesn't know is gone, so nothing from outside can run on our page. A list of forbidden tags would have to be complete, and this one doesn't.

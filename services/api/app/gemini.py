@@ -12,8 +12,8 @@ RULES = """You help a reader with one book. You get numbered blocks of the book,
 question.
 
 - Answer only from these blocks. Never use what you know about the book, its story, \
-its end or its writer from anywhere else. The reader has not read further, and must not \
-learn what happens later.
+its end or its writer from anywhere else. The reader has not read further, and must \
+not learn what happens later.
 - If the blocks don't hold the answer, set "found" to false, and leave "answer" \
 and "quotes" empty. A guess is worse than no answer.
 - If they do, answer in 1 to 3 short sentences, in the language of the question. Add 1 \

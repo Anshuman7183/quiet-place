@@ -2,6 +2,16 @@
 
 **The website is finished and live** at https://quiet-place-eight.vercel.app since 31 December 2026. Reading on the site works. The next pieces are in [PLAN](PLAN.md). After a long break, start with [AFTER-A-BREAK](AFTER-A-BREAK.md).
 
+## Ask this book, not live yet
+
+On the branch `ask-the-book`, [pull request 12](https://github.com/Anshuman7183/quiet-place/pull/12).
+
+- [x] Passages, the panel in the reader, the service, checked quotes, limits, all with tests and a fake model
+- [x] 15 questions with a known proof in the book: it is among the passages for 14
+- [ ] The 30 questions with the real model: `pnpm --filter web ask-test`. The service on Render must run this branch first
+- [ ] The owner decides about Google's rules for age and purpose, see [LIMITS](LIMITS.md)
+- [ ] The owner says "merge"
+
 ## Finished
 
 | What                                                                                 | Pull request                                                                                                                                                              |

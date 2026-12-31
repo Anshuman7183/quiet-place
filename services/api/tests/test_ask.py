@@ -179,7 +179,7 @@ def test_only_our_pages_and_only_short_questions() -> None:
         {"book": 0},
         {"passages": []},
         {"passages": [[-1, 2]]},
-        {"passages": [[0, 1]] * 11},
+        {"passages": [[0, 1]] * 15},
     ]
     for changes in wrong:
         assert service.ask(**changes).status_code == 422

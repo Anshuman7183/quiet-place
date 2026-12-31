@@ -79,7 +79,7 @@ export function cutPassages(parts: Part[], until = Infinity): Passage[] {
 export function findPassages(
   question: string,
   passages: Passage[],
-  howMany = 8,
+  howMany = 14,
 ): Passage[] {
   const wanted = [...new Set(wordsOf(question))]
   if (wanted.length === 0) return []

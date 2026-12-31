@@ -63,6 +63,24 @@ With no card on the account, Render stops the services or builds for the rest of
 
 Sources: [free services](https://render.com/docs/free), [pricing](https://render.com/pricing), [bandwidth](https://render.com/docs/outbound-bandwidth), [build minutes](https://render.com/docs/build-pipeline)
 
+## Gemini API, free plan
+
+Read on 31 December 2026. The old addresses at ai.google.dev lead to aistudio.google.com.
+
+| What            | What the pages say                                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Model           | We use `gemini-3.5-flash-lite`: stable, free of charge on the free plan, and no end is announced                         |
+| Questions a day | Not printed. The page sends you to [your own limits](https://aistudio.google.com/rate-limit). They count for the project |
+| Use of the data | On the free plan, Google may use questions and answers for its products, and people may read them                        |
+| Private things  | "Do not submit sensitive, confidential, or personal information to the Unpaid Services."                                 |
+| Europe          | For users in the European Economic Area, Switzerland and the UK, a website may use "only Paid Services"                  |
+| Age             | Not for sites that are "directed towards or is likely to be accessed by individuals under the age of 18"                 |
+| Purpose         | "for professional or business purposes, not for consumer use"                                                            |
+
+What we do: readers in those countries of Europe get the passages without the assistant, the panel says "18 and older" and warns about private things. Whether a public library fits the last two rows is a decision of the owner.
+
+Sources: [models](https://ai.google.dev/gemini-api/docs/models), [prices](https://ai.google.dev/gemini-api/docs/pricing), [limits](https://ai.google.dev/gemini-api/docs/rate-limits), [terms](https://ai.google.dev/gemini-api/terms), [when models end](https://ai.google.dev/gemini-api/docs/deprecations)
+
 ## Google Books API
 
 Read on 30 December 2026.

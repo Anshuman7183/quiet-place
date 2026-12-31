@@ -9,6 +9,7 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --dir src",
+    "ask-test": "vitest run --dir ask-test",
     "test:browser": "playwright test"
   },
   "dependencies": {

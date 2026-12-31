@@ -21,6 +21,7 @@ These are pictures of the live site from 31 December 2026.
 - **Read on the site:** books from Project Gutenberg in our own reader, with chapters, four kinds of light, text settings and a place that is remembered. Scans open in the Internet Archive's own reader
 - **Drawn covers** for every book, made from its title and genre. No image files are stored
 - **Walk through time:** see which writers were alive in the same year
+- **Ask this book:** an answer from the pages you have read, with quotes that our own code has checked word for word. It never sends later pages to the AI
 - **My shelf** and "Continue reading", saved only in the visitor's browser
 - **37 subject genres**, a page for each writer and language, similar books, several editions on one card, and "Surprise me"
 - **Buy a copy:** links to Indian shops, and a price from Google Books when somebody asks for it. We earn nothing from it
@@ -34,11 +35,11 @@ flowchart LR
     web -- "one book, after Read" --> mirror[Project Gutenberg's<br/>mirror]
     reader -- "scans, in a frame" --> archive[Internet Archive]
     pipeline[Pipeline<br/>Python in GitHub Actions] -- "every Monday" --> db
-    reader -.-> ai[AI service<br/>FastAPI on Render]
-    ai --> db
+    reader -- "a question" --> ai[AI service<br/>FastAPI on Render]
+    ai -- "passages" --> gemini[Gemini,<br/>free plan]
 ```
 
-The website doesn't need the AI service. That service is small today: it only reports whether it can reach the database.
+The website doesn't need the AI service. When it sleeps, reading goes on, and "Ask" shows the best passages alone.
 
 ## Why these tools
 
@@ -48,7 +49,7 @@ The website doesn't need the AI service. That service is small today: it only re
 | Look       | Tailwind CSS 4 and CSS modules           | Colours and sizes are defined once, for three kinds of light                                  |
 | Database   | Supabase Postgres                        | Its own full-text search is enough, so there is no search service to run                      |
 | Catalogue  | Python, run by GitHub Actions            | Good at large files, and a heavy job never slows the website                                  |
-| AI service | FastAPI on Render                        | Python for later AI features, apart from the website, so the site works while it sleeps       |
+| AI service | FastAPI on Render                        | Holds the key of the AI, checks its quotes, and may sleep without stopping the site           |
 | Checks     | Vitest, Playwright, axe, pytest, pyright | The whole path is tested, also in a real browser against a real database with invented books  |
 
 Everything runs on free plans. The reasons for each big decision are in [DECISIONS.md](docs/DECISIONS.md).
@@ -65,7 +66,7 @@ Everything runs on free plans. The reasons for each big decision are in [DECISIO
 | Scans that opened and turned pages        | 20 of 20                                                                                                       | In Chrome, in 8 to 25 seconds, because the Archive is slow                                |
 | Lighthouse, phone: home, Browse, a book   | 97, 91, 99; accessibility 100                                                                                  | Middle of 5 runs on a GitHub computer against the live site, 31 December 2026             |
 | Books with a price in rupees              | 13 of 20                                                                                                       | 18 well-known books and 2 scans, asked through the live site, 31 December 2026            |
-| Automatic tests                           | 195 + 177 for the website, 291 for the pipeline, 10 for the AI service, and browser tests on desktop and phone | On every pull request                                                                     |
+| Automatic tests                           | 202 + 177 for the website, 291 for the pipeline, 32 for the AI service, and browser tests on desktop and phone | On every pull request                                                                     |
 
 ## Run it
 
@@ -113,6 +114,7 @@ GitHub Actions runs these on every pull request and on `main`. It also runs the 
 - Our own reader opens a book only if its writers, translators and editors died long enough ago. The others keep their link to Project Gutenberg
 - Scans always start at their first page and load slowly. Hindi books are only here as scans
 - Genres come from rules, so some are wrong. Most summaries were written by a computer at Project Gutenberg, and the site says so
+- "Ask" works only in our own reader, looks for the words of the question, and its answers can be wrong. It is not offered in the European Economic Area, Switzerland and the UK, because of Google's rules for its free plan
 - The shelf and the reading places live in one browser and don't move to another device
 
 ## Future improvements
