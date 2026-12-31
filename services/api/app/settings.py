@@ -1,4 +1,4 @@
-from pydantic import HttpUrl
+from pydantic import HttpUrl, SecretStr
 from pydantic_settings import BaseSettings
 
 
@@ -12,6 +12,22 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:3000"
     # Matches the changing addresses of Vercel preview links.
     allowed_origin_regex: str | None = None
+
+    # Our own site. It has the texts of the books in its cache.
+    site_url: HttpUrl = HttpUrl("https://quiet-place-eight.vercel.app")
+    # Secret, so only in Render's settings. Without it, nobody gets the AI.
+    gemini_api_key: SecretStr | None = None
+    # Secret too. The owner gives it to adults. Without it, nobody gets the AI.
+    ask_access_code: SecretStr | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
+    # Limits for one visitor, and for all of them together.
+    questions_a_minute: int = 5
+    questions_a_day: int = 40
+    all_questions_a_day: int = 300
+    # The same for wrong access codes.
+    wrong_codes_a_minute: int = 5
+    wrong_codes_a_day: int = 20
+    all_wrong_codes_a_day: int = 500
 
     @property
     def origins(self) -> list[str]:

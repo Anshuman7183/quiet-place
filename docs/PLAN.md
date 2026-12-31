@@ -13,7 +13,7 @@ Quiet Place is a free e-library on the web with public-domain books only. It is 
 
 ## Next
 
-1. **Ask this book:** answers with checked quotes, and without spoilers
+1. **Ask this book:** answers with checked quotes, and without spoilers. Built, waits for the test with the real model
 2. **Search by meaning:** "a book about a man who hunts a whale"
 
 Each has its own branch and draft pull request, and goes live only when the owner says "merge".

@@ -14,6 +14,7 @@ import {
 import { plainText, type Part } from '@/lib/book-text/format'
 import { readLines, type Problem } from '@/lib/book-text/read-lines'
 import { readPlace, savePlace, useLook } from '@/lib/reading'
+import { AskPanel, NOT_ASKED, stopAsking, type Asked } from './ask'
 import { Blocks } from './blocks'
 import { Chapters, Panel, Settings } from './panels'
 import styles from './reader.module.css'
@@ -42,7 +43,10 @@ export function Reader({ id, title, language, original }: Props) {
   const [shown, setShown] = useState(0) // the part on the screen
   const [block, setBlock] = useState(0) // the first block on the screen
   const [back, setBack] = useState<number | null>(null) // before a link
-  const [panel, setPanel] = useState<'chapters' | 'settings' | null>(null)
+  const [panel, setPanel] = useState<'chapters' | 'settings' | 'ask' | null>(
+    null,
+  )
+  const [asked, setAsked] = useState<Asked>(NOT_ASKED)
   const [isReading, setIsReading] = useState(false)
   const text = useRef<HTMLDivElement>(null)
   const lastTop = useRef(0) // where the page was, to see which way it scrolls
@@ -221,6 +225,13 @@ export function Reader({ id, title, language, original }: Props) {
           </Link>
           <button
             type="button"
+            onClick={() => setPanel('ask')}
+            className={BUTTON}
+          >
+            Ask
+          </button>
+          <button
+            type="button"
             onClick={() => setPanel('chapters')}
             className={BUTTON}
           >
@@ -347,6 +358,31 @@ export function Reader({ id, title, language, original }: Props) {
         </div>
       )}
 
+      {panel === 'ask' && (
+        <Panel
+          title="Ask this book"
+          className={styles.asking}
+          onClose={() => {
+            setPanel(null)
+            setAsked(stopAsking)
+          }}
+        >
+          <AskPanel
+            id={id}
+            language={language}
+            parts={parts}
+            place={block}
+            isWhole={isWhole}
+            asked={asked}
+            onAsked={setAsked}
+            go={(to) => {
+              setBack(block)
+              setAsked(stopAsking)
+              go(to)
+            }}
+          />
+        </Panel>
+      )}
       {panel === 'chapters' && (
         <Panel
           title="Chapters"

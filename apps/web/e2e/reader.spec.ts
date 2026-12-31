@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 // The text and the scan are invented. No test asks Project Gutenberg or archive.org.
 const BOOK = '/book/1342'
@@ -241,4 +241,297 @@ test('a scan opens in the frame of the Internet Archive', async ({ page }) => {
   await isEasyToUse(page)
   await page.getByRole('link', { name: /^Back to the page of/ }).click()
   await expect(page).toHaveURL(/\/book\/\d+$/)
+})
+
+const QUOTE = 'Two, paragraph 3. These words were invented for a test.'
+const CODE = 'an-invented-code'
+type Asked = {
+  code: string
+  question: string
+  passages: number[][]
+  read_until: number | null
+}
+
+/** The assistant is invented too. No test asks Google. */
+async function withAssistant(page: Page, answer: unknown, isAwake = true) {
+  await page.addInitScript(
+    (code) => localStorage.setItem('access-code', code),
+    CODE,
+  )
+  const asked: Asked[] = []
+  await page.route('**/health', (route) =>
+    route.fulfill({
+      status: isAwake ? 200 : 502,
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: {},
+    }),
+  )
+  await page.route('**/ask', (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': '*',
+    }
+    if (route.request().method() === 'OPTIONS')
+      return route.fulfill({ status: 204, headers })
+    asked.push(route.request().postDataJSON() as Asked)
+    return route.fulfill({ headers, json: answer })
+  })
+  return asked
+}
+async function ask(page: Page, question: string) {
+  await page.getByRole('button', { name: 'Ask', exact: true }).first().click()
+  await page.getByLabel('Your question').fill(question)
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Ask', exact: true })
+    .click()
+}
+
+test('a question gets an answer, and its quote leads to the place', async ({
+  page,
+}) => {
+  await withText(page)
+  const asked = await withAssistant(page, {
+    status: 'answer',
+    answer: 'They were invented.',
+    quotes: [{ block: 23, text: QUOTE }],
+  })
+  await page.goto(`${BOOK}/read`)
+  await page.getByRole('button', { name: 'Next chapter: Two' }).click()
+  await page.locator('[data-n="30"]').evaluate((e) => e.scrollIntoView())
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('places')))
+    .toContain('"block":30')
+  await page.locator('[data-n="30"]').click() // brings the bars back
+  await ask(page, 'Which paragraph was invented?')
+  const panel = page.getByRole('dialog', { name: 'Ask this book' })
+  await expect(panel.getByText('They were invented.')).toBeVisible()
+  await isEasyToUse(page)
+
+  // Nothing after the place of the reader is sent, and no words of the book.
+  expect(asked[0]?.read_until).toBe(30)
+  expect(asked[0]?.code).toBe(CODE)
+  expect(Math.max(...(asked[0]?.passages.flat() ?? []))).toBeLessThanOrEqual(30)
+  expect(JSON.stringify(asked[0])).not.toContain('These words')
+
+  await panel.getByRole('button', { name: /Go to this place/ }).click()
+  await expect(page.locator('[data-n="23"]')).toBeFocused()
+  await page.getByRole('button', { name: 'Back to where you were' }).click()
+  await expect(page.locator('[data-n="30"]')).toBeFocused()
+})
+
+test('the whole book is searched only if the reader wants it', async ({
+  page,
+}) => {
+  await withText(page)
+  const asked = await withAssistant(page, {
+    status: 'not_in_book',
+    answer: '',
+    quotes: [],
+  })
+  await page.goto(`${BOOK}/read`)
+  await expect(heading(page, 'One')).toBeVisible()
+  await ask(page, 'What is in chapter Three?')
+  const status = page.getByRole('dialog').getByRole('status').last()
+  await expect(status).toHaveText(
+    'The book doesn’t say, as far as you have read.',
+  )
+  expect(asked).toEqual([])
+  await page.getByLabel(/Search the whole book/).check()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(status).toHaveText('The book doesn’t say.')
+  expect(asked[0]?.read_until).toBeNull()
+})
+
+test('while the assistant sleeps, the best passages are there', async ({
+  page,
+}) => {
+  await withText(page)
+  await withAssistant(page, null, false)
+  await page.goto(`${BOOK}/read`)
+  await page.getByRole('button', { name: 'Next chapter: Two' }).click()
+  await expect(heading(page, 'Two')).toBeFocused()
+  await ask(page, 'Which paragraph was invented?')
+  const panel = page.getByRole('dialog')
+  await expect(panel.getByRole('status').last()).toHaveText(
+    'Waking the assistant, this can take a minute…',
+  )
+  await expect(
+    panel.getByRole('button', { name: /Go to this place/ }).first(),
+  ).toBeVisible()
+  await isEasyToUse(page)
+  await page.keyboard.press('Escape')
+  await expect(heading(page, 'Two')).toBeVisible()
+})
+
+test('a limit that is reached leaves the passages', async ({ page }) => {
+  await withText(page)
+  await withAssistant(page, { status: 'limit', answer: '', quotes: [] })
+  await page.goto(`${BOOK}/read`)
+  await page.getByRole('button', { name: 'Next chapter: Two' }).click()
+  await expect(heading(page, 'Two')).toBeFocused()
+  await ask(page, 'Which paragraph was invented?')
+  const panel = page.getByRole('dialog')
+  await expect(panel.getByRole('status').last()).toContainText('free limit')
+  await expect(
+    panel.getByRole('button', { name: /Go to this place/ }).first(),
+  ).toBeVisible()
+})
+
+/** Counts everything that goes to the service, and answers for the access code. */
+async function withDoor(page: Page, status: number) {
+  const calls: { path: string; address: string; body: unknown }[] = []
+  await page.route('http://localhost:8000/**', (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': '*',
+    }
+    const request = route.request()
+    if (request.method() === 'OPTIONS')
+      return route.fulfill({ status: 204, headers })
+    const path = new URL(request.url()).pathname
+    calls.push({
+      path,
+      address: request.url(),
+      body: request.method() === 'POST' ? request.postDataJSON() : null,
+    })
+    if (path === '/health') return route.fulfill({ headers, json: {} })
+    if (path === '/code') return route.fulfill({ headers, status })
+    return route.fulfill({
+      headers,
+      json: { status: 'not_in_book', answer: '', quotes: [] },
+    })
+  })
+  return calls
+}
+async function openAsk(page: Page) {
+  await withText(page)
+  await page.goto(`${BOOK}/read`)
+  await page.getByRole('button', { name: 'Next chapter: Two' }).click()
+  await expect(heading(page, 'Two')).toBeFocused()
+  return page.getByRole('dialog', { name: 'Ask this book' })
+}
+async function enterCode(panel: Locator, code: string) {
+  await panel.getByRole('button', { name: 'I have an access code' }).click()
+  await expect(panel.getByLabel('Access code')).toBeFocused()
+  await panel.getByLabel('Access code').fill(code)
+  await panel.getByRole('button', { name: 'Turn the assistant on' }).click()
+}
+
+test('without a code there are passages at once, and nothing leaves the browser', async ({
+  page,
+}) => {
+  const calls = await withDoor(page, 204)
+  const panel = await openAsk(page)
+  await ask(page, 'Which paragraph was invented?')
+  await expect(
+    panel.getByRole('button', { name: /Go to this place/ }),
+  ).toHaveCount(3)
+  await expect(panel).not.toContainText('Google')
+  await isEasyToUse(page)
+
+  await panel.getByLabel('Your question').fill('Zebra xylophone?')
+  await panel.getByRole('button', { name: 'Ask', exact: true }).click()
+  await expect(panel.getByRole('status')).toContainText(
+    'No passage has words from your question',
+  )
+  expect(calls).toEqual([])
+})
+
+test('the right code turns the assistant on, until it is removed', async ({
+  page,
+}) => {
+  const calls = await withDoor(page, 204)
+  let panel = await openAsk(page)
+  await page.getByRole('button', { name: 'Ask', exact: true }).first().click()
+  await panel.getByRole('button', { name: 'I have an access code' }).click()
+  await expect(panel).toContainText('AI service of Google')
+  await expect(panel).toContainText('18 and older')
+  await isEasyToUse(page)
+  await panel.getByLabel('Access code').fill(CODE)
+  await page.keyboard.press('Enter')
+  await expect(panel.getByText('The assistant is on.')).toBeFocused()
+  await expect(panel).toContainText('AI service of Google')
+  await isEasyToUse(page)
+  expect(calls.at(-1)).toMatchObject({ path: '/code', body: { code: CODE } })
+
+  // It is still there after the page was opened again.
+  await page.reload()
+  await expect(
+    page.getByRole('button', { name: 'Next chapter: Three' }),
+  ).toBeVisible()
+  await ask(page, 'Which paragraph was invented?')
+  panel = page.getByRole('dialog', { name: 'Ask this book' })
+  await expect(panel.getByText('The book doesn’t say')).toBeVisible()
+  expect(calls.at(-1)).toMatchObject({ path: '/ask', body: { code: CODE } })
+  expect(calls.map(({ address }) => address).join()).not.toContain(CODE)
+
+  const before = calls.length
+  await panel.getByRole('button', { name: 'Remove my access code' }).click()
+  await panel.getByRole('button', { name: 'Ask', exact: true }).click()
+  await expect(
+    panel.getByRole('button', { name: /Go to this place/ }).first(),
+  ).toBeVisible()
+  await expect(panel).not.toContainText('Google')
+  expect(calls).toHaveLength(before)
+  expect(
+    await page.evaluate(() => localStorage.getItem('access-code')),
+  ).toBeNull()
+})
+
+for (const [status, message] of [
+  [401, 'This code is not right'],
+  [429, 'too many wrong codes'],
+  [503, 'could not be checked'],
+] as const)
+  test(`a code that is refused with ${status} gets a clear message`, async ({
+    page,
+  }) => {
+    await withDoor(page, status)
+    const panel = await openAsk(page)
+    await page.getByRole('button', { name: 'Ask', exact: true }).first().click()
+    await enterCode(panel, 'wrong')
+    await expect(panel.getByRole('status')).toContainText(message)
+    await expect(panel.getByText('The assistant is on.')).toHaveCount(0)
+    await isEasyToUse(page)
+    expect(
+      await page.evaluate(() => localStorage.getItem('access-code')),
+    ).toBeNull()
+  })
+
+test('a code that was changed is removed, and the passages stay', async ({
+  page,
+}) => {
+  await withAssistant(page, null)
+  await page.route('**/ask', (route) =>
+    route.fulfill({
+      status: route.request().method() === 'OPTIONS' ? 204 : 401,
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Headers': '*',
+      },
+    }),
+  )
+  const panel = await openAsk(page)
+  await ask(page, 'Which paragraph was invented?')
+  await expect(panel.getByText(/no longer works/)).toBeVisible()
+  await expect(
+    panel.getByRole('button', { name: /Go to this place/ }).first(),
+  ).toBeVisible()
+  await expect(
+    panel.getByRole('button', { name: 'I have an access code' }),
+  ).toBeVisible()
+})
+
+test('in a blocked country a code is not even sent', async ({ page }) => {
+  await page.route('**/api/assistant', (route) =>
+    route.fulfill({ json: { isAllowed: false } }),
+  )
+  const calls = await withDoor(page, 204)
+  const panel = await openAsk(page)
+  await page.getByRole('button', { name: 'Ask', exact: true }).first().click()
+  await enterCode(panel, CODE)
+  await expect(panel.getByRole('status')).toContainText('in your country')
+  expect(calls).toEqual([])
 })
